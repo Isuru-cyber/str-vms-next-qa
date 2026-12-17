@@ -2,7 +2,7 @@ import React from "react";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
-import { isAdmin } from "@/lib/permission-utils";
+import { isAdmin, hasShuttleAccess } from "@/lib/permission-utils";
 import { ShuttleSettingsClient } from "@/components/shuttle/ShuttleSettingsClient";
 
 export const dynamic = "force-dynamic";
@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export default async function ShuttleSettingsPage() {
   const user = await getSession();
   if (!user) redirect("/login");
-  if (!isAdmin(user)) redirect("/shuttle");
+  if (!hasShuttleAccess(user) || !isAdmin(user)) redirect("/shuttle");
 
   const [locations, settingsRows, users, plants] = await Promise.all([
     prisma.shuttleLocation.findMany({

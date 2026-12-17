@@ -22,6 +22,7 @@ import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { isAdmin } from "@/lib/permissions";
+import { hasFgAccess, hasShuttleAccess, can } from "@/lib/permission-utils";
 import { formatCurrency, formatNumber } from "@/lib/utils";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { CostCalculator } from "@/lib/cost-calculator";
@@ -32,8 +33,11 @@ export default async function DashboardPage() {
   if (!user) {
     redirect("/login");
   }
-  if (user.roleCode === "SECURITY_GATE") {
-    redirect("/shuttle/gate");
+  if (!hasFgAccess(user)) {
+    if (hasShuttleAccess(user)) {
+      redirect(can(user, "view_shuttle") || isAdmin(user) ? "/shuttle" : "/shuttle/gate");
+    }
+    redirect("/login");
   }
 
   const tripWhere: any = {};

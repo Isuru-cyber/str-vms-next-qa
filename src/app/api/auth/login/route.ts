@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { verifyPassword, setSessionCookie, SessionUser } from "@/lib/auth";
-import { getRoleDefaultPermissions, ALL_SYSTEM_PERMISSIONS } from "@/lib/permission-utils";
+import { getRoleDefaultPermissions, ALL_SYSTEM_PERMISSIONS, getDefaultLandingRoute } from "@/lib/permission-utils";
 import { ActivityLogger } from "@/lib/logger";
 
 export async function POST(req: NextRequest) {
@@ -129,7 +129,11 @@ export async function POST(req: NextRequest) {
       ip
     );
 
-    return NextResponse.json({ success: true, user: sessionUser });
+    return NextResponse.json({
+      success: true,
+      user: sessionUser,
+      redirectTo: getDefaultLandingRoute(sessionUser),
+    });
   } catch (err: any) {
     console.error("Login route error:", err);
     return NextResponse.json(

@@ -2,7 +2,7 @@ import React from "react";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
-import { can, isAdmin } from "@/lib/permission-utils";
+import { can, isAdmin, hasShuttleAccess } from "@/lib/permission-utils";
 import { ShuttleMonitorClient } from "@/components/shuttle/ShuttleMonitorClient";
 
 export const dynamic = "force-dynamic";
@@ -11,8 +11,8 @@ export default async function ShuttleMonitorPage() {
   const user = await getSession();
   if (!user) redirect("/login");
 
-  if (!isAdmin(user) && !can(user, "view_shuttle")) {
-    if (can(user, "shuttle_gate_capture")) {
+  if (!hasShuttleAccess(user) || (!isAdmin(user) && !can(user, "view_shuttle"))) {
+    if (hasShuttleAccess(user) && can(user, "shuttle_gate_capture")) {
       redirect("/shuttle/gate");
     }
     redirect("/");

@@ -78,11 +78,22 @@ export function RequestCreateWizard({
 }: RequestCreateWizardProps) {
   const router = useRouter();
 
-  // Wizard Step: 1 = Operation, 1.5 = Shuttle Coming Soon, 2 = Sub-Operation, 3 = Plant, 4 = Form Entry
-  const [step, setStep] = useState<number>(1);
+  const defaultFgOp = useMemo(
+    () =>
+      operations.find((o) => o.code === "FG_OTHER") || {
+        id: 2,
+        code: "FG_OTHER",
+        name: "FG & Other Operation",
+        description: "Finished goods, Returns, Samples, and Ad Hoc deliveries.",
+      },
+    [operations]
+  );
+
+  // Wizard Step: 2 = Sub-Operation (FG_OTHER pre-selected), 3 = Plant, 4 = Form Entry
+  const [step, setStep] = useState<number>(2);
 
   // Selections
-  const [selectedOp, setSelectedOp] = useState<OperationOption | null>(null);
+  const [selectedOp, setSelectedOp] = useState<OperationOption | null>(defaultFgOp);
   const [selectedSubOp, setSelectedSubOp] = useState<SubOperationOption | null>(null);
   const [selectedPlant, setSelectedPlant] = useState<PlantOption | null>(null);
 
@@ -443,7 +454,7 @@ export function RequestCreateWizard({
         </div>
 
         <button
-          onClick={() => setStep(1)}
+          onClick={() => router.push("/requests")}
           className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg border border-slate-300 text-xs font-bold text-slate-700 bg-white hover:bg-slate-50 transition-colors shadow-2xs cursor-pointer"
         >
           <ArrowLeft className="w-3.5 h-3.5" />

@@ -33,7 +33,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { SessionUser } from "@/lib/auth";
-import { can } from "@/lib/permission-utils";
+import { can, hasFgAccess, hasShuttleAccess } from "@/lib/permission-utils";
 
 interface SidebarProps {
   user: SessionUser | null;
@@ -128,23 +128,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
           href: "/reconciliation",
           icon: FileCheck2,
           visible: can(user, "view_reconciliation"),
-        },
-      ],
-    },
-    {
-      title: "SHUTTLE OPERATION",
-      items: [
-        {
-          name: "Shuttle Monitor & Sheet",
-          href: "/shuttle",
-          icon: Repeat,
-          visible: can(user, "view_shuttle"),
-        },
-        {
-          name: "Security Gate Capture",
-          href: "/shuttle/gate",
-          icon: ShieldCheck,
-          visible: can(user, "shuttle_gate_capture"),
         },
       ],
     },
@@ -303,20 +286,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
         },
       ],
     },
-    {
-      title: "SWITCH MODULE",
-      items: [
-        {
-          name: "Back to FG Delivery",
-          href: "/",
-          icon: Truck,
-          visible: can(user, "view_dashboard"),
-        },
-      ],
-    },
   ];
 
   const activeNavGroups = isShuttleMode ? shuttleNavGroups : navGroups;
+  const canSwitchModules = hasFgAccess(user) && hasShuttleAccess(user);
+  const switchHref = isShuttleMode
+    ? "/"
+    : can(user, "view_shuttle") || user?.roleCode === "SUPER_ADMIN" || user?.roleCode === "ADMIN"
+    ? "/shuttle"
+    : "/shuttle/gate";
 
   return (
     <aside
@@ -444,6 +422,32 @@ export const Sidebar: React.FC<SidebarProps> = ({
           );
         })}
       </div>
+
+      {/* Bottom Module Switcher (only when user has access to both modules) */}
+      {canSwitchModules && (
+        <div className="px-2.5 pb-2 pt-1 shrink-0">
+          <Link
+            href={switchHref}
+            onClick={onCloseMobile}
+            title={isShuttleMode ? "Switch to FG Delivery" : "Switch to Shuttle Module"}
+            className={cn(
+              "flex items-center rounded-xl transition-all border border-white/15 bg-white/10 hover:bg-indigo-600 hover:border-indigo-500 text-white font-bold",
+              collapsed ? "justify-center w-9 h-9 mx-auto" : "gap-2.5 px-3 py-2 text-xs"
+            )}
+          >
+            {isShuttleMode ? (
+              <Truck className="w-4 h-4 shrink-0 text-indigo-300" />
+            ) : (
+              <Repeat className="w-4 h-4 shrink-0 text-emerald-300" />
+            )}
+            {!collapsed && (
+              <span className="truncate">
+                {isShuttleMode ? "Switch to FG Delivery" : "Switch to Shuttle"}
+              </span>
+            )}
+          </Link>
+        </div>
+      )}
 
       {/* User Info Footer */}
       {collapsed ? (

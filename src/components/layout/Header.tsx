@@ -232,32 +232,6 @@ export const Header: React.FC<HeaderProps> = ({
             {getPageTitle(pathname)}
           </span>
         </div>
-
-        {/* Module Switcher (FG Delivery <-> Shuttle Operation) */}
-        {user && user.roleCode !== "SECURITY_GATE" && (user.roleCode === "SUPER_ADMIN" || user.roleCode === "ADMIN" || user.permissions?.includes("view_shuttle") || user.permissions?.includes("shuttle_gate_capture")) && (
-          <div className="flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 shrink-0">
-            <Link
-              href="/"
-              className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition-all whitespace-nowrap ${
-                !pathname.startsWith("/shuttle")
-                  ? "bg-white text-indigo-700 shadow-2xs"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              FG Delivery
-            </Link>
-            <Link
-              href="/shuttle"
-              className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition-all whitespace-nowrap ${
-                pathname.startsWith("/shuttle")
-                  ? "bg-indigo-600 text-white shadow-2xs"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              Shuttle Module
-            </Link>
-          </div>
-        )}
       </div>
 
       {/* Right: Theme Switcher, Notifications, User Menu */}

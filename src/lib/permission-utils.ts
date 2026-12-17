@@ -21,6 +21,10 @@ export interface PermissionDefinition {
 }
 
 export const ALL_SYSTEM_PERMISSIONS: PermissionDefinition[] = [
+  // 0. Module Access Control
+  { key: "access_fg_module", name: "FG Delivery Module", description: "Allow user to access the FG & Other Delivery Management module", module: "Module Access" },
+  { key: "access_shuttle_module", name: "Shuttle Operation Module", description: "Allow user to access the standalone Shuttle Operation module", module: "Module Access" },
+
   // 1. Overview & Live GIS Tracking
   { key: "view_dashboard", name: "Dashboard Overview", description: "View KPI cards, fleet status and operational metrics", module: "Overview & GIS" },
   { key: "view_map", name: "Live GIS Map Tracking", description: "Live real-time GIS map visualization and vehicle telemetry", module: "Overview & GIS" },
@@ -80,6 +84,8 @@ export const ALL_SYSTEM_PERMISSIONS: PermissionDefinition[] = [
 export const DEFAULT_ROLE_PERMISSIONS: Record<string, string[]> = {
   SUPER_ADMIN: ALL_SYSTEM_PERMISSIONS.map((p) => p.key),
   ADMIN: [
+    "access_fg_module",
+    "access_shuttle_module",
     "view_dashboard",
     "view_map",
     "view_requests",
@@ -111,6 +117,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<string, string[]> = {
     "shuttle_gate_capture",
   ],
   POWER_USER: [
+    "access_fg_module",
     "view_dashboard",
     "view_map",
     "view_requests",
@@ -130,13 +137,9 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<string, string[]> = {
     "view_fleet",
     "view_locations",
     "view_analytics",
-    "view_shuttle",
-    "shuttle_gate_capture",
-  ],
-  SECURITY_GATE: [
-    "shuttle_gate_capture",
   ],
   DISPATCHER: [
+    "access_fg_module",
     "view_dashboard",
     "view_map",
     "view_requests",
@@ -152,6 +155,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<string, string[]> = {
     "view_locations",
   ],
   ENTRY_USER: [
+    "access_fg_module",
     "view_dashboard",
     "view_requests",
     "create_requests",
@@ -159,6 +163,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<string, string[]> = {
     "view_locations",
   ],
   VIEW_USER: [
+    "access_fg_module",
     "view_dashboard",
     "view_map",
     "view_requests",
@@ -166,10 +171,9 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<string, string[]> = {
     "view_fleet",
     "view_locations",
     "view_analytics",
-    "view_shuttle",
-    "shuttle_gate_capture",
   ],
   SECURITY_GATE: [
+    "access_shuttle_module",
     "shuttle_gate_capture",
   ],
 };
@@ -249,4 +253,45 @@ export function canAccessPlant(user: SessionUser | null, plantId: number): boole
   if (!user) return false;
   if (isAdmin(user)) return true;
   return Array.isArray(user.plantIds) && user.plantIds.includes(Number(plantId));
+}
+
+export function hasFgAccess(user: SessionUser | null): boolean {
+  if (!user) return false;
+  if (isSuperAdmin(user)) return true;
+  const rc = (user.roleCode || "").toUpperCase();
+  if (rc === "SECURITY_GATE") return false;
+  if (user.hasCustomPermissions) {
+    const perms = user.permissions || [];
+    if (perms.includes("access_fg_module")) return true;
+    // Backward compatibility: if neither module flag was explicitly saved yet, allow legacy FG users
+    if (!perms.includes("access_shuttle_module")) return true;
+    return false;
+  }
+  return getRoleDefaultPermissions(rc).includes("access_fg_module");
+}
+
+export function hasShuttleAccess(user: SessionUser | null): boolean {
+  if (!user) return false;
+  if (isSuperAdmin(user)) return true;
+  const rc = (user.roleCode || "").toUpperCase();
+  if (user.hasCustomPermissions) {
+    const perms = user.permissions || [];
+    return (
+      perms.includes("access_shuttle_module") ||
+      perms.includes("view_shuttle") ||
+      perms.includes("shuttle_gate_capture")
+    );
+  }
+  return getRoleDefaultPermissions(rc).includes("access_shuttle_module");
+}
+
+export function getDefaultLandingRoute(user: SessionUser | null): string {
+  if (!user) return "/login";
+  const fg = hasFgAccess(user);
+  const shuttle = hasShuttleAccess(user);
+  if (fg && shuttle) return "/select-module";
+  if (shuttle && !fg) {
+    return can(user, "view_shuttle") || isAdmin(user) ? "/shuttle" : "/shuttle/gate";
+  }
+  return "/";
 }

@@ -263,7 +263,7 @@ export default function LoginPage() {
         throw new Error(data.message || "Invalid credentials entered.");
       }
 
-      router.push("/");
+      router.push(data.redirectTo || "/");
       router.refresh();
     } catch (err: any) {
       setError(err.message || "Authentication failed. Please verify your credentials.");

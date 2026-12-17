@@ -2,7 +2,7 @@ import React from "react";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
-import { can, isAdmin } from "@/lib/permission-utils";
+import { can, isAdmin, hasShuttleAccess } from "@/lib/permission-utils";
 import { ShuttleAnalyticsClient } from "@/components/shuttle/ShuttleAnalyticsClient";
 
 export const dynamic = "force-dynamic";
@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export default async function ShuttleAnalyticsPage() {
   const user = await getSession();
   if (!user) redirect("/login");
-  if (!isAdmin(user) && !can(user, "view_shuttle")) redirect("/");
+  if (!hasShuttleAccess(user) || (!isAdmin(user) && !can(user, "view_shuttle"))) redirect("/");
 
   const [vehicles, locations, logs] = await Promise.all([
     prisma.vehicle.findMany({
