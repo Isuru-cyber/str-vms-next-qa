@@ -54,6 +54,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   const isRouteActive = (href: string) => {
     if (href === "/") return pathname === "/";
+    if (href === "/shuttle") return pathname === "/shuttle";
     if (href === "/allocations/fg") return pathname === "/allocations/fg";
     if (href === "/requests") return pathname === "/requests" || (pathname.startsWith("/requests/") && pathname !== "/requests/create");
     if (href === "/reports") return pathname === "/reports";
