@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { AppShell } from "@/components/layout/AppShell";
 import { prisma } from "@/lib/prisma";
+import { ensureCurrentMonthFuelRate } from "@/lib/fuel-rate";
 
 export const dynamic = "force-dynamic";
 
@@ -17,23 +18,20 @@ export default async function DashboardLayout({
     redirect("/login");
   }
 
-  let unreadCount = 0;
-  try {
-    unreadCount = await prisma.notification.count({
-      where: {
-        isRead: 0,
-        OR: [
-          { userId: user.id },
-          { roleTarget: user.roleCode },
-        ],
-      },
-    });
-  } catch {
-    unreadCount = 0;
-  }
+  const [unreadCount, fuelRateInfo] = await Promise.all([
+    prisma.notification
+      .count({
+        where: {
+          isRead: 0,
+          OR: [{ userId: user.id }, { roleTarget: user.roleCode }],
+        },
+      })
+      .catch(() => 0),
+    ensureCurrentMonthFuelRate(),
+  ]);
 
   return (
-    <AppShell user={user} unreadNotifications={unreadCount}>
+    <AppShell user={user} unreadNotifications={unreadCount} fuelRateInfo={fuelRateInfo}>
       {children}
     </AppShell>
   );

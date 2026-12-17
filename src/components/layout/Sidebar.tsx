@@ -27,6 +27,8 @@ import {
   FileSpreadsheet,
   Building2,
   Gauge,
+  ShieldCheck,
+  Repeat,
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -125,6 +127,23 @@ export const Sidebar: React.FC<SidebarProps> = ({
           href: "/reconciliation",
           icon: FileCheck2,
           visible: can(user, "view_reconciliation"),
+        },
+      ],
+    },
+    {
+      title: "SHUTTLE OPERATION",
+      items: [
+        {
+          name: "Shuttle Monitor & Sheet",
+          href: "/shuttle",
+          icon: Repeat,
+          visible: can(user, "view_shuttle"),
+        },
+        {
+          name: "Security Gate Capture",
+          href: "/shuttle/gate",
+          icon: ShieldCheck,
+          visible: can(user, "shuttle_gate_capture"),
         },
       ],
     },
@@ -240,6 +259,64 @@ export const Sidebar: React.FC<SidebarProps> = ({
     },
   ];
 
+  const isShuttleMode = pathname?.startsWith("/shuttle");
+
+  const shuttleNavGroups: NavGroup[] = [
+    {
+      title: "SHUTTLE MODULE",
+      items: [
+        {
+          name: "Shuttle Dashboard",
+          href: "/shuttle",
+          icon: LayoutDashboard,
+          visible: can(user, "view_shuttle"),
+        },
+        {
+          name: "Security Gate UI",
+          href: "/shuttle/gate",
+          icon: ShieldCheck,
+          visible: can(user, "shuttle_gate_capture"),
+        },
+        {
+          name: "Records & Audit",
+          href: "/shuttle/records",
+          icon: FileSpreadsheet,
+          visible: can(user, "view_shuttle"),
+        },
+        {
+          name: "Analytics & Simulator",
+          href: "/shuttle/analytics",
+          icon: BarChart3,
+          visible: can(user, "view_shuttle"),
+        },
+      ],
+    },
+    {
+      title: "SHUTTLE ADMIN",
+      items: [
+        {
+          name: "Points, Users & Backups",
+          href: "/shuttle/settings",
+          icon: Settings,
+          visible: user?.roleCode === "SUPER_ADMIN" || user?.roleCode === "ADMIN",
+        },
+      ],
+    },
+    {
+      title: "SWITCH MODULE",
+      items: [
+        {
+          name: "Back to FG Delivery",
+          href: "/",
+          icon: Truck,
+          visible: can(user, "view_dashboard"),
+        },
+      ],
+    },
+  ];
+
+  const activeNavGroups = isShuttleMode ? shuttleNavGroups : navGroups;
+
   return (
     <aside
       className={cn(
@@ -298,7 +375,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       {/* Navigation Groups */}
       <div className={cn("flex-1 overflow-y-auto no-scrollbar", collapsed ? "py-3 px-1 space-y-2.5" : "py-3.5 px-2.5 space-y-4")}>
-        {navGroups.map((group, gIdx) => {
+        {activeNavGroups.map((group, gIdx) => {
           const visibleItems = group.items.filter((item) => item.visible);
           if (visibleItems.length === 0) return null;
 

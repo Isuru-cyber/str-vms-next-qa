@@ -5,18 +5,22 @@ import { Sidebar } from "./Sidebar";
 import { Header } from "./Header";
 import { ThemeProvider } from "./ThemeContext";
 import { FirstLoginPasswordModal } from "./FirstLoginPasswordModal";
+import { MonthlyFuelRateAlertModal } from "./MonthlyFuelRateAlertModal";
 import { SessionUser } from "@/lib/auth";
+import type { CurrentFuelRateInfo } from "@/lib/fuel-rate";
 
 interface AppShellProps {
   user: SessionUser | null;
   children: React.ReactNode;
   unreadNotifications?: number;
+  fuelRateInfo?: CurrentFuelRateInfo | null;
 }
 
 export const AppShell: React.FC<AppShellProps> = ({
   user,
   children,
   unreadNotifications = 0,
+  fuelRateInfo = null,
 }) => {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
@@ -72,6 +76,7 @@ export const AppShell: React.FC<AppShellProps> = ({
           </main>
         </div>
         <FirstLoginPasswordModal user={user} />
+        <MonthlyFuelRateAlertModal user={user} fuelRateInfo={fuelRateInfo} />
       </div>
     </ThemeProvider>
   );

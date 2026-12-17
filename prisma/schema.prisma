@@ -43,6 +43,8 @@ model User {
   activityLogs    ActivityLog[]
   auditLogs       AuditLog[]
   dailyLogs       VehicleDailyLog[]
+  shuttleVisits   ShuttleVisitLog[]   @relation("ShuttleSecurityUser")
+  shuttleAudits   ShuttleAuditLog[]   @relation("ShuttleAuditUser")
 
   @@index([roleId], map: "idx_u_role_id")
   @@index([email], map: "idx_u_email")
@@ -111,6 +113,8 @@ model Plant {
   drivers         Driver[]
   locations       Location[]
   vehicleRequests VehicleRequest[]
+  shuttleVisits   ShuttleVisitLog[] @relation("ShuttlePlant")
+  shuttleNexts    ShuttleVisitLog[] @relation("ShuttleNextPlant")
 
   @@map("plants")
 }
@@ -215,6 +219,7 @@ model Vehicle {
   drivers           Driver[]       @relation("DriverLinkedVehicle")
   deliveryTrips     DeliveryTrip[]
   dailyLogs         VehicleDailyLog[]
+  shuttleVisits     ShuttleVisitLog[]
 
   @@index([status], map: "idx_v_status")
   @@index([active], map: "idx_v_active")
@@ -581,4 +586,88 @@ model VehicleDailyLog {
   @@unique([vehicleId, logDate], map: "uq_v_daily_log")
   @@index([logDate], map: "idx_v_log_date")
   @@map("vehicle_daily_logs")
+}
+
+model ShuttleLocation {
+  id                  Int      @id @default(autoincrement())
+  code                String   @unique @db.VarChar(20)
+  name                String   @db.VarChar(100)
+  address             String?  @db.VarChar(255)
+  expectedTransitMins Int      @default(30) @map("expected_transit_mins")
+  maxBayMins          Int      @default(60) @map("max_bay_mins")
+  sortOrder           Int      @default(0) @map("sort_order")
+  active              Int      @default(1) @db.SmallInt
+  createdAt           DateTime @default(now()) @map("created_at")
+  updatedAt           DateTime @updatedAt @map("updated_at")
+
+  visits     ShuttleVisitLog[] @relation("ShuttleLoc")
+  nextVisits ShuttleVisitLog[] @relation("ShuttleNextLoc")
+
+  @@map("shuttle_locations")
+}
+
+model ShuttleSetting {
+  id           Int      @id @default(autoincrement())
+  settingKey   String   @unique @map("setting_key") @db.VarChar(60)
+  settingValue String   @map("setting_value") @db.VarChar(255)
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@map("shuttle_settings")
+}
+
+model ShuttleVisitLog {
+  id              Int       @id @default(autoincrement())
+  clientEventId   String?   @unique @map("client_event_id") @db.VarChar(80)
+  vehicleId       Int       @map("vehicle_id")
+  plantId         Int?      @map("plant_id")
+  locationId      Int?      @map("location_id")
+  securityUserId  Int?      @map("security_user_id")
+  visitDate       DateTime  @map("visit_date") @db.Date
+  inTime          DateTime? @map("in_time")
+  loadStartTime   DateTime? @map("load_start_time")
+  loadEndTime     DateTime? @map("load_end_time")
+  reloadStartTime DateTime? @map("reload_start_time")
+  reloadEndTime   DateTime? @map("reload_end_time")
+  outTime         DateTime? @map("out_time")
+  status          String    @default("AT_GATE_IN") @db.VarChar(30)
+  nextPlantId     Int?      @map("next_plant_id")
+  nextLocationId  Int?      @map("next_location_id")
+  remarks         String?   @db.Text
+  syncedAt        DateTime? @map("synced_at")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  vehicle      Vehicle           @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  plant        Plant?            @relation("ShuttlePlant", fields: [plantId], references: [id])
+  nextPlant    Plant?            @relation("ShuttleNextPlant", fields: [nextPlantId], references: [id])
+  location     ShuttleLocation?  @relation("ShuttleLoc", fields: [locationId], references: [id])
+  nextLocation ShuttleLocation?  @relation("ShuttleNextLoc", fields: [nextLocationId], references: [id])
+  securityUser User?             @relation("ShuttleSecurityUser", fields: [securityUserId], references: [id])
+  auditLogs    ShuttleAuditLog[]
+
+  @@index([vehicleId, visitDate], map: "idx_svl_veh_date")
+  @@index([plantId, visitDate], map: "idx_svl_plant_date")
+  @@index([locationId, visitDate], map: "idx_svl_loc_date")
+  @@index([status], map: "idx_svl_status")
+  @@index([inTime], map: "idx_svl_in_time")
+  @@map("shuttle_visit_logs")
+}
+
+model ShuttleAuditLog {
+  id           Int      @id @default(autoincrement())
+  visitLogId   Int      @map("visit_log_id")
+  action       String   @db.VarChar(30)
+  fieldChanged String?  @map("field_changed") @db.VarChar(60)
+  oldValue     String?  @map("old_value") @db.Text
+  newValue     String?  @map("new_value") @db.Text
+  reason       String?  @db.Text
+  changedById  Int?     @map("changed_by_id")
+  changedAt    DateTime @default(now()) @map("changed_at")
+
+  visitLog  ShuttleVisitLog @relation(fields: [visitLogId], references: [id], onDelete: Cascade)
+  changedBy User?           @relation("ShuttleAuditUser", fields: [changedById], references: [id])
+
+  @@index([visitLogId], map: "idx_sal_visit_id")
+  @@index([changedAt], map: "idx_sal_changed_at")
+  @@map("shuttle_audit_logs")
 }

@@ -4,6 +4,7 @@ import { authorizeApi, isAdmin, canAccessPlant } from "@/lib/permissions";
 import { ActivityLogger } from "@/lib/logger";
 import { generateNextTripNo } from "@/lib/sequence";
 import { ACTIVE_TRIP_STATUSES, TERMINAL_TRIP_STATUSES, LOCKED_TRIP_STATUSES } from "@/lib/constants";
+import { ensureCurrentMonthFuelRate } from "@/lib/fuel-rate";
 
 async function canUserManageTrip(user: any, tripId: number, requireFullOwnership = false): Promise<boolean> {
   if (isAdmin(user)) return true;
@@ -160,6 +161,8 @@ export async function POST(req: NextRequest) {
           ? Number(agreedCost)
           : null;
 
+        const currentFuel = await ensureCurrentMonthFuelRate();
+
         const { trip, tripNo } = await prisma.$transaction(async (tx: any) => {
           const tripNo = await generateNextTripNo(tx);
 
@@ -171,6 +174,7 @@ export async function POST(req: NextRequest) {
               routeId: routeId ? Number(routeId) : null,
               status: "ASSIGNED",
               paymentBasis,
+              dieselRateApplied: isAdhoc ? null : currentFuel.dieselRate,
               totalTripCost: costValue,
               estimatedCost: costValue,
               actualCost: costValue,

@@ -2,6 +2,7 @@ import React from "react";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { ReportsHubClient } from "@/components/reports/ReportsHubClient";
+import { getFuelRateMap } from "@/lib/fuel-rate";
 
 export const metadata = {
   title: "Data Reports | STR-VMS",
@@ -77,20 +78,7 @@ export default async function ReportsPage() {
     plants = [];
   }
 
-  const now = new Date();
-  const currentMonthStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-  let dieselRate = 382.0;
-  try {
-    const fuelRateRecord = await prisma.monthlyFuelRate.findFirst({
-      where: { periodMonth: currentMonthStr },
-      orderBy: { periodMonth: "desc" },
-    });
-    if (fuelRateRecord) {
-      dieselRate = Number(fuelRateRecord.dieselRate);
-    }
-  } catch (err) {
-    dieselRate = 382.0;
-  }
+  const { map: fuelRatesMap, currentMonth: currentMonthStr, currentRate: dieselRate } = await getFuelRateMap();
 
   return (
     <div className="w-full px-2 sm:px-3.5 py-2 space-y-2">
@@ -100,6 +88,7 @@ export default async function ReportsPage() {
         initialVehicles={JSON.parse(JSON.stringify(vehicles))}
         initialPlants={JSON.parse(JSON.stringify(plants))}
         dieselRate={dieselRate}
+        fuelRatesMap={fuelRatesMap}
         currentMonth={currentMonthStr}
       />
     </div>

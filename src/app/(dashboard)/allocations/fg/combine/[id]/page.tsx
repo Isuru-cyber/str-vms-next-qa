@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { ACTIVE_TRIP_STATUSES } from "@/lib/constants";
 import { CombineWorkbenchClient } from "@/components/allocations/CombineWorkbenchClient";
+import { ensureCurrentMonthFuelRate } from "@/lib/fuel-rate";
 
 export default async function CombineWorkbenchPage({
   params,
@@ -90,20 +91,9 @@ export default async function CombineWorkbenchPage({
     orderBy: { routeName: "asc" },
   });
 
-  // Latest diesel rate
-  const now = new Date();
-  const currentPeriod = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-  let dieselRate = 382.0;
-  try {
-    const fuelRateRecord = await prisma.monthlyFuelRate.findUnique({
-      where: { periodMonth: currentPeriod },
-    });
-    if (fuelRateRecord) {
-      dieselRate = Number(fuelRateRecord.dieselRate);
-    }
-  } catch {
-    dieselRate = 382.0;
-  }
+  // Latest diesel rate (auto-carried forward if new month)
+  const currentFuel = await ensureCurrentMonthFuelRate();
+  const dieselRate = currentFuel.dieselRate;
 
   // Format serializable data
   const formattedTrip = {

@@ -71,6 +71,10 @@ export const ALL_SYSTEM_PERMISSIONS: PermissionDefinition[] = [
   { key: "manage_fuel_rates", name: "Fuel Rates Setup", description: "Configure national fuel price indices and pricing formulas", module: "System", isSuperAdminOnly: true },
   { key: "manage_mail_templates", name: "Email Notification Templates", description: "Customize automated dispatch notification email templates", module: "System" },
   { key: "manage_backups", name: "Database System Backups", description: "Generate and download enterprise database snapshots", module: "System", isSuperAdminOnly: true },
+
+  // 11. Shuttle Operation
+  { key: "view_shuttle", name: "Shuttle Monitor & Analytics", description: "View shuttle live board, transit delays, record sheet and analytics", module: "Shuttle Operation" },
+  { key: "shuttle_gate_capture", name: "Shuttle Security Gate", description: "Capture vehicle IN, loading, reloading and OUT timestamps at plant gates", module: "Shuttle Operation" },
 ];
 
 export const DEFAULT_ROLE_PERMISSIONS: Record<string, string[]> = {
@@ -103,6 +107,8 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<string, string[]> = {
     "view_cost_reports",
     "manage_users",
     "manage_mail_templates",
+    "view_shuttle",
+    "shuttle_gate_capture",
   ],
   POWER_USER: [
     "view_dashboard",
@@ -124,6 +130,11 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<string, string[]> = {
     "view_fleet",
     "view_locations",
     "view_analytics",
+    "view_shuttle",
+    "shuttle_gate_capture",
+  ],
+  SECURITY_GATE: [
+    "shuttle_gate_capture",
   ],
   DISPATCHER: [
     "view_dashboard",
@@ -155,6 +166,11 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<string, string[]> = {
     "view_fleet",
     "view_locations",
     "view_analytics",
+    "view_shuttle",
+    "shuttle_gate_capture",
+  ],
+  SECURITY_GATE: [
+    "shuttle_gate_capture",
   ],
 };
 

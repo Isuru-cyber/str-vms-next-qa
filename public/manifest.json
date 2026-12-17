@@ -1,0 +1,9 @@
+{
+  "name": "STR-VMS Shuttle Gate",
+  "short_name": "Shuttle Gate",
+  "description": "Shuttle Operation Security Gate Data Capture",
+  "start_url": "/shuttle/gate",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#4f46e5"
+}

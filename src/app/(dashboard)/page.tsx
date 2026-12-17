@@ -32,6 +32,9 @@ export default async function DashboardPage() {
   if (!user) {
     redirect("/login");
   }
+  if (user.roleCode === "SECURITY_GATE") {
+    redirect("/shuttle/gate");
+  }
 
   const tripWhere: any = {};
   const requestWhere: any = {};

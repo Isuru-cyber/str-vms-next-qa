@@ -109,6 +109,7 @@ interface ExecutiveAnalyticsProps {
   initialVehicles: any[];
   initialPlants: any[];
   dieselRate: number;
+  fuelRatesMap?: Record<string, number>;
   currentMonth: string;
 }
 
@@ -118,6 +119,7 @@ export function ExecutiveAnalyticsClient({
   initialVehicles = [],
   initialPlants = [],
   dieselRate = 382.0,
+  fuelRatesMap,
   currentMonth = '2026-09',
 }: ExecutiveAnalyticsProps) {
   // 5 Sub-Tabs for Strategic Perspectives
@@ -149,6 +151,7 @@ export function ExecutiveAnalyticsClient({
   const computedTripCosts = useMemo(() => {
     return filteredTrips.map((trip) => {
       const vehicle = trip.vehicle || {};
+      const tripDieselRate = CostCalculator.resolveTripDieselRate(trip, fuelRatesMap, dieselRate);
       const breakdown = CostCalculator.calculateTripCost(
         Number(trip.calculatedKm || trip.actualKm || 0),
         {
@@ -157,7 +160,7 @@ export function ExecutiveAnalyticsClient({
           profitPerKm: vehicle.profitPerKm,
           fixedCostPerDay: vehicle.fixedCostPerDay,
         },
-        dieselRate
+        tripDieselRate
       );
       let savings: any = {
         net_savings: 0,
@@ -179,7 +182,7 @@ export function ExecutiveAnalyticsClient({
           breakdown.total_trip_cost,
           vehicle,
           linkedReqs,
-          dieselRate
+          tripDieselRate
         );
       } catch (err) {
         savings = {

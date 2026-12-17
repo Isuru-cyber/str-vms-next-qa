@@ -71,6 +71,43 @@ export interface ConsolidationSavings {
 
 export class CostCalculator {
   /**
+   * Resolve the diesel rate for a specific trip:
+   * 1. Trip's own snapshotted `dieselRateApplied` (protects past trips from mid-month changes)
+   * 2. Historical monthly rate for the trip's month from `fuelRatesMap`
+   * 3. Fallback current rate
+   */
+  public static resolveTripDieselRate(
+    trip: any,
+    fuelRatesMap?: Record<string, number>,
+    fallbackRate: number = 382.0
+  ): number {
+    const applied = Number(trip?.dieselRateApplied ?? trip?.diesel_rate_applied ?? 0);
+    if (applied > 0) {
+      return applied;
+    }
+
+    if (fuelRatesMap) {
+      const rawDate =
+        trip?.scheduledDate ||
+        trip?.scheduled_date ||
+        trip?.createdAt ||
+        trip?.created_at ||
+        trip?.tripRequests?.[0]?.request?.requiredDate;
+      if (rawDate) {
+        const d = new Date(rawDate);
+        if (!isNaN(d.getTime())) {
+          const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+          if (fuelRatesMap[ym] && fuelRatesMap[ym] > 0) {
+            return fuelRatesMap[ym];
+          }
+        }
+      }
+    }
+
+    return Number(fallbackRate) > 0 ? Number(fallbackRate) : 382.0;
+  }
+
+  /**
    * Calculate KM-based Trip Cost
    */
   public static calculateTripCost(

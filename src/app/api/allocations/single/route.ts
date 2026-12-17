@@ -4,6 +4,7 @@ import { authorizeApi } from "@/lib/permissions";
 import { isAdmin, canAccessPlant } from "@/lib/permission-utils";
 import { ActivityLogger } from "@/lib/logger";
 import { generateNextTripNo } from "@/lib/sequence";
+import { ensureCurrentMonthFuelRate } from "@/lib/fuel-rate";
 
 export async function POST(req: NextRequest) {
   try {
@@ -74,6 +75,7 @@ export async function POST(req: NextRequest) {
         : null;
 
       const tripNo = await generateNextTripNo(tx);
+      const currentFuel = await ensureCurrentMonthFuelRate();
 
       const newTrip = await tx.deliveryTrip.create({
         data: {
@@ -84,6 +86,7 @@ export async function POST(req: NextRequest) {
           plannedKm: plannedKm ? Number(plannedKm) : 0,
           status: "ASSIGNED",
           paymentBasis,
+          dieselRateApplied: isAdhoc ? null : currentFuel.dieselRate,
           totalTripCost: costValue,
           estimatedCost: costValue,
           actualCost: costValue,

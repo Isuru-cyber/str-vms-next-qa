@@ -28,6 +28,7 @@ export default async function FixedFleetReportsPage() {
         initialVehicles={data.vehicles}
         initialPlants={data.plants}
         dieselRate={data.dieselRate}
+        fuelRatesMap={data.fuelRatesMap}
         currentMonth={data.currentMonth}
       />
     </div>

@@ -1,10 +1,12 @@
 import React from "react";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
+import { ensureCurrentMonthFuelRate } from "@/lib/fuel-rate";
 import { FuelRateManager } from "@/components/fuel-rates/FuelRateManager";
 
 export default async function FuelRatesPage() {
   await getSession();
+  await ensureCurrentMonthFuelRate();
 
   let rates: any[] = [];
   try {

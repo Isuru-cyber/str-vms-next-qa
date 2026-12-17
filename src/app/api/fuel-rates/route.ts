@@ -2,11 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { authorizeApi } from "@/lib/permissions";
 import { ActivityLogger } from "@/lib/logger";
+import { ensureCurrentMonthFuelRate } from "@/lib/fuel-rate";
 
 export async function GET() {
   try {
     const auth = await authorizeApi();
     if (auth.error) return auth.error;
+
+    await ensureCurrentMonthFuelRate();
 
     const rates = await prisma.monthlyFuelRate.findMany({
       orderBy: { periodMonth: "desc" },

@@ -37,6 +37,7 @@ interface ReportsHubClientProps {
   initialVehicles: any[];
   initialPlants: any[];
   dieselRate: number;
+  fuelRatesMap?: Record<string, number>;
   currentMonth: string;
 }
 
@@ -65,6 +66,7 @@ export function ReportsHubClient({
   initialVehicles = [],
   initialPlants = [],
   dieselRate = 382.0,
+  fuelRatesMap,
   currentMonth = '2026-09',
 }: ReportsHubClientProps) {
   const [activeTab, setActiveTab] = useState<'cost' | 'fleet' | 'demand'>('cost');
@@ -119,6 +121,7 @@ export function ReportsHubClient({
       const workingDaysShare = dayTripsCount > 0 ? 1.0 / dayTripsCount : 1.0;
 
       const isAdhoc = v.ownershipType === 'ADHOC' || t.paymentBasis === 'ADHOC';
+      const tripDieselRate = CostCalculator.resolveTripDieselRate(t, fuelRatesMap, dieselRate);
       const costComp = isAdhoc
         ? {
             km,
@@ -134,7 +137,7 @@ export function ReportsHubClient({
             fixed_daily_cost: 0,
             total_trip_cost: Number(t.totalTripCost ?? t.actualCost ?? t.estimatedCost ?? 0),
           }
-        : CostCalculator.calculateTripCost(km, v, dieselRate, workingDaysShare);
+        : CostCalculator.calculateTripCost(km, v, tripDieselRate, workingDaysShare);
 
       // Linked requests
       const linkedReqs = (t.tripRequests || []).map((tr: any) => {
@@ -163,7 +166,7 @@ export function ReportsHubClient({
             is_consolidated: false,
             standalone_breakdown: [],
           }
-        : CostCalculator.calculateConsolidationSavings(costComp.total_trip_cost, v, linkedReqs, dieselRate);
+        : CostCalculator.calculateConsolidationSavings(costComp.total_trip_cost, v, linkedReqs, tripDieselRate);
 
       return {
         ...t,

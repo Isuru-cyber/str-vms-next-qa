@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { getFuelRateMap } from "@/lib/fuel-rate";
 
 export async function getReportsInitialData() {
   let trips: any[] = [];
@@ -67,20 +68,7 @@ export async function getReportsInitialData() {
     plants = [];
   }
 
-  const now = new Date();
-  const currentMonthStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-  let dieselRate = 382.0;
-  try {
-    const fuelRateRecord = await prisma.monthlyFuelRate.findFirst({
-      where: { periodMonth: currentMonthStr },
-      orderBy: { periodMonth: "desc" },
-    });
-    if (fuelRateRecord) {
-      dieselRate = Number(fuelRateRecord.dieselRate);
-    }
-  } catch (err) {
-    dieselRate = 382.0;
-  }
+  const { map: fuelRatesMap, currentMonth: currentMonthStr, currentRate: dieselRate } = await getFuelRateMap();
 
   return {
     trips: JSON.parse(JSON.stringify(trips)),
@@ -88,6 +76,7 @@ export async function getReportsInitialData() {
     vehicles: JSON.parse(JSON.stringify(vehicles)),
     plants: JSON.parse(JSON.stringify(plants)),
     dieselRate,
+    fuelRatesMap,
     currentMonth: currentMonthStr,
   };
 }
