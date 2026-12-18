@@ -148,7 +148,7 @@ export function ReportsHubClient({
           id: r.id || tr.requestId,
           request_code: r.requestCode || `REQ-${r.id}`,
           requestCode: r.requestCode || `REQ-${r.id}`,
-          planned_distance_km: Number(r.plannedDistanceKm || 0),
+          planned_distance_km: Number(r.plannedDistanceKm) > 0 ? Number(r.plannedDistanceKm) : undefined,
           required_cbm: Number(r.requiredCbm || 0),
           required_kg: Number(r.requiredKg || 0),
           item_description: r.itemDescription || '-',

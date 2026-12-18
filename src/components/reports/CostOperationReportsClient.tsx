@@ -177,7 +177,7 @@ export function CostOperationReportsClient({
         return {
           id: r.id || tr.requestId,
           requestCode: r.requestCode || `REQ-${r.id}`,
-          planned_distance_km: Number(r.plannedDistanceKm || 0),
+          planned_distance_km: Number(r.plannedDistanceKm) > 0 ? Number(r.plannedDistanceKm) : undefined,
           requiredCbm: Number(r.requiredCbm || r.volumeCbm || 0),
           requiredKg: Number(r.requiredKg || r.weightKg || 0),
           itemDescription: r.itemDescription || "-",

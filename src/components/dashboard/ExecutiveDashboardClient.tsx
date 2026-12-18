@@ -289,7 +289,7 @@ export function ExecutiveDashboardClient({
         return {
           id: r.id || tr.requestId || 0,
           request_code: r.requestCode || "",
-          planned_distance_km: Number(r.plannedDistanceKm || 0),
+          planned_distance_km: Number(r.plannedDistanceKm) > 0 ? Number(r.plannedDistanceKm) : undefined,
           required_kg: Number(r.requiredKg || 0),
           required_cbm: Number(r.requiredCbm || 0),
           box_count: Number(r.boxCount || 0),
@@ -617,26 +617,19 @@ export function ExecutiveDashboardClient({
               />
             </div>
 
-            {/* Fleet Basis Filter (All / KM-Based / Fixed) */}
-            <div className="flex items-center bg-slate-100 rounded-lg p-0.5 border border-slate-200">
-              {[
-                { id: "ALL" as const, label: "All Fleet" },
-                { id: "KM_BASED" as const, label: "KM-Based Fleet" },
-                { id: "FIXED" as const, label: "Fixed Fleet" },
-              ].map((fb) => (
-                <button
-                  key={fb.id}
-                  type="button"
-                  onClick={() => setFleetBasisFilter(fb.id)}
-                  className={`h-7 px-2.5 rounded-md text-[11px] font-semibold transition cursor-pointer ${
-                    fleetBasisFilter === fb.id
-                      ? "bg-white text-indigo-700 shadow-2xs"
-                      : "text-slate-600 hover:text-slate-900"
-                  }`}
-                >
-                  {fb.label}
-                </button>
-              ))}
+            {/* Fleet Basis Filter Dropdown */}
+            <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2.5 h-8">
+              <Truck className="w-3.5 h-3.5 text-slate-400" />
+              <select
+                value={fleetBasisFilter}
+                onChange={(e) => setFleetBasisFilter(e.target.value as "ALL" | "KM_BASED" | "FIXED")}
+                className="text-xs font-semibold text-slate-700 bg-transparent focus:outline-none cursor-pointer"
+                title="Filter by Fleet Basis"
+              >
+                <option value="ALL">All Fleet</option>
+                <option value="KM_BASED">KM-Based Fleet</option>
+                <option value="FIXED">Fixed Fleet</option>
+              </select>
             </div>
 
             {/* Plant Filter */}
