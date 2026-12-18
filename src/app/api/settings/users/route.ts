@@ -70,6 +70,7 @@ export async function POST(request: NextRequest) {
         roleId: parseInt(roleId, 10),
         active: active ? 1 : 0,
         mustChangePassword: mustChangePassword ? 1 : 0,
+        shuttleLocationId: body.shuttleLocationId ? parseInt(String(body.shuttleLocationId), 10) : null,
         sidebarHiddenItems: Array.isArray(permissions) && permissions.length > 0 ? "CUSTOM" : null,
         plants: {
           create: plantIds.map((pid: number) => ({ plantId: pid })),
@@ -79,6 +80,7 @@ export async function POST(request: NextRequest) {
         role: true,
         plants: { include: { plant: true } },
         permissions: true,
+        shuttleLocation: { select: { id: true, name: true, code: true } },
       },
     });
 
@@ -190,6 +192,11 @@ export async function PUT(request: NextRequest) {
     if (mustChangePassword !== undefined) {
       updateData.mustChangePassword = mustChangePassword ? 1 : 0;
     }
+    if (body.shuttleLocationId !== undefined) {
+      updateData.shuttleLocationId = body.shuttleLocationId
+        ? parseInt(String(body.shuttleLocationId), 10)
+        : null;
+    }
 
     // Update plant links if specified
     if (Array.isArray(plantIds)) {
@@ -228,8 +235,31 @@ export async function PUT(request: NextRequest) {
         role: true,
         plants: { include: { plant: true } },
         permissions: true,
+        shuttleLocation: { select: { id: true, name: true, code: true } },
       },
     });
+
+    // Write Activity Log for User Account / Permission / Password Update
+    try {
+      const changeSummary = password
+        ? `Reset password for ${updated.name} (${updated.email})`
+        : body.resetToDefault
+        ? `Reverted permissions to standard role defaults for ${updated.name}`
+        : Array.isArray(permissions)
+        ? `Updated custom permissions (${permissions.length}) for ${updated.name}`
+        : `Updated user profile/access for ${updated.name} (${updated.email})`;
+      await prisma.activityLog.create({
+        data: {
+          userId: session.id,
+          action: changeSummary,
+          module: "USERS",
+          recordId: String(userId),
+          details: `Role: ${updated.role?.code || ""}, Active: ${updated.active ? "Yes" : "No"}`,
+        },
+      });
+    } catch (logErr) {
+      console.error("Activity log error on user update:", logErr);
+    }
 
     // If current logged-in user updated their own account, refresh session cookie
     if (userId === session.id) {

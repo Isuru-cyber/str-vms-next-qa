@@ -11,7 +11,7 @@ export default async function SettingsPage() {
     redirect("/login");
   }
 
-  if (!isAdmin(user) && !can(user, "manage_users") && !can(user, "manage_system_settings")) {
+  if (!isAdmin(user) && !can(user, "manage_users") && !can(user, "manage_mail_templates")) {
     redirect("/");
   }
 
@@ -28,6 +28,8 @@ export default async function SettingsPage() {
         sidebarHiddenItems: true,
         active: true,
         mustChangePassword: true,
+        shuttleLocationId: true,
+        shuttleLocation: { select: { id: true, name: true, code: true } },
         createdAt: true,
         role: true,
         plants: { include: { plant: true } },
@@ -88,6 +90,37 @@ export default async function SettingsPage() {
     plants = [];
   }
 
+  let shuttleLocations: any[] = [];
+  let tableCounts = {
+    requests: 0,
+    trips: 0,
+    vehicles: 0,
+    drivers: 0,
+    users: users.length,
+    shuttleLogs: 0,
+  };
+  try {
+    const [sLocs, reqCount, tripCount, vehCount, drvCount, shuttleLogCount] = await Promise.all([
+      prisma.shuttleLocation.findMany({ where: { active: 1 }, orderBy: { id: "asc" } }),
+      prisma.vehicleRequest.count(),
+      prisma.deliveryTrip.count(),
+      prisma.vehicle.count(),
+      prisma.driver.count(),
+      prisma.shuttleVisitLog.count().catch(() => 0),
+    ]);
+    shuttleLocations = sLocs;
+    tableCounts = {
+      requests: reqCount,
+      trips: tripCount,
+      vehicles: vehCount,
+      drivers: drvCount,
+      users: users.length,
+      shuttleLogs: shuttleLogCount,
+    };
+  } catch (e) {
+    // keep defaults
+  }
+
   return (
     <SettingsHub
       initialUsers={JSON.parse(JSON.stringify(users))}
@@ -96,6 +129,13 @@ export default async function SettingsPage() {
       initialSettings={JSON.parse(JSON.stringify(systemSettings))}
       roles={JSON.parse(JSON.stringify(roles))}
       plants={JSON.parse(JSON.stringify(plants))}
+      shuttleLocations={JSON.parse(JSON.stringify(shuttleLocations))}
+      tableCounts={tableCounts}
+      currentUser={{
+        id: user.id,
+        roleCode: user.roleCode,
+        permissions: user.permissions,
+      }}
     />
   );
 }

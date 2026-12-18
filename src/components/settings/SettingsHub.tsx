@@ -59,6 +59,20 @@ interface SettingsHubProps {
   initialSettings: any[];
   roles: any[];
   plants: any[];
+  shuttleLocations?: any[];
+  tableCounts?: {
+    requests: number;
+    trips: number;
+    vehicles: number;
+    drivers: number;
+    users: number;
+    shuttleLogs: number;
+  };
+  currentUser?: {
+    id: number;
+    roleCode: string;
+    permissions: string[];
+  };
 }
 
 export function SettingsHub({
@@ -68,8 +82,12 @@ export function SettingsHub({
   initialSettings = [],
   roles = [],
   plants = [],
+  shuttleLocations = [],
+  tableCounts,
+  currentUser,
 }: SettingsHubProps) {
   const router = useRouter();
+  const isCurrentSuperAdmin = currentUser?.roleCode?.toUpperCase() === 'SUPER_ADMIN';
   const [activeTab, setActiveTab] = useState<
     'users' | 'activity_logs' | 'mail_template' | 'session_security' | 'display_limits' | 'trip_locks' | 'backup'
   >('users');
@@ -101,6 +119,11 @@ export function SettingsHub({
   // Users State
   const [userList, setUserList] = useState(initialUsers);
   const [userSearch, setUserSearch] = useState('');
+  const [userRoleFilter, setUserRoleFilter] = useState('ALL');
+  const [userStatusFilter, setUserStatusFilter] = useState<'ALL' | 'ACTIVE' | 'DISABLED'>('ALL');
+  const [userModuleFilter, setUserModuleFilter] = useState<'ALL' | 'FG' | 'SHUTTLE'>('ALL');
+  const [formShuttleLocationId, setFormShuttleLocationId] = useState<string>('');
+  const [permSearch, setPermSearch] = useState('');
   const [isAddUserModal, setIsAddUserModal] = useState(false);
   const [editingUser, setEditingUser] = useState<any>(null);
   const [passwordResetUser, setPasswordResetUser] = useState<any>(null);
@@ -267,8 +290,9 @@ export function SettingsHub({
     setShowFormPassword(false);
     setPasswordCopied(false);
     setFormMustChangePassword(true);
-    setFormRoleId(String(roles[0]?.id || 1));
+    setFormRoleId(String(roles.find((r: any) => isCurrentSuperAdmin || !['SUPER_ADMIN', 'ADMIN'].includes(r.code?.toUpperCase()))?.id || roles[0]?.id || 1));
     setFormPlantIds([]);
+    setFormShuttleLocationId('');
     setFormActive(true);
     setUserModalError('');
     setIsAddUserModal(true);
@@ -283,6 +307,7 @@ export function SettingsHub({
     setShowFormPassword(false);
     setFormRoleId(String(u.roleId));
     setFormPlantIds(u.plants?.map((p: any) => p.plantId) || []);
+    setFormShuttleLocationId(u.shuttleLocationId ? String(u.shuttleLocationId) : '');
     setFormActive(u.active === 1);
     setUserModalError('');
   };
@@ -305,6 +330,7 @@ export function SettingsHub({
             email: formEmail,
             roleId: formRoleId,
             plantIds: formPlantIds,
+            shuttleLocationId: formShuttleLocationId || null,
             active: formActive,
             password: formPassword || undefined,
           }),
@@ -325,6 +351,7 @@ export function SettingsHub({
             password: formPassword,
             roleId: formRoleId,
             plantIds: formPlantIds,
+            shuttleLocationId: formShuttleLocationId || null,
             active: formActive,
             mustChangePassword: formMustChangePassword ? 1 : 0,
           }),
@@ -398,20 +425,53 @@ export function SettingsHub({
     }
   };
 
-  // Reset to role's standard defaults
-  const handleResetRoleDefaults = () => {
+  // Reset to role's standard defaults & persist resetToDefault to backend
+  const handleResetRoleDefaults = async () => {
     const targetRole = roles.find((r: any) => String(r.id) === String(accessRoleId));
     if (targetRole) {
       setAccessPermissions(getRoleDefaultPermissions(targetRole.code));
     }
+    if (!accessModalUser) return;
+    setAccessSubmitting(true);
+    setAccessErrorMessage('');
+    try {
+      const res = await fetch('/api/settings/users', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: accessModalUser.id,
+          roleId: accessRoleId,
+          resetToDefault: true,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || 'Failed to revert to role defaults');
+      setUserList((prev) => prev.map((u) => (u.id === accessModalUser.id ? data.data : u)));
+      setAccessSuccessMessage('Reverted to Standard Role Defaults!');
+      router.refresh();
+    } catch (err: any) {
+      setAccessErrorMessage(err.message || 'Failed to revert permissions');
+    } finally {
+      setAccessSubmitting(false);
+    }
   };
 
-  // Quick grant all operational permissions (Requests, Allocations, Dispatch, Gate Pass, POD, Fleet, Map, Analytics)
+  // Quick grant FG operational permissions (Requests, Allocations, Trips, Fleet, Locations, Analytics)
   const handleGrantAllOperations = () => {
     const opsPermissions = ALL_SYSTEM_PERMISSIONS.filter(
-      (p) => !p.isSuperAdminOnly && p.key !== 'manage_users' && p.key !== 'manage_mail_templates'
+      (p) =>
+        !p.isSuperAdminOnly &&
+        p.module !== 'System' &&
+        p.module !== 'Shuttle Operation' &&
+        p.key !== 'access_shuttle_module' &&
+        p.key !== 'view_cost_reports'
     ).map((p) => p.key);
     setAccessPermissions((prev) => Array.from(new Set([...prev, ...opsPermissions])));
+  };
+
+  // Quick grant Shuttle Security Gate preset
+  const handleGrantShuttleGatePreset = () => {
+    setAccessPermissions(['access_shuttle_module', 'shuttle_gate_capture']);
   };
 
   // Select all non-superadmin permissions
@@ -470,15 +530,35 @@ export function SettingsHub({
     }
   };
 
+  // Helper to resolve effective permissions for a user row
+  const getUserEffectivePerms = (u: any): string[] => {
+    const code = u.role?.code?.toUpperCase() || '';
+    if (code === 'SUPER_ADMIN') return ALL_SYSTEM_PERMISSIONS.map((p) => p.key);
+    if (u.sidebarHiddenItems === 'CUSTOM' || (u.permissions && u.permissions.length > 0)) {
+      return (u.permissions || []).map((p: any) => p.permissionKey);
+    }
+    return getRoleDefaultPermissions(code);
+  };
+
   // Filtered Users
   const filteredUsers = userList.filter((u) => {
     const q = userSearch.toLowerCase();
-    return (
+    const matchesSearch =
+      !q ||
       u.name?.toLowerCase().includes(q) ||
       u.email?.toLowerCase().includes(q) ||
       u.userCode?.toLowerCase().includes(q) ||
-      u.role?.name?.toLowerCase().includes(q)
-    );
+      u.role?.name?.toLowerCase().includes(q);
+    if (!matchesSearch) return false;
+    if (userRoleFilter !== 'ALL' && String(u.roleId) !== userRoleFilter) return false;
+    if (userStatusFilter === 'ACTIVE' && u.active !== 1) return false;
+    if (userStatusFilter === 'DISABLED' && u.active === 1) return false;
+    if (userModuleFilter !== 'ALL') {
+      const perms = getUserEffectivePerms(u);
+      if (userModuleFilter === 'FG' && !perms.includes('access_fg_module')) return false;
+      if (userModuleFilter === 'SHUTTLE' && !perms.includes('access_shuttle_module')) return false;
+    }
+    return true;
   });
 
   // Filtered Logs
@@ -501,7 +581,7 @@ export function SettingsHub({
   return (
     <div className="space-y-3">
 
-      {/* 6 Tabs Navigation */}
+      {/* Settings Tabs Navigation */}
       <div className="flex items-center gap-1.5 bg-gray-100 p-1.5 rounded-2xl overflow-x-auto select-none no-scrollbar">
         <button
           onClick={() => setActiveTab('users')}
@@ -528,22 +608,6 @@ export function SettingsHub({
           <Mail className="w-4 h-4" /> Email Templates
         </button>
         <button
-          onClick={() => setActiveTab('session_security')}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap flex items-center gap-2 cursor-pointer ${
-            activeTab === 'session_security' ? 'bg-white shadow-xs text-indigo-700' : 'text-gray-600 hover:text-gray-900'
-          }`}
-        >
-          <ShieldCheck className="w-4 h-4" /> Session & Auto Logout
-        </button>
-        <button
-          onClick={() => setActiveTab('display_limits')}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap flex items-center gap-2 cursor-pointer ${
-            activeTab === 'display_limits' ? 'bg-white shadow-xs text-indigo-700' : 'text-gray-600 hover:text-gray-900'
-          }`}
-        >
-          <Sliders className="w-4 h-4" /> Data Display Limits
-        </button>
-        <button
           onClick={() => setActiveTab('trip_locks')}
           className={`px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap flex items-center gap-2 cursor-pointer ${
             activeTab === 'trip_locks' ? 'bg-white shadow-xs text-indigo-700' : 'text-gray-600 hover:text-gray-900'
@@ -551,39 +615,91 @@ export function SettingsHub({
         >
           <Lock className="w-4 h-4" /> Trip Locks &amp; Month-End
         </button>
-        <button
-          onClick={() => setActiveTab('backup')}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap flex items-center gap-2 cursor-pointer ${
-            activeTab === 'backup' ? 'bg-white shadow-xs text-indigo-700' : 'text-gray-600 hover:text-gray-900'
-          }`}
-        >
-          <Database className="w-4 h-4" /> Backup & Restore
-        </button>
+        {isCurrentSuperAdmin && (
+          <button
+            onClick={() => setActiveTab('backup')}
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap flex items-center gap-2 cursor-pointer ${
+              activeTab === 'backup' ? 'bg-white shadow-xs text-indigo-700' : 'text-gray-600 hover:text-gray-900'
+            }`}
+          >
+            <Database className="w-4 h-4" /> Backup &amp; Restore
+          </button>
+        )}
       </div>
 
       {/* ========================================================================= */}
       {/* TAB 1: USER ACCOUNTS                                                      */}
       {/* ========================================================================= */}
       {activeTab === 'users' && (
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-xs overflow-hidden space-y-4">
-          <div className="p-4 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="relative min-w-[240px]">
-              <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-gray-400" />
-              <input
-                type="text"
-                value={userSearch}
-                onChange={(e) => setUserSearch(e.target.value)}
-                placeholder="Search user by name, email, or role..."
-                className="w-full text-xs border border-gray-200 rounded-xl pl-8 pr-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-              />
+        <div className="bg-white rounded-2xl border border-gray-200 shadow-xs overflow-hidden space-y-3">
+          {/* Users KPI Strip + Filters */}
+          <div className="p-4 border-b border-gray-100 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-bold">
+                  Total: {userList.length}
+                </span>
+                <span className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold">
+                  Active: {userList.filter((u) => u.active === 1).length}
+                </span>
+                <span className="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold">
+                  Custom Perms: {userList.filter((u) => u.sidebarHiddenItems === 'CUSTOM').length}
+                </span>
+                <span className="px-2.5 py-1 rounded-lg bg-teal-50 text-teal-700 border border-teal-200 font-bold">
+                  Shuttle Access: {userList.filter((u) => getUserEffectivePerms(u).includes('access_shuttle_module')).length}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={openAddUser}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-xs cursor-pointer"
+              >
+                <Plus className="w-4 h-4" /> Add New User
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={openAddUser}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-xs cursor-pointer"
-            >
-              <Plus className="w-4 h-4" /> Add New User
-            </button>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative flex-1 min-w-[220px] max-w-sm">
+                <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-gray-400" />
+                <input
+                  type="text"
+                  value={userSearch}
+                  onChange={(e) => setUserSearch(e.target.value)}
+                  placeholder="Search user by name, email, or role..."
+                  className="w-full text-xs border border-gray-200 rounded-xl pl-8 pr-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                />
+              </div>
+              <select
+                value={userRoleFilter}
+                onChange={(e) => setUserRoleFilter(e.target.value)}
+                className="px-3 py-2 text-xs font-semibold text-gray-700 bg-slate-50 border border-gray-200 rounded-xl focus:outline-none cursor-pointer"
+              >
+                <option value="ALL">All Roles</option>
+                {roles.map((r) => (
+                  <option key={r.id} value={String(r.id)}>
+                    {r.name}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={userModuleFilter}
+                onChange={(e) => setUserModuleFilter(e.target.value as any)}
+                className="px-3 py-2 text-xs font-semibold text-gray-700 bg-slate-50 border border-gray-200 rounded-xl focus:outline-none cursor-pointer"
+              >
+                <option value="ALL">All Modules</option>
+                <option value="FG">FG Delivery Access</option>
+                <option value="SHUTTLE">Shuttle Module Access</option>
+              </select>
+              <select
+                value={userStatusFilter}
+                onChange={(e) => setUserStatusFilter(e.target.value as any)}
+                className="px-3 py-2 text-xs font-semibold text-gray-700 bg-slate-50 border border-gray-200 rounded-xl focus:outline-none cursor-pointer"
+              >
+                <option value="ALL">All Status</option>
+                <option value="ACTIVE">Active Only</option>
+                <option value="DISABLED">Disabled Only</option>
+              </select>
+            </div>
           </div>
 
           <div className="overflow-x-auto overflow-y-auto max-h-[calc(100vh-270px)] scrollbar-thin">
@@ -631,8 +747,24 @@ export function SettingsHub({
                               {p.plant?.code || `P-${p.plantId}`}
                             </span>
                           ))
+                        ) : ['SUPER_ADMIN', 'ADMIN'].includes(u.role?.code?.toUpperCase() || '') ? (
+                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            All Plants
+                          </span>
                         ) : (
-                          <span className="text-gray-400 italic text-[11px]">All Plants</span>
+                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                            No Plants Assigned
+                          </span>
+                        )}
+                        {getUserEffectivePerms(u).includes('access_fg_module') && (
+                          <span className="px-1.5 py-0.5 rounded text-[9.5px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                            FG
+                          </span>
+                        )}
+                        {getUserEffectivePerms(u).includes('access_shuttle_module') && (
+                          <span className="px-1.5 py-0.5 rounded text-[9.5px] font-bold bg-teal-50 text-teal-700 border border-teal-200">
+                            Shuttle{u.shuttleLocation ? `: ${u.shuttleLocation.name}` : ''}
+                          </span>
                         )}
                       </div>
                     </td>
@@ -703,9 +835,11 @@ export function SettingsHub({
               >
                 <option value="ALL">All Modules</option>
                 <option value="REQUESTS">Requests</option>
-                <option value="TRIPS">Trips & Dispatch</option>
+                <option value="TRIPS">Trips &amp; Dispatch</option>
                 <option value="ALLOCATIONS">Allocations</option>
-                <option value="FLEET">Fleet & Drivers</option>
+                <option value="FLEET">Fleet &amp; Drivers</option>
+                <option value="SHUTTLE">Shuttle Operation</option>
+                <option value="USERS">Users &amp; Access</option>
                 <option value="SETTINGS">Settings</option>
                 <option value="AUTH">Authentication</option>
                 <option value="SYSTEM">System</option>
@@ -758,13 +892,18 @@ export function SettingsHub({
                         </span>
                       </td>
                       <td className="py-3 px-4 text-gray-800 font-medium">
-                        {log.action}
+                        <div>{log.action}</div>
+                        {log.details && (
+                          <div className="text-[10px] text-gray-400 font-normal truncate max-w-[340px]" title={log.details}>
+                            {log.details}
+                          </div>
+                        )}
                       </td>
                       <td className="py-3 px-4 tabular-nums text-gray-500">
                         {log.recordId || '-'}
                       </td>
                       <td className="py-3 px-4 tabular-nums text-gray-400">
-                        {log.ipAddress || '127.0.0.1'}
+                        {log.ipAddress || '-'}
                       </td>
                     </tr>
                   ))
@@ -1242,15 +1381,13 @@ export function SettingsHub({
               </h4>
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
                 {[
-                  { key: "vehicle_requests", name: "Vehicle Requests", desc: "All 139 requests" },
-                  { key: "delivery_trips", name: "Delivery Trips", desc: "All trip manifests" },
-                  { key: "vehicles", name: "Vehicles Fleet", desc: "Fleet inventory & costs" },
-                  { key: "drivers", name: "Drivers", desc: "Drivers roster & status" },
+                  { key: "vehicle_requests", name: "Vehicle Requests", desc: `${tableCounts?.requests ?? 0} requests` },
+                  { key: "delivery_trips", name: "Delivery Trips", desc: `${tableCounts?.trips ?? 0} trip manifests` },
+                  { key: "vehicles", name: "Vehicles Fleet", desc: `${tableCounts?.vehicles ?? 0} vehicles & rates` },
+                  { key: "drivers", name: "Drivers", desc: `${tableCounts?.drivers ?? 0} drivers roster` },
                   { key: "locations", name: "Locations", desc: "Origins & destinations" },
                   { key: "routes", name: "Routes", desc: "Corridors & distances" },
-                  { key: "trip_reconciliations", name: "Reconciliations", desc: "ERP match audit logs" },
-                  { key: "invoice_pods", name: "Invoice PODs", desc: "Delivery receipts" },
-                  { key: "users", name: "Users", desc: "Sanitized system users" },
+                  { key: "users", name: "Users", desc: `${tableCounts?.users ?? userList.length} system users` },
                   { key: "plants", name: "Plants", desc: "Plants & business groups" },
                 ].map((tbl) => (
                   <a
@@ -1294,15 +1431,19 @@ export function SettingsHub({
             <div className="p-4 bg-gray-50 rounded-xl border border-gray-100 space-y-2 text-xs">
               <div className="flex justify-between">
                 <span className="text-gray-500">Database Engine:</span>
-                <span className="font-bold text-gray-900">PostgreSQL 15</span>
+                <span className="font-bold text-gray-900">PostgreSQL (Supabase)</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-gray-500">Total Registered Tables:</span>
-                <span className="font-bold text-gray-900">26 Tables</span>
+                <span className="text-gray-500">Total Requests / Trips:</span>
+                <span className="font-bold text-gray-900 tabular-nums">
+                  {(tableCounts?.requests ?? 0).toLocaleString()} reqs · {(tableCounts?.trips ?? 0).toLocaleString()} trips
+                </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-gray-500">Cloud Host:</span>
-                <span className="text-gray-700 font-medium">aws-0-ap-northeast-2.pooler.supabase.com</span>
+                <span className="text-gray-500">Shuttle Gate Visit Logs:</span>
+                <span className="font-bold text-gray-900 tabular-nums">
+                  {(tableCounts?.shuttleLogs ?? 0).toLocaleString()} logs
+                </span>
               </div>
             </div>
 
@@ -1350,12 +1491,13 @@ export function SettingsHub({
             <button
               type="button"
               onClick={() => {
+                router.refresh();
                 setCacheFlushed(true);
                 setTimeout(() => setCacheFlushed(false), 2500);
               }}
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-bold transition cursor-pointer"
             >
-              <RefreshCw className="w-4 h-4" /> {cacheFlushed ? 'Caches Purged Successfully!' : 'Flush Application Cache'}
+              <RefreshCw className="w-4 h-4" /> {cacheFlushed ? 'Server Data Refreshed!' : 'Refresh Application Data'}
             </button>
           </div>
         </div>
@@ -1491,18 +1633,58 @@ export function SettingsHub({
                   onChange={(e) => setFormRoleId(e.target.value)}
                   className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 text-sm"
                 >
-                  {roles.map((r) => (
-                    <option key={r.id} value={r.id}>
-                      {r.name} ({r.code})
-                    </option>
-                  ))}
+                  {roles
+                    .filter((r) => isCurrentSuperAdmin || !['SUPER_ADMIN', 'ADMIN'].includes(r.code?.toUpperCase()))
+                    .map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {r.name} ({r.code})
+                      </option>
+                    ))}
                 </select>
               </div>
 
+              {shuttleLocations.length > 0 && (
+                <div>
+                  <label className="block font-semibold text-gray-700 mb-1.5">
+                    Shuttle Security Gate Point Lock (Optional):
+                  </label>
+                  <select
+                    value={formShuttleLocationId}
+                    onChange={(e) => setFormShuttleLocationId(e.target.value)}
+                    className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/20 text-sm bg-white"
+                  >
+                    <option value="">No Lock (User can select any gate point)</option>
+                    {shuttleLocations.map((loc: any) => (
+                      <option key={loc.id} value={String(loc.id)}>
+                        {loc.name} ({loc.code})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
               <div>
-                <label className="block font-semibold text-gray-700 mb-1.5">
-                  Assigned Factory Plants (Leave empty for All Plants):
-                </label>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="block font-semibold text-gray-700">
+                    Assigned Factory Plants (Required for non-Admin roles):
+                  </label>
+                  <div className="flex items-center gap-2 text-[11px]">
+                    <button
+                      type="button"
+                      onClick={() => setFormPlantIds(plants.map((p: any) => p.id))}
+                      className="text-indigo-600 hover:underline font-semibold cursor-pointer"
+                    >
+                      Select All
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setFormPlantIds([])}
+                      className="text-rose-600 hover:underline font-semibold cursor-pointer"
+                    >
+                      Clear
+                    </button>
+                  </div>
+                </div>
                 <div className="grid grid-cols-2 gap-2.5 p-3.5 bg-gray-50/80 rounded-xl border border-gray-200">
                   {plants.map((p) => {
                     const checked = formPlantIds.includes(p.id);
@@ -1736,10 +1918,20 @@ export function SettingsHub({
                   type="button"
                   onClick={handleGrantAllOperations}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-300 hover:bg-emerald-100 shadow-2xs transition cursor-pointer"
-                  title="Grant Requests, Allocations, Dispatch, Gate Pass, POD, Live Map and Fleet without Admin powers"
+                  title="Grant FG Operations (Requests, Allocations, Trips, Fleet, Locations, Analytics)"
                 >
                   <Zap className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>Grant All Operations</span>
+                  <span>FG Operations</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleGrantShuttleGatePreset}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-teal-800 bg-teal-50 border border-teal-300 hover:bg-teal-100 shadow-2xs transition cursor-pointer"
+                  title="Grant Shuttle Security Gate mobile capture access only"
+                >
+                  <Truck className="w-3.5 h-3.5 text-teal-600" />
+                  <span>Shuttle Gate</span>
                 </button>
 
                 <button
@@ -1760,23 +1952,35 @@ export function SettingsHub({
               </div>
             </div>
 
-            {/* Module Filter Horizontal Tabs */}
-            <div className="px-6 py-2 bg-white border-b border-gray-100 flex items-center gap-1.5 overflow-x-auto shrink-0 scrollbar-none">
-              <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mr-1">Filter:</span>
-              {['ALL', ...Array.from(new Set(ALL_SYSTEM_PERMISSIONS.map((p) => p.module)))].map((mod) => (
-                <button
-                  key={mod}
-                  type="button"
-                  onClick={() => setSelectedModuleFilter(mod)}
-                  className={`px-3 py-1 rounded-lg text-xs font-semibold whitespace-nowrap transition cursor-pointer ${
-                    selectedModuleFilter === mod
-                      ? 'bg-indigo-600 text-white shadow-2xs'
-                      : 'text-gray-600 hover:bg-gray-100'
-                  }`}
-                >
-                  {mod === 'ALL' ? 'All Modules' : mod}
-                </button>
-              ))}
+            {/* Module Filter Horizontal Tabs + Permission Search */}
+            <div className="px-6 py-2 bg-white border-b border-gray-100 flex flex-wrap items-center justify-between gap-2 shrink-0">
+              <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none">
+                <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mr-1">Filter:</span>
+                {['ALL', ...Array.from(new Set(ALL_SYSTEM_PERMISSIONS.map((p) => p.module)))].map((mod) => (
+                  <button
+                    key={mod}
+                    type="button"
+                    onClick={() => setSelectedModuleFilter(mod)}
+                    className={`px-3 py-1 rounded-lg text-xs font-semibold whitespace-nowrap transition cursor-pointer ${
+                      selectedModuleFilter === mod
+                        ? 'bg-indigo-600 text-white shadow-2xs'
+                        : 'text-gray-600 hover:bg-gray-100'
+                    }`}
+                  >
+                    {mod === 'ALL' ? 'All Modules' : mod}
+                  </button>
+                ))}
+              </div>
+              <div className="relative w-52">
+                <Search className="w-3.5 h-3.5 absolute left-2.5 top-2 text-gray-400" />
+                <input
+                  type="text"
+                  value={permSearch}
+                  onChange={(e) => setPermSearch(e.target.value)}
+                  placeholder="Search permission..."
+                  className="w-full text-xs border border-gray-200 rounded-lg pl-8 pr-2.5 py-1.5 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                />
+              </div>
             </div>
 
             {/* Permissions Matrix Grid (Scrollable) */}
@@ -1817,7 +2021,16 @@ export function SettingsHub({
                 };
 
                 return modules.map((modName) => {
-                  const permsInMod = ALL_SYSTEM_PERMISSIONS.filter((p) => p.module === modName);
+                  const q = permSearch.toLowerCase().trim();
+                  const permsInMod = ALL_SYSTEM_PERMISSIONS.filter(
+                    (p) =>
+                      p.module === modName &&
+                      (!q ||
+                        p.name.toLowerCase().includes(q) ||
+                        p.key.toLowerCase().includes(q) ||
+                        p.description.toLowerCase().includes(q))
+                  );
+                  if (permsInMod.length === 0) return null;
                   const activeCountInMod = permsInMod.filter((p) =>
                     accessPermissions.includes(p.key)
                   ).length;
@@ -1828,16 +2041,40 @@ export function SettingsHub({
                       className="bg-white rounded-2xl border border-gray-200 shadow-2xs overflow-hidden"
                     >
                       {/* Section Header */}
-                      <div className="px-4 py-3 bg-gray-50/80 border-b border-gray-100 flex items-center justify-between">
+                      <div className="px-4 py-3 bg-gray-50/80 border-b border-gray-100 flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
                           {getModuleIcon(modName)}
                           <h4 className="text-xs font-bold uppercase tracking-wider text-gray-800">
                             {modName}
                           </h4>
                         </div>
-                        <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-gray-200/70 text-gray-700">
-                          {activeCountInMod} / {permsInMod.length} granted
-                        </span>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const keys = permsInMod
+                                .filter((p) => !p.isSuperAdminOnly || isCurrentSuperAdmin)
+                                .map((p) => p.key);
+                              setAccessPermissions((prev) => Array.from(new Set([...prev, ...keys])));
+                            }}
+                            className="text-[10.5px] font-bold text-indigo-600 hover:underline cursor-pointer"
+                          >
+                            Select All
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const keys = new Set(permsInMod.map((p) => p.key));
+                              setAccessPermissions((prev) => prev.filter((k) => !keys.has(k)));
+                            }}
+                            className="text-[10.5px] font-bold text-rose-600 hover:underline cursor-pointer"
+                          >
+                            Clear
+                          </button>
+                          <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-gray-200/70 text-gray-700">
+                            {activeCountInMod} / {permsInMod.length} granted
+                          </span>
+                        </div>
                       </div>
 
                       {/* Cards Grid */}
