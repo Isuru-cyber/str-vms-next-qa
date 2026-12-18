@@ -88,9 +88,15 @@ export default async function CombineWorkbenchPage({
     orderBy: { createdAt: "desc" },
   });
 
-  // Get active routes
+  // Get active routes with stops for direct & combined KM resolution
   const routes = await prisma.route.findMany({
     where: { active: 1 },
+    include: {
+      stops: {
+        select: { locationId: true, stopSequence: true, cumulativeDistanceKm: true },
+        orderBy: { stopSequence: "asc" },
+      },
+    },
     orderBy: { routeName: "asc" },
   });
 
@@ -181,7 +187,13 @@ export default async function CombineWorkbenchPage({
     id: r.id,
     routeName: r.routeName,
     routeCode: r.routeCode,
+    originLocationId: r.originLocationId,
     totalDistanceKm: Number(r.totalDistanceKm || 0),
+    stops: (r.stops || []).map((s: any) => ({
+      locationId: s.locationId,
+      stopSequence: s.stopSequence,
+      cumulativeDistanceKm: Number(s.cumulativeDistanceKm || 0),
+    })),
   }));
 
   const formattedTargetTrips = activeTargetTrips.map((t: any) => ({

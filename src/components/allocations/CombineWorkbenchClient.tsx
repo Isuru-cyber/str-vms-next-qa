@@ -45,6 +45,7 @@ import {
   Smartphone,
 } from "lucide-react";
 import { CostCalculator } from "@/lib/cost-calculator";
+import { buildDirectRouteKmMaps, resolveRequestStandaloneKm } from "@/lib/route-distance";
 import { formatCurrency, formatNumber } from "@/lib/utils";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 
@@ -284,6 +285,21 @@ export function CombineWorkbenchClient({
         1
       );
 
+  const routeKmMaps = useMemo(() => buildDirectRouteKmMaps(routes || []), [routes]);
+  const selectedRouteObj = useMemo(
+    () => (selectedRouteId ? (routes || []).find((r: any) => String(r.id) === String(selectedRouteId)) || null : null),
+    [routes, selectedRouteId]
+  );
+
+  const missingRouteKmRequests = useMemo(() => {
+    if (isAdhoc) return [];
+    return includedRequests.filter(
+      (r) => resolveRequestStandaloneKm(r.fromLocationId, r.toLocationId, routeKmMaps, selectedRouteObj).source === "MISSING"
+    );
+  }, [includedRequests, routeKmMaps, selectedRouteObj, isAdhoc]);
+
+  const hasRouteKmError = !isAdhoc && (missingRouteKmRequests.length > 0 || (includedRequests.length > 0 && !(Number(plannedKm) > 0)));
+
   const consolidationSavings = isAdhoc
     ? {
         standalone_total_cost: Number(adhocAgreedCost) || 0,
@@ -296,11 +312,14 @@ export function CombineWorkbenchClient({
     : CostCalculator.calculateConsolidationSavings(
         costBreakdown.total_trip_cost,
         trip?.vehicle || {},
-        includedRequests.map((r) => ({
-          id: r.id,
-          requestCode: r.requestCode,
-          plannedDistanceKm: Number(r.plannedDistanceKm) || 50,
-        })),
+        includedRequests.map((r) => {
+          const resolved = resolveRequestStandaloneKm(r.fromLocationId, r.toLocationId, routeKmMaps, selectedRouteObj);
+          return {
+            id: r.id,
+            requestCode: r.requestCode,
+            directKm: resolved.km ?? 0,
+          };
+        }),
         dieselRate
       );
 
@@ -1329,6 +1348,20 @@ export function CombineWorkbenchClient({
             </div>
           ) : (
             <>
+              {hasRouteKmError && (
+                <Link
+                  href="/routes"
+                  className="text-xs font-bold text-rose-700 bg-rose-50 border border-rose-300 px-3 py-1.5 rounded-lg flex items-center gap-1.5 hover:bg-rose-100"
+                  title="Update missing Route KM in Route Master before proceeding"
+                >
+                  <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                  <span>
+                    {missingRouteKmRequests.length > 0
+                      ? `Missing Route KM (${missingRouteKmRequests.map((r) => r.requestCode).join(", ")}) — Update Route`
+                      : "Route KM is 0 — Select/Update Route"}
+                  </span>
+                </Link>
+              )}
               {!selectedRouteId && (
                 <span className="text-xs font-bold text-amber-700 bg-amber-50 border border-amber-300 px-3 py-1.5 rounded-lg flex items-center gap-1.5 animate-pulse">
                   <AlertCircle className="w-4 h-4 font-bold text-amber-600" />
@@ -1338,8 +1371,8 @@ export function CombineWorkbenchClient({
               <button
                 type="button"
                 onClick={handleSaveAllocation}
-                disabled={saving || isCompleting}
-                className="bg-blue-600 hover:bg-blue-700 text-white font-bold px-4 py-2.5 rounded-xl text-xs transition shadow-sm flex items-center gap-2 cursor-pointer"
+                disabled={saving || isCompleting || hasRouteKmError}
+                className="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold px-4 py-2.5 rounded-xl text-xs transition shadow-sm flex items-center gap-2 cursor-pointer"
               >
                 <Save className="w-4 h-4 font-bold" />
                 <span>{saving ? "Saving..." : "Save Allocation"}</span>
@@ -1347,8 +1380,8 @@ export function CombineWorkbenchClient({
               <button
                 type="button"
                 onClick={handleQuickDispatchComplete}
-                disabled={saving || isCompleting}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2.5 rounded-xl text-xs transition shadow-sm flex items-center gap-2 cursor-pointer"
+                disabled={saving || isCompleting || hasRouteKmError}
+                className="bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold px-4 py-2.5 rounded-xl text-xs transition shadow-sm flex items-center gap-2 cursor-pointer"
                 title="Complete this trip: Locks edits, marks requests COMPLETED, and releases vehicle & driver to AVAILABLE"
               >
                 <CheckCircle2 className="w-4 h-4 font-bold" />

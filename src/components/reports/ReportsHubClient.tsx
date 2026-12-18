@@ -30,12 +30,14 @@ import {
 } from 'lucide-react';
 import { formatNumber, formatCurrency, matchesReportDateFilter, type ReportDateRangeMode } from '@/lib/utils';
 import { CostCalculator } from '@/lib/cost-calculator';
+import { buildDirectRouteKmMaps, resolveRequestStandaloneKm } from '@/lib/route-distance';
 
 interface ReportsHubClientProps {
   initialTrips: any[];
   initialRequests: any[];
   initialVehicles: any[];
   initialPlants: any[];
+  initialRoutes?: any[];
   dieselRate: number;
   fuelRatesMap?: Record<string, number>;
   currentMonth: string;
@@ -65,10 +67,12 @@ export function ReportsHubClient({
   initialRequests = [],
   initialVehicles = [],
   initialPlants = [],
+  initialRoutes = [],
   dieselRate = 382.0,
   fuelRatesMap,
   currentMonth = '2026-09',
 }: ReportsHubClientProps) {
+  const routeKmMaps = useMemo(() => buildDirectRouteKmMaps(initialRoutes), [initialRoutes]);
   const [activeTab, setActiveTab] = useState<'cost' | 'fleet' | 'demand'>('cost');
   const [costSubTab, setCostSubTab] = useState<'trips' | 'requests' | 'statements' | 'plants' | 'fixed' | 'km_based' | 'adhoc'>('trips');
   const [selectedMonth, setSelectedMonth] = useState(currentMonth);
@@ -142,13 +146,15 @@ export function ReportsHubClient({
         : CostCalculator.calculateTripCost(km, v, tripDieselRate, workingDaysShare);
 
       // Linked requests
+      const tripRoute = t.routeId ? initialRoutes.find((rt: any) => rt.id === t.routeId) || null : null;
       const linkedReqs = (t.tripRequests || []).map((tr: any) => {
         const r = tr.request || {};
+        const resolved = resolveRequestStandaloneKm(r.fromLocationId, r.toLocationId, routeKmMaps, tripRoute);
         return {
           id: r.id || tr.requestId,
           request_code: r.requestCode || `REQ-${r.id}`,
           requestCode: r.requestCode || `REQ-${r.id}`,
-          planned_distance_km: Number(r.plannedDistanceKm) > 0 ? Number(r.plannedDistanceKm) : undefined,
+          directKm: resolved.km ?? 0,
           required_cbm: Number(r.requiredCbm || 0),
           required_kg: Number(r.requiredKg || 0),
           item_description: r.itemDescription || '-',

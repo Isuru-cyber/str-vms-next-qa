@@ -84,6 +84,23 @@ export default async function ReportsPage() {
     plants = [];
   }
 
+  let routes: any[] = [];
+  try {
+    routes = await prisma.route.findMany({
+      where: { active: 1 },
+      select: {
+        id: true,
+        originLocationId: true,
+        totalDistanceKm: true,
+        stops: {
+          select: { locationId: true, stopSequence: true, cumulativeDistanceKm: true },
+        },
+      },
+    });
+  } catch (err) {
+    routes = [];
+  }
+
   const { map: fuelRatesMap, currentMonth: currentMonthStr, currentRate: dieselRate } = await getFuelRateMap();
 
   return (
@@ -93,6 +110,7 @@ export default async function ReportsPage() {
         initialRequests={JSON.parse(JSON.stringify(requests))}
         initialVehicles={JSON.parse(JSON.stringify(vehicles))}
         initialPlants={JSON.parse(JSON.stringify(plants))}
+        initialRoutes={JSON.parse(JSON.stringify(routes))}
         dieselRate={dieselRate}
         fuelRatesMap={fuelRatesMap}
         currentMonth={currentMonthStr}

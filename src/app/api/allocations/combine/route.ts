@@ -5,6 +5,49 @@ import { ActivityLogger } from "@/lib/logger";
 import { generateNextTripNo } from "@/lib/sequence";
 import { ACTIVE_TRIP_STATUSES, TERMINAL_TRIP_STATUSES, LOCKED_TRIP_STATUSES } from "@/lib/constants";
 import { ensureCurrentMonthFuelRate } from "@/lib/fuel-rate";
+import { buildDirectRouteKmMaps, resolveRequestStandaloneKm } from "@/lib/route-distance";
+
+async function validateRouteKmForTrip(routeId: number | null | undefined, reqIds: number[], plannedKmInput?: number) {
+  if (!routeId && !(Number(plannedKmInput) > 0)) {
+    return "Please select a Route Corridor with a valid KM distance before proceeding.";
+  }
+  const activeRoutes = await prisma.route.findMany({
+    where: { active: 1 },
+    select: {
+      id: true,
+      originLocationId: true,
+      totalDistanceKm: true,
+      stops: { select: { locationId: true, stopSequence: true, cumulativeDistanceKm: true } },
+    },
+  });
+  const selectedRoute = routeId ? activeRoutes.find((r: any) => r.id === Number(routeId)) : null;
+  if (routeId && (!selectedRoute || !(Number(selectedRoute.totalDistanceKm || 0) > 0)) && !(Number(plannedKmInput) > 0)) {
+    return "Selected Route Corridor has 0 KM. Please update the Route KM before proceeding.";
+  }
+  if (reqIds.length === 0) return null;
+  const maps = buildDirectRouteKmMaps(activeRoutes as any);
+  const reqs = await prisma.vehicleRequest.findMany({
+    where: { id: { in: reqIds } },
+    select: {
+      id: true,
+      requestCode: true,
+      fromLocationId: true,
+      toLocationId: true,
+      fromLocation: { select: { locationName: true } },
+      toLocation: { select: { locationName: true } },
+    },
+  });
+  const missing = reqs.filter(
+    (r: any) => resolveRequestStandaloneKm(r.fromLocationId, r.toLocationId, maps, selectedRoute as any).source === "MISSING"
+  );
+  if (missing.length > 0) {
+    const names = missing
+      .map((r: any) => `${r.requestCode} (${r.fromLocation?.locationName || "?"} -> ${r.toLocation?.locationName || "?"})`)
+      .join(", ");
+    return `Route KM is missing for: ${names}. Please create/update the Route KM in Route Master before proceeding.`;
+  }
+  return null;
+}
 
 async function canUserManageTrip(user: any, tripId: number, requireFullOwnership = false): Promise<boolean> {
   if (isAdmin(user)) return true;
@@ -225,6 +268,21 @@ export async function POST(req: NextRequest) {
         const validRequestIds: number[] = Array.isArray(requestIds)
           ? requestIds.map(Number).filter((n) => !isNaN(n) && n > 0)
           : [];
+
+        const existingForCheck = await prisma.deliveryTrip.findUnique({
+          where: { id: Number(tripId) },
+          select: { paymentBasis: true, vehicle: { select: { ownershipType: true } } },
+        });
+        const isAdhocCheck =
+          existingForCheck?.paymentBasis === "ADHOC" ||
+          existingForCheck?.vehicle?.ownershipType === "ADHOC" ||
+          existingForCheck?.vehicle?.ownershipType === "ADHOC_HIRED";
+        if (!isAdhocCheck) {
+          const kmError = await validateRouteKmForTrip(routeId ? Number(routeId) : null, validRequestIds, Number(plannedKm));
+          if (kmError) {
+            return NextResponse.json({ success: false, message: kmError }, { status: 400 });
+          }
+        }
 
         await prisma.$transaction(async (tx: any) => {
           // 1. Update Trip details
@@ -516,7 +574,7 @@ export async function POST(req: NextRequest) {
 
         const trip = await prisma.deliveryTrip.findUnique({
           where: { id: Number(tripId) },
-          include: { tripRequests: true },
+          include: { tripRequests: true, vehicle: { select: { ownershipType: true } } },
         });
 
         if (!trip) {
@@ -531,6 +589,16 @@ export async function POST(req: NextRequest) {
         }
 
         const reqIds = trip.tripRequests.map((tr: { requestId: number }) => tr.requestId);
+        const isAdhocComplete =
+          trip.paymentBasis === "ADHOC" ||
+          trip.vehicle?.ownershipType === "ADHOC" ||
+          trip.vehicle?.ownershipType === "ADHOC_HIRED";
+        if (!isAdhocComplete) {
+          const kmError = await validateRouteKmForTrip(trip.routeId, reqIds, Number(trip.plannedKm || 0));
+          if (kmError) {
+            return NextResponse.json({ success: false, message: kmError }, { status: 400 });
+          }
+        }
 
         await prisma.$transaction(async (tx: any) => {
           await tx.deliveryTrip.update({

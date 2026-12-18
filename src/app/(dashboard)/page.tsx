@@ -58,9 +58,10 @@ export default async function DashboardPage() {
   let requests: any[] = [];
   let vehicles: any[] = [];
   let plants: any[] = [];
+  let routes: any[] = [];
 
   try {
-    const [currentFuel, rateMap, dbVehicles, dbPlants, dbTrips, dbRequests] = await Promise.all([
+    const [currentFuel, rateMap, dbVehicles, dbPlants, dbRoutes, dbTrips, dbRequests] = await Promise.all([
       ensureCurrentMonthFuelRate().catch(() => null),
       getFuelRateMap().catch(() => ({})),
       prisma.vehicle.findMany({
@@ -87,6 +88,17 @@ export default async function DashboardPage() {
         where: plantWhere,
         select: { id: true, code: true, name: true },
         orderBy: { code: "asc" },
+      }),
+      prisma.route.findMany({
+        where: { active: 1 },
+        select: {
+          id: true,
+          originLocationId: true,
+          totalDistanceKm: true,
+          stops: {
+            select: { locationId: true, stopSequence: true, cumulativeDistanceKm: true },
+          },
+        },
       }),
       prisma.deliveryTrip.findMany({
         where: tripWhere,
@@ -130,7 +142,8 @@ export default async function DashboardPage() {
                   id: true,
                   requestCode: true,
                   plantId: true,
-                  plannedDistanceKm: true,
+                  fromLocationId: true,
+                  toLocationId: true,
                   requiredKg: true,
                   requiredCbm: true,
                   boxCount: true,
@@ -171,6 +184,7 @@ export default async function DashboardPage() {
     fuelRatesMap = rateMap;
     vehicles = JSON.parse(JSON.stringify(dbVehicles));
     plants = JSON.parse(JSON.stringify(dbPlants));
+    routes = JSON.parse(JSON.stringify(dbRoutes));
     trips = JSON.parse(JSON.stringify(dbTrips));
     requests = JSON.parse(JSON.stringify(dbRequests));
   } catch (error) {
@@ -183,6 +197,7 @@ export default async function DashboardPage() {
       initialRequests={requests}
       initialVehicles={vehicles}
       initialPlants={plants}
+      initialRoutes={routes}
       dieselRate={dieselRate}
       fuelRatesMap={fuelRatesMap}
       currentMonthLabel={currentMonthLabel}

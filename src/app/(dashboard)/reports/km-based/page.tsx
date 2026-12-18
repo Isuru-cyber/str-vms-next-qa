@@ -31,6 +31,7 @@ export default async function KmBasedFleetReportsPage() {
         initialRequests={data.requests}
         initialVehicles={data.vehicles}
         initialPlants={data.plants}
+        initialRoutes={data.routes}
         dieselRate={data.dieselRate}
         fuelRatesMap={data.fuelRatesMap}
         currentMonth={data.currentMonth}

@@ -32,6 +32,7 @@ import {
 import Chart from 'chart.js/auto';
 import { formatNumber, matchesReportDateFilter, type ReportDateRangeMode } from '@/lib/utils';
 import { CostCalculator } from '@/lib/cost-calculator';
+import { buildDirectRouteKmMaps, resolveRequestStandaloneKm } from '@/lib/route-distance';
 
 // Reusable Safe Chart Component
 interface ChartCanvasProps {
@@ -108,6 +109,7 @@ interface ExecutiveAnalyticsProps {
   initialRequests: any[];
   initialVehicles: any[];
   initialPlants: any[];
+  initialRoutes?: any[];
   dieselRate: number;
   fuelRatesMap?: Record<string, number>;
   currentMonth: string;
@@ -118,10 +120,12 @@ export function ExecutiveAnalyticsClient({
   initialRequests = [],
   initialVehicles = [],
   initialPlants = [],
+  initialRoutes = [],
   dieselRate = 382.0,
   fuelRatesMap,
   currentMonth = '2026-09',
 }: ExecutiveAnalyticsProps) {
+  const routeKmMaps = useMemo(() => buildDirectRouteKmMaps(initialRoutes), [initialRoutes]);
   // 5 Sub-Tabs for Strategic Perspectives
   const [subTab, setSubTab] = useState<'financial' | 'rates' | 'fleet' | 'plants' | 'routes' | 'demand'>('financial');
   const [selectedMonth, setSelectedMonth] = useState(currentMonth);
@@ -200,15 +204,20 @@ export function ExecutiveAnalyticsClient({
         );
       }
 
-      const linkedReqs = (trip.tripRequests || []).map((tr: any) => ({
-        id: tr.request?.id || tr.requestId || 0,
-        request_code: tr.request?.requestCode || '',
-        from_name: tr.request?.fromLocation?.locationName || '',
-        to_name: tr.request?.toLocation?.locationName || '',
-        planned_distance_km: tr.request?.plannedDistanceKm || 0,
-        required_kg: tr.request?.requiredKg ?? tr.request?.weightKg ?? 0,
-        required_cbm: tr.request?.requiredCbm ?? tr.request?.volumeCbm ?? 0,
-      }));
+      const tripRoute = trip.routeId ? initialRoutes.find((rt: any) => rt.id === trip.routeId) || null : null;
+      const linkedReqs = (trip.tripRequests || []).map((tr: any) => {
+        const r = tr.request || {};
+        const resolved = resolveRequestStandaloneKm(r.fromLocationId, r.toLocationId, routeKmMaps, tripRoute);
+        return {
+          id: r.id || tr.requestId || 0,
+          request_code: r.requestCode || '',
+          from_name: r.fromLocation?.locationName || '',
+          to_name: r.toLocation?.locationName || '',
+          directKm: resolved.km ?? 0,
+          required_kg: r.requiredKg ?? r.weightKg ?? 0,
+          required_cbm: r.requiredCbm ?? r.volumeCbm ?? 0,
+        };
+      });
 
       let savings: any = {
         net_savings: 0,

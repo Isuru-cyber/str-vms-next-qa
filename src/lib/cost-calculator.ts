@@ -337,9 +337,7 @@ export class CostCalculator {
     const breakdown: ConsolidationSavings["standalone_breakdown"] = [];
 
     for (const r of linkedRequests) {
-      const directKm =
-        r.directKm ??
-        Number(r.planned_distance_km ?? r.plannedDistanceKm ?? 20);
+      const directKm = Number(r.directKm ?? 0);
 
       const standaloneTrip = this.calculateTripCost(
         directKm,

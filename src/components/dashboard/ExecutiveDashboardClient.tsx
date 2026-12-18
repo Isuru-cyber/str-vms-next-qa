@@ -30,6 +30,7 @@ import {
 import { formatCurrency, formatNumber } from "@/lib/utils";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { CostCalculator } from "@/lib/cost-calculator";
+import { buildDirectRouteKmMaps, resolveRequestStandaloneKm } from "@/lib/route-distance";
 import {
   TrendPerformanceChart,
   FleetUtilDoughnutChart,
@@ -53,6 +54,7 @@ interface ExecutiveDashboardClientProps {
   initialRequests: any[];
   initialVehicles: any[];
   initialPlants: any[];
+  initialRoutes?: any[];
   dieselRate: number;
   fuelRatesMap: Record<string, number>;
   currentMonthLabel: string;
@@ -105,10 +107,12 @@ export function ExecutiveDashboardClient({
   initialRequests,
   initialVehicles,
   initialPlants,
+  initialRoutes = [],
   dieselRate,
   fuelRatesMap,
   currentMonthLabel,
 }: ExecutiveDashboardClientProps) {
+  const routeKmMaps = useMemo(() => buildDirectRouteKmMaps(initialRoutes), [initialRoutes]);
   const [datePreset, setDatePreset] = useState<DatePreset>("THIS_MONTH");
   const defaultRange = useMemo(() => getPresetRange("THIS_MONTH"), []);
   const [customFrom, setCustomFrom] = useState<string>(defaultRange.from);
@@ -284,12 +288,14 @@ export function ExecutiveDashboardClient({
         totalKm += km;
       }
 
+      const tripRoute = t.routeId ? initialRoutes.find((r: any) => r.id === t.routeId) || null : null;
       const linkedReqs = (t.tripRequests || []).map((tr: any) => {
         const r = tr.request || {};
+        const resolved = resolveRequestStandaloneKm(r.fromLocationId, r.toLocationId, routeKmMaps, tripRoute);
         return {
           id: r.id || tr.requestId || 0,
           request_code: r.requestCode || "",
-          planned_distance_km: Number(r.plannedDistanceKm) > 0 ? Number(r.plannedDistanceKm) : undefined,
+          directKm: resolved.km ?? 0,
           required_kg: Number(r.requiredKg || 0),
           required_cbm: Number(r.requiredCbm || 0),
           box_count: Number(r.boxCount || 0),

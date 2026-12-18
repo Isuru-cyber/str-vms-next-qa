@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { formatNumber, formatCurrency, matchesReportDateFilter, type ReportDateRangeMode } from "@/lib/utils";
 import { CostCalculator } from "@/lib/cost-calculator";
+import { buildDirectRouteKmMaps, resolveRequestStandaloneKm } from "@/lib/route-distance";
 
 export interface CostOperationReportsClientProps {
   operationType: "FIXED" | "KM_BASED" | "ADHOC";
@@ -32,6 +33,7 @@ export interface CostOperationReportsClientProps {
   initialRequests: any[];
   initialVehicles: any[];
   initialPlants: any[];
+  initialRoutes?: any[];
   dieselRate: number;
   fuelRatesMap?: Record<string, number>;
   currentMonth: string;
@@ -63,10 +65,12 @@ export function CostOperationReportsClient({
   initialRequests = [],
   initialVehicles = [],
   initialPlants = [],
+  initialRoutes = [],
   dieselRate = 382.0,
   fuelRatesMap,
   currentMonth = "2026-10",
 }: CostOperationReportsClientProps) {
+  const routeKmMaps = useMemo(() => buildDirectRouteKmMaps(initialRoutes), [initialRoutes]);
   const [activeSubTab, setActiveSubTab] = useState<"trips" | "cost_share" | "statements" | "plants">("trips");
   const [selectedMonth, setSelectedMonth] = useState(currentMonth);
   const [dateRangeMode, setDateRangeMode] = useState<ReportDateRangeMode>("by_month");
@@ -172,12 +176,14 @@ export function CostOperationReportsClient({
         : CostCalculator.calculateTripCost(km, v, tripDieselRate, workingDaysShare);
 
       // Process linked cargo requests
+      const tripRoute = t.routeId ? initialRoutes.find((rt: any) => rt.id === t.routeId) || null : null;
       const linkedReqs = (t.tripRequests || []).map((tr: any) => {
         const r = tr.request || {};
+        const resolved = resolveRequestStandaloneKm(r.fromLocationId, r.toLocationId, routeKmMaps, tripRoute);
         return {
           id: r.id || tr.requestId,
           requestCode: r.requestCode || `REQ-${r.id}`,
-          planned_distance_km: Number(r.plannedDistanceKm) > 0 ? Number(r.plannedDistanceKm) : undefined,
+          directKm: resolved.km ?? 0,
           requiredCbm: Number(r.requiredCbm || r.volumeCbm || 0),
           requiredKg: Number(r.requiredKg || r.weightKg || 0),
           itemDescription: r.itemDescription || "-",
