@@ -152,53 +152,96 @@ export function ExecutiveAnalyticsClient({
     return filteredTrips.map((trip) => {
       const vehicle = trip.vehicle || {};
       const tripDieselRate = CostCalculator.resolveTripDieselRate(trip, fuelRatesMap, dieselRate);
-      const breakdown = CostCalculator.calculateTripCost(
-        Number(trip.calculatedKm || trip.actualKm || trip.plannedKm || 0),
-        {
-          fuelConsumptionKml: vehicle.fuelConsumptionKml,
-          runningCostPerKm: vehicle.runningCostPerKm,
-          profitPerKm: vehicle.profitPerKm,
-          fixedCostPerDay: vehicle.fixedCostPerDay,
-        },
-        tripDieselRate
-      );
+      const km = Number(trip.plannedKm || trip.calculatedKm || 0);
+      const isAdhoc =
+        vehicle.ownershipType === 'ADHOC_HIRED' ||
+        vehicle.paymentBasis === 'ADHOC' ||
+        Boolean(trip.isAdhoc) ||
+        !trip.vehicleId;
+      const isFixed =
+        !isAdhoc &&
+        (vehicle.paymentBasis === 'FIXED' ||
+          vehicle.ownershipType === 'FIXED_CONTRACT' ||
+          Number(vehicle.monthlyFixedRate || 0) > 0);
+
+      let breakdown;
+      if (isAdhoc) {
+        const adhocCost = Number(trip.totalTripCost || trip.actualCost || 0);
+        breakdown = {
+          km,
+          fuel_cost: 0,
+          running_cost: 0,
+          driver_profit: 0,
+          fixed_daily_cost: 0,
+          total_trip_cost: adhocCost,
+          effective_rate_per_km: km > 0 ? adhocCost / km : 0,
+        };
+      } else if (isFixed) {
+        // Fixed fleet spend is accounted via monthlyFixedRate in totalFixedRents (no double counting)
+        breakdown = {
+          km,
+          fuel_cost: 0,
+          running_cost: 0,
+          driver_profit: 0,
+          fixed_daily_cost: 0,
+          total_trip_cost: 0,
+          effective_rate_per_km: 0,
+        };
+      } else {
+        breakdown = CostCalculator.calculateTripCost(
+          km,
+          {
+            fuelConsumptionKml: vehicle.fuelConsumptionKml,
+            runningCostPerKm: vehicle.runningCostPerKm,
+            profitPerKm: vehicle.profitPerKm,
+            fixedCostPerDay: vehicle.fixedCostPerDay,
+          },
+          tripDieselRate
+        );
+      }
+
+      const linkedReqs = (trip.tripRequests || []).map((tr: any) => ({
+        id: tr.request?.id || tr.requestId || 0,
+        request_code: tr.request?.requestCode || '',
+        from_name: tr.request?.fromLocation?.locationName || '',
+        to_name: tr.request?.toLocation?.locationName || '',
+        planned_distance_km: tr.request?.plannedDistanceKm || 0,
+        required_kg: tr.request?.requiredKg ?? tr.request?.weightKg ?? 0,
+        required_cbm: tr.request?.requiredCbm ?? tr.request?.volumeCbm ?? 0,
+      }));
+
       let savings: any = {
         net_savings: 0,
         savings_pct: 0,
         standalone_total_cost: breakdown.total_trip_cost,
         actual_combined_cost: breakdown.total_trip_cost,
       };
-      try {
-        const linkedReqs = (trip.tripRequests || []).map((tr: any) => ({
-          id: tr.request?.id || tr.requestId || 0,
-          request_code: tr.request?.requestCode || '',
-          from_name: tr.request?.fromLocation?.name || '',
-          to_name: tr.request?.toLocation?.name || '',
-          planned_distance_km: tr.request?.plannedDistanceKm || 0,
-          required_kg: tr.request?.requiredKg ?? tr.request?.weightKg ?? 0,
-          required_cbm: tr.request?.requiredCbm ?? tr.request?.volumeCbm ?? 0,
-        }));
-        savings = CostCalculator.calculateConsolidationSavings(
-          breakdown.total_trip_cost,
-          vehicle,
-          linkedReqs,
-          tripDieselRate
-        );
-      } catch (err) {
-        savings = {
-          net_savings: 0,
-          savings_pct: 0,
-          standalone_total_cost: breakdown.total_trip_cost,
-          actual_combined_cost: breakdown.total_trip_cost,
-        };
+      if (!isFixed && !isAdhoc && linkedReqs.length > 1) {
+        try {
+          savings = CostCalculator.calculateConsolidationSavings(
+            breakdown.total_trip_cost,
+            vehicle,
+            linkedReqs,
+            tripDieselRate
+          );
+        } catch {
+          // keep default zero savings
+        }
       }
+
+      const requestCostShares = CostCalculator.allocateRequestCostShare(
+        breakdown.total_trip_cost,
+        linkedReqs
+      );
+
       return {
         ...trip,
         breakdown,
         savings,
+        requestCostShares,
       };
     });
-  }, [filteredTrips, dieselRate]);
+  }, [filteredTrips, fuelRatesMap, dieselRate]);
 
   // Global Financial Aggregates
   const financialMetrics = useMemo(() => {
@@ -209,6 +252,8 @@ export function ExecutiveAnalyticsClient({
     let totalTripCost = 0;
     let totalNetSavings = 0;
     let totalKm = 0;
+    let totalKg = 0;
+    let totalCbm = 0;
 
     computedTripCosts.forEach((t) => {
       totalFuel += t.breakdown.fuel_cost;
@@ -218,6 +263,13 @@ export function ExecutiveAnalyticsClient({
       totalTripCost += t.breakdown.total_trip_cost;
       totalNetSavings += t.savings?.net_savings || 0;
       totalKm += t.breakdown.km;
+
+      (t.tripRequests || []).forEach((tr: any) => {
+        const r = tr.request;
+        if (!r) return;
+        totalKg += Number(r.requiredKg ?? r.weightKg ?? 0);
+        totalCbm += Number(r.requiredCbm ?? r.volumeCbm ?? 0);
+      });
     });
 
     // Fixed fleet monthly rents
@@ -235,22 +287,8 @@ export function ExecutiveAnalyticsClient({
         ? (totalNetSavings / (grandTotalSpend + totalNetSavings)) * 100
         : 0;
 
-    let totalKg = 0;
-    let totalCbm = 0;
-    let cbmCount = 0;
-    filteredRequests.forEach((r) => {
-      totalKg += Number(r.requiredKg ?? r.weightKg ?? 0);
-      const cbm = Number(r.requiredCbm ?? r.volumeCbm ?? 0);
-      if (cbm > 0) {
-        totalCbm += cbm;
-        cbmCount++;
-      }
-    });
-
     const avgCostPerKg = totalKg > 0 ? grandTotalSpend / totalKg : 0;
-    // Only compute CBM rate if at least 10% of requests actually capture CBM (avoids 1 stray 0.01 CBM inflating the entire month's rate)
-    const hasMeaningfulCbm = filteredRequests.length > 0 && (cbmCount / filteredRequests.length) >= 0.1;
-    const avgCostPerCbm = hasMeaningfulCbm && totalCbm > 0 ? grandTotalSpend / totalCbm : 0;
+    const avgCostPerCbm = totalCbm > 0 ? grandTotalSpend / totalCbm : 0;
 
     return {
       totalFuel,
@@ -344,7 +382,8 @@ export function ExecutiveAnalyticsClient({
         plantMap[pCode].requestsCount += 1;
         plantMap[pCode].totalKg += Number(r.weightKg || r.requiredKg || 0);
         plantMap[pCode].totalCbm += Number(r.volumeCbm || r.requiredCbm || 0);
-        const allocatedSpend = trCount > 0 ? Number(t.breakdown?.total_trip_cost || 0) / trCount : 0;
+        const share = t.requestCostShares?.[r.id];
+        const allocatedSpend = share ? share.allocated_cost : (trCount > 0 ? Number(t.breakdown?.total_trip_cost || 0) / trCount : 0);
         plantMap[pCode].totalSpend += allocatedSpend;
       });
     });
@@ -536,7 +575,7 @@ export function ExecutiveAnalyticsClient({
       const runningCost = Number(t.breakdown?.running_cost || 0);
       const driverProfit = Number(t.breakdown?.driver_profit || 0);
       const dailyFixed = Number(t.breakdown?.fixed_daily_cost || 0);
-      const savings = Number(t.consolidation_savings?.net_savings || 0);
+      const savings = Number(t.savings?.net_savings || 0);
 
       vehicleUsageMap[vNo].km += km;
       vehicleUsageMap[vNo].trips += 1;
@@ -710,21 +749,21 @@ export function ExecutiveAnalyticsClient({
       plantMap[p.code || p.name] = { name: p.name, requests: 0, kg: 0, cbm: 0, spend: 0 };
     });
 
-    filteredRequests.forEach((req) => {
-      const pKey = req.plant?.code || req.plant?.name || 'General';
-      if (!plantMap[pKey]) {
-        plantMap[pKey] = { name: req.plant?.name || pKey, requests: 0, kg: 0, cbm: 0, spend: 0 };
-      }
-      plantMap[pKey].requests += 1;
-      plantMap[pKey].kg += Number(req.requiredKg ?? req.weightKg ?? 0);
-      plantMap[pKey].cbm += Number(req.requiredCbm ?? req.volumeCbm ?? 0);
-
-      const linkedTripReq = req.tripRequests?.[0];
-      if (linkedTripReq?.trip) {
-        const tripKm = Number(linkedTripReq.trip.calculatedKm || linkedTripReq.trip.actualKm || linkedTripReq.trip.plannedKm || 0);
-        const estCost = tripKm * 180;
-        plantMap[pKey].spend += estCost;
-      }
+    computedTripCosts.forEach((t) => {
+      const trList = t.tripRequests || [];
+      trList.forEach((tr: any) => {
+        const req = tr.request;
+        if (!req) return;
+        const pKey = req.plant?.code || req.plant?.name || 'General';
+        if (!plantMap[pKey]) {
+          plantMap[pKey] = { name: req.plant?.name || pKey, requests: 0, kg: 0, cbm: 0, spend: 0 };
+        }
+        plantMap[pKey].requests += 1;
+        plantMap[pKey].kg += Number(req.requiredKg ?? req.weightKg ?? 0);
+        plantMap[pKey].cbm += Number(req.requiredCbm ?? req.volumeCbm ?? 0);
+        const share = t.requestCostShares?.[req.id];
+        plantMap[pKey].spend += share ? share.allocated_cost : (trList.length > 0 ? Number(t.breakdown?.total_trip_cost || 0) / trList.length : 0);
+      });
     });
 
     const list = Object.values(plantMap).sort((a, b) => b.spend - a.spend);
@@ -736,7 +775,7 @@ export function ExecutiveAnalyticsClient({
       topPlant,
       totalPlantSpend,
     };
-  }, [filteredRequests, initialPlants]);
+  }, [computedTripCosts, initialPlants]);
 
   // Route Metrics
   const routeMetrics = useMemo(() => {
@@ -1375,7 +1414,7 @@ export function ExecutiveAnalyticsClient({
                             {formatNumber(p.totalKg, 0)} KG
                           </td>
                           <td className="px-4 py-3 text-right font-medium text-slate-700">
-                            {formatNumber(p.totalCbm, 2)} CBM
+                            {formatNumber(p.totalCbm, 3)} CBM
                           </td>
                           <td className="px-4 py-3 text-right font-bold text-slate-800">
                             Rs. {formatNumber(p.totalSpend, 2)}
@@ -1462,7 +1501,7 @@ export function ExecutiveAnalyticsClient({
                           {formatNumber(vc.totalKg, 0)} KG
                         </td>
                         <td className="px-4 py-3 text-right font-medium text-slate-700">
-                          {formatNumber(vc.totalCbm, 1)} CBM
+                          {formatNumber(vc.totalCbm, 3)} CBM
                         </td>
                         <td className="px-4 py-3 text-right font-bold text-slate-800">
                           Rs. {formatNumber(vc.totalSpend, 2)}
@@ -2383,7 +2422,7 @@ export function ExecutiveAnalyticsClient({
                   {formatNumber(financialMetrics.totalKg / 1000, 1)} Tons
                 </p>
                 <p className="text-xs text-slate-500 font-medium mt-2">
-                  {formatNumber(financialMetrics.totalCbm, 1)} CBM total volume
+                  {formatNumber(financialMetrics.totalCbm, 3)} CBM total volume
                 </p>
               </div>
               <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 shadow-xs">

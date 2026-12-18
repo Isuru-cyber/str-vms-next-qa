@@ -487,7 +487,7 @@ export function RequestsRegistryClient({
 
                       {/* Volume (CBM) */}
                       <td className="px-2.5 py-2.5 tabular-nums font-semibold text-right text-slate-800 border-r border-slate-100 whitespace-nowrap min-w-[85px] max-w-[105px]">
-                        {Number(req.requiredCbm || 0).toFixed(2)}
+                        {Number(req.requiredCbm || 0).toFixed(3)}
                       </td>
 
                       {/* Required Schedule */}

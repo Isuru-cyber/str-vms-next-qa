@@ -42,7 +42,11 @@ export default function EditRequestForm({
   const [requiredTime, setRequiredTime] = useState(request.requiredTime || '08:00');
   const [urgency, setUrgency] = useState(request.urgency || 'Normal');
   const [requiredKg, setRequiredKg] = useState(String(request.requiredKg ?? 0));
-  const [requiredCbm, setRequiredCbm] = useState(String(request.requiredCbm ?? 0));
+  const [requiredCbm, setRequiredCbm] = useState(
+    request.boxCount
+      ? (Number(request.boxCount) * 0.021).toFixed(3)
+      : Number(request.requiredCbm ?? 0).toFixed(3)
+  );
   const [boxCount, setBoxCount] = useState(String(request.boxCount ?? 0));
   const [goodsReadyStatus, setGoodsReadyStatus] = useState(
     request.goodsReadyStatus || 'Ready for Loading'

@@ -1763,19 +1763,7 @@ export function SettingsHub({
             {/* Module Filter Horizontal Tabs */}
             <div className="px-6 py-2 bg-white border-b border-gray-100 flex items-center gap-1.5 overflow-x-auto shrink-0 scrollbar-none">
               <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mr-1">Filter:</span>
-              {[
-                'ALL',
-                'Overview & GIS',
-                'Requests',
-                'Allocations',
-                'Dispatch & Gate Pass',
-                'Trips',
-                'POD & Reconciliation',
-                'Fleet & Drivers',
-                'Masters',
-                'Intelligence & Reports',
-                'System',
-              ].map((mod) => (
+              {['ALL', ...Array.from(new Set(ALL_SYSTEM_PERMISSIONS.map((p) => p.module)))].map((mod) => (
                 <button
                   key={mod}
                   type="button"
@@ -1803,18 +1791,18 @@ export function SettingsHub({
 
                 const getModuleIcon = (modName: string) => {
                   switch (modName) {
-                    case 'Overview & GIS':
+                    case 'Module Access':
+                      return <ShieldCheck className="w-4 h-4 text-emerald-600" />;
+                    case 'Overview':
                       return <MapIcon className="w-4 h-4 text-sky-600" />;
                     case 'Requests':
                       return <FileText className="w-4 h-4 text-indigo-600" />;
                     case 'Allocations':
                       return <Combine className="w-4 h-4 text-blue-600" />;
-                    case 'Dispatch & Gate Pass':
-                      return <CheckCircle2 className="w-4 h-4 text-emerald-600" />;
                     case 'Trips':
                       return <Truck className="w-4 h-4 text-amber-600" />;
-                    case 'POD & Reconciliation':
-                      return <FileCheck2 className="w-4 h-4 text-teal-600" />;
+                    case 'Shuttle Operation':
+                      return <Truck className="w-4 h-4 text-teal-600" />;
                     case 'Fleet & Drivers':
                       return <Users className="w-4 h-4 text-purple-600" />;
                     case 'Masters':

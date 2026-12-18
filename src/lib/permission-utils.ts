@@ -41,7 +41,6 @@ export const ALL_SYSTEM_PERMISSIONS: PermissionDefinition[] = [
 
   // 4. Delivery Trips Registry
   { key: "view_trips", name: "View Delivery Trips", description: "View full registry of active and historical trips and manifest details", module: "Trips" },
-  { key: "enter_odometer", name: "Enter Actual KM / Odometer", description: "Record driver running sheet actual distance and variance reason", module: "Trips" },
   { key: "reopen_trips", name: "Reopen Completed Trips", description: "Revert completed delivery trips back to ASSIGNED state for cargo modifications", module: "Trips" },
   { key: "delete_trips", name: "Cancel / Abort Trips", description: "Permanently cancel or abort active delivery trips", module: "Trips", isSuperAdminOnly: true },
 

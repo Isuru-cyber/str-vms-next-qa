@@ -383,8 +383,7 @@ export const TripManifestView: React.FC<TripManifestProps> = ({
               {trip.route?.routeName || "Multi-Stop Dispatch Corridor"}
             </p>
             <div className="space-y-0.5 text-gray-600 text-[11px] tabular-nums">
-              <p>Planned Distance: <strong className="text-gray-900">{formatNumber(Number(trip.plannedKm) || 0, 1)} KM</strong></p>
-              {trip.actualKm && <p>Actual Distance: <strong className="text-emerald-700">{formatNumber(Number(trip.actualKm), 1)} KM</strong></p>}
+              <p>Route Distance: <strong className="text-gray-900">{formatNumber(Number(trip.plannedKm) || 0, 1)} KM</strong></p>
               <p>Origin Plant: <strong className="text-gray-800">{trip.route?.originLocation?.locationName || "STR 1 - BIYAGAMA"}</strong></p>
             </div>
           </div>
@@ -480,7 +479,7 @@ export const TripManifestView: React.FC<TripManifestProps> = ({
           </div>
         </div>
 
-        {/* Commercial Invoices & Datatex Reconciliations */}
+        {/* Commercial Invoices */}
         {(() => {
           const invoiceList: string[] = [];
           trip.tripRequests?.forEach((tr: any) => {
@@ -494,67 +493,25 @@ export const TripManifestView: React.FC<TripManifestProps> = ({
                 });
             }
           });
-          const hasInvoices = invoiceList.length > 0;
-          const hasGatePasses = trip.gatePasses?.length > 0;
-          const hasRecs = trip.reconciliations?.length > 0;
-
-          if (!hasInvoices && !hasGatePasses && !hasRecs) return null;
+          if (invoiceList.length === 0) return null;
 
           return (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-              {/* Commercial Invoices */}
+            <div className="pt-2">
               <div className="p-4 rounded-xl border border-gray-200 bg-gray-50/50 space-y-2">
                 <h4 className="text-xs font-bold text-gray-900 uppercase tracking-wider flex items-center gap-1.5">
                   <FileCheck2 className="w-4 h-4 text-emerald-600" />
                   <span>Commercial Invoices</span>
                 </h4>
-                <div className="space-y-1 text-xs">
-                  {hasInvoices ? (
-                    invoiceList.map((inv, idx) => (
-                      <div key={idx} className="flex items-center justify-between p-2 rounded-lg bg-white border border-gray-100">
-                        <span className="font-bold text-gray-900 tracking-tight">{inv}</span>
-                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
-                          Invoice
-                        </span>
-                      </div>
-                    ))
-                  ) : (
-                    trip.gatePasses?.map((gp: any) => (
-                      <div key={gp.id} className="flex items-center justify-between p-2 rounded-lg bg-white border border-gray-100">
-                        <span className="font-bold text-gray-900 tracking-tight">{gp.gatePassNo}</span>
-                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                          {gp.status || "ENTERED"}
-                        </span>
-                      </div>
-                    ))
-                  )}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                  {invoiceList.map((inv, idx) => (
+                    <div key={idx} className="flex items-center justify-between p-2 rounded-lg bg-white border border-gray-100">
+                      <span className="font-bold text-gray-900 tracking-tight">{inv}</span>
+                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
+                        Invoice
+                      </span>
+                    </div>
+                  ))}
                 </div>
-              </div>
-
-              {/* Reconciliation */}
-              <div className="p-4 rounded-xl border border-gray-200 bg-gray-50/50 space-y-2">
-                <h4 className="text-xs font-bold text-gray-900 uppercase tracking-wider flex items-center gap-1.5">
-                  <CheckCircle2 className="w-4 h-4 text-indigo-600" />
-                  <span>Datatex ERP Reconciliation</span>
-                </h4>
-                {trip.reconciliations?.length > 0 ? (
-                  <div className="p-2.5 rounded-lg bg-white border border-gray-100 text-xs space-y-1 tabular-nums">
-                    <div className="flex justify-between">
-                      <span className="text-gray-500 font-sans">Status:</span>
-                      <strong className="font-sans">{trip.reconciliations[0].matchStatus}</strong>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-gray-500 font-sans">Verified Boxes:</span>
-                      <span>{trip.reconciliations[0].actualBoxes}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-gray-500 font-sans">Verified Weight:</span>
-                      <span>{formatNumber(Number(trip.reconciliations[0].actualKg), 1)} kg</span>
-                    </div>
-                  </div>
-                ) : (
-                  <p className="text-xs text-gray-400 italic p-2">Pending Datatex ERP reconciliation upload.</p>
-                )}
               </div>
             </div>
           );

@@ -893,7 +893,7 @@ export function FgAllocationHubClient({
 
                       {/* 9. CBM */}
                       <td className="px-2.5 py-1.5 font-bold text-right text-slate-800 whitespace-nowrap border-r border-slate-100 tabular-nums">
-                        {Number(req.requiredCbm || 0).toFixed(2)}
+                        {Number(req.requiredCbm || 0).toFixed(3)}
                       </td>
 
                       {/* 10. Vehicle Size/Type */}

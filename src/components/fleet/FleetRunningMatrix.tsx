@@ -87,8 +87,8 @@ export function FleetRunningMatrix({ initialData }: FleetRunningMatrixProps) {
   const [vehicles, setVehicles] = useState<VehicleMatrixItem[]>(initialData.vehicles);
   const [isLoading, setIsLoading] = useState<boolean>(false);
 
-  // Main 3-Way Metric Switcher
-  const [activeMetric, setActiveMetric] = useState<"ACTUAL" | "PLANNED" | "VARIANCE">("ACTUAL");
+  // Main 3-Way Metric Switcher (Default to Route/Planned KM)
+  const [activeMetric, setActiveMetric] = useState<"ACTUAL" | "PLANNED" | "VARIANCE">("PLANNED");
 
   // Filters
   const [search, setSearch] = useState("");

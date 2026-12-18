@@ -226,32 +226,42 @@ export default async function DashboardPage() {
       if (["COMPLETED", "RECONCILED", "FINALIZED", "CLOSED"].includes(t.status)) {
         completedTripsCount++;
       }
-      const km = Number(t.actualKm) > 0 ? Number(t.actualKm) : Number(t.plannedKm) || 0;
+      const km = Number(t.plannedKm || 0);
       monthTotalKm += km;
 
-      const costBreakdown = CostCalculator.calculateTripCost(
-        km,
-        t.vehicle || {},
-        dieselRate,
-        1
-      );
+      const v = t.vehicle || {};
+      const isAdhoc = v.ownershipType === "ADHOC" || v.ownershipType === "ADHOC_HIRED" || t.paymentBasis === "ADHOC";
+      const isFixed = !isAdhoc && (v.paymentBasis === "FIXED" || v.ownershipType === "FIXED_CONTRACT");
+      const tripDieselRate = CostCalculator.resolveTripDieselRate(t, undefined, dieselRate);
+
+      const costBreakdown = isAdhoc
+        ? {
+            fuel_cost: 0,
+            total_trip_cost: Number(t.totalTripCost ?? t.actualCost ?? t.estimatedCost ?? 0),
+          }
+        : isFixed
+        ? { fuel_cost: 0, total_trip_cost: 0 }
+        : CostCalculator.calculateTripCost(km, v, tripDieselRate, 1);
 
       const linkedReqs = (t.tripRequests || [])
         .filter((tr: any) => tr.request)
         .map((tr: any) => ({
           id: tr.request.id,
           requestCode: tr.request.requestCode,
-          plannedDistanceKm: Number(tr.request.plannedDistanceKm) || 50,
+          plannedDistanceKm: Number(tr.request.plannedDistanceKm) || 0,
           from_name: tr.request.fromLocation?.locationName || "",
           to_name: tr.request.toLocation?.locationName || "",
         }));
 
-      const savings = CostCalculator.calculateConsolidationSavings(
-        costBreakdown.total_trip_cost,
-        t.vehicle || {},
-        linkedReqs,
-        dieselRate
-      );
+      const savings =
+        !isAdhoc && !isFixed && linkedReqs.length > 1
+          ? CostCalculator.calculateConsolidationSavings(
+              costBreakdown.total_trip_cost,
+              v,
+              linkedReqs,
+              tripDieselRate
+            )
+          : { net_savings: 0, standalone_total_cost: costBreakdown.total_trip_cost };
 
       totalKmCost += costBreakdown.total_trip_cost;
       totalFuelCost += costBreakdown.fuel_cost;
@@ -273,7 +283,7 @@ export default async function DashboardPage() {
       const match = trendDays.find((td) => td.dateStr === tripDateStr);
       if (match) {
         match.count += 1;
-        const km = Number(t.actualKm) > 0 ? Number(t.actualKm) : Number(t.plannedKm) || 0;
+        const km = Number(t.plannedKm) || 0;
         match.km += km;
       }
     });
@@ -568,7 +578,7 @@ export default async function DashboardPage() {
                         <span className="text-slate-600 tabular-nums text-[11px]">
                           {plant.reqCount} reqs{" "}
                           <span className="text-slate-400 font-normal">
-                            ({formatNumber(plant.totalCbm, 1)} CBM)
+                            ({formatNumber(plant.totalCbm, 3)} CBM)
                           </span>
                         </span>
                       </div>

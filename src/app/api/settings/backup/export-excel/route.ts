@@ -5,7 +5,7 @@ import * as XLSX from "xlsx";
 
 export async function GET(req: NextRequest) {
   try {
-    const auth = await authorizeApi({ adminOnly: true });
+    const auth = await authorizeApi({ superAdminOnly: true, action: "manage_backups" });
     if (auth.error) return auth.error;
 
     const { searchParams } = new URL(req.url);

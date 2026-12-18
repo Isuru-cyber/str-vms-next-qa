@@ -146,7 +146,7 @@ export function CostOperationReportsClient({
       const v = t.vehicle || {};
       const vId = String(t.vehicleId || v.id || "unknown");
       const tripDate = String(t.createdAt || "").substring(0, 10);
-      const km = Number(t.actualKm || t.plannedKm || 0);
+      const km = Number(t.plannedKm || 0);
 
       const dayTripsCount = vehicleDayTripCounts[vId]?.[tripDate] || 1;
       const workingDaysShare = dayTripsCount > 0 ? 1.0 / dayTripsCount : 1.0;
@@ -177,6 +177,7 @@ export function CostOperationReportsClient({
         return {
           id: r.id || tr.requestId,
           requestCode: r.requestCode || `REQ-${r.id}`,
+          planned_distance_km: Number(r.plannedDistanceKm || 0),
           requiredCbm: Number(r.requiredCbm || r.volumeCbm || 0),
           requiredKg: Number(r.requiredKg || r.weightKg || 0),
           itemDescription: r.itemDescription || "-",
@@ -213,7 +214,7 @@ export function CostOperationReportsClient({
         consolidationSavings: savings,
       };
     });
-  }, [monthTrips, vehicleDayTripCounts, dieselRate, operationType]);
+  }, [monthTrips, vehicleDayTripCounts, fuelRatesMap, dieselRate, operationType]);
 
   // Flattened Request Cost Allocation List (Sub-Tab 2: Cost Share)
   const flattenedRequestCosts = useMemo(() => {
@@ -415,7 +416,7 @@ export function CostOperationReportsClient({
         "Category",
         "Driver",
         "Route",
-        "Actual KM",
+        "Distance (KM)",
         "Fuel Cost (Rs.)",
         "Running Cost (Rs.)",
         "Driver Profit (Rs.)",
@@ -461,7 +462,7 @@ export function CostOperationReportsClient({
         rc.fromName,
         rc.toName,
         rc.itemDescription,
-        rc.cbm.toFixed(2),
+        rc.cbm.toFixed(3),
         rc.kg.toFixed(0),
         rc.tripNo,
         rc.vehicleNumber,
@@ -502,7 +503,7 @@ export function CostOperationReportsClient({
           v.transporter,
           v.tripsCount,
           v.totalKm.toFixed(1),
-          v.totalCbm.toFixed(2),
+          v.totalCbm.toFixed(3),
           v.totalKg.toFixed(0),
           v.totalCost.toFixed(2),
         ]);
@@ -529,7 +530,7 @@ export function CostOperationReportsClient({
         p.name,
         p.tripsCount,
         p.requestCount,
-        p.totalCbm.toFixed(2),
+        p.totalCbm.toFixed(3),
         p.totalKg.toFixed(0),
         p.totalCost.toFixed(2),
         p.costPerCbm.toFixed(2),
@@ -752,15 +753,13 @@ export function CostOperationReportsClient({
                   <th className="py-2.5 px-3 whitespace-nowrap">Vehicle</th>
                   <th className="py-2.5 px-3 whitespace-nowrap">Driver</th>
                   <th className="py-2.5 px-3 min-w-[200px]">Route Corridor</th>
-                  <th className="py-2.5 px-3 text-right whitespace-nowrap">Actual KM</th>
+                  <th className="py-2.5 px-3 text-right whitespace-nowrap">Distance (KM)</th>
                   {operationType !== "ADHOC" && (
                     <>
                       <th className="py-2.5 px-3 text-right whitespace-nowrap">Fuel (Rs.)</th>
                       <th className="py-2.5 px-3 text-right whitespace-nowrap">Running (Rs.)</th>
                       <th className="py-2.5 px-3 text-right whitespace-nowrap">Profit (Rs.)</th>
-                      {operationType === "FIXED" && (
-                        <th className="py-2.5 px-3 text-right whitespace-nowrap">Day Fixed (Rs.)</th>
-                      )}
+                      <th className="py-2.5 px-3 text-right whitespace-nowrap">Day Fixed (Rs.)</th>
                     </>
                   )}
                   <th className="py-2.5 px-3 text-right whitespace-nowrap">Total Cost</th>
@@ -813,11 +812,9 @@ export function CostOperationReportsClient({
                           <td className="py-2.5 px-3 text-right text-slate-600 whitespace-nowrap">
                             {formatNumber(t.driver_profit, 2)}
                           </td>
-                          {operationType === "FIXED" && (
-                            <td className="py-2.5 px-3 text-right text-slate-600 whitespace-nowrap">
-                              {formatNumber(t.fixed_daily_cost, 2)}
-                            </td>
-                          )}
+                          <td className="py-2.5 px-3 text-right text-slate-600 whitespace-nowrap">
+                            {formatNumber(t.fixed_daily_cost, 2)}
+                          </td>
                         </>
                       )}
                       <td className="py-2.5 px-3 text-right font-bold text-slate-900 whitespace-nowrap">
@@ -1018,7 +1015,7 @@ export function CostOperationReportsClient({
                       {operationType === "ADHOC" && (
                         <>
                           <td className="py-2.5 px-3 text-right font-semibold text-slate-800 whitespace-nowrap">
-                            {formatNumber(v.totalCbm, 2)} CBM
+                            {formatNumber(v.totalCbm, 3)} CBM
                           </td>
                           <td className="py-2.5 px-3 text-right font-semibold text-slate-800 whitespace-nowrap">
                             {formatNumber(v.totalKg, 0)} KG

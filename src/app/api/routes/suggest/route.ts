@@ -69,7 +69,7 @@ async function resolveLocationAliases(targetIds: number[]): Promise<Map<number, 
 
 export async function GET(req: NextRequest) {
   try {
-    const auth = await authorizeApi({ anyAction: ["view_routes", "view_allocations", "create_requests"] });
+    const auth = await authorizeApi({ anyAction: ["view_locations", "view_allocations", "create_requests"] });
     if (auth.error) return auth.error;
     const { searchParams } = new URL(req.url);
     const fromIdStr = searchParams.get("from_id");

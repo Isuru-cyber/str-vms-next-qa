@@ -565,7 +565,7 @@ export function CombineTripsRegistryClient({
 
                       {/* Load (CBM) */}
                       <td className="px-2.5 py-1.5 text-right tabular-nums font-semibold text-slate-800 border-r border-slate-100 whitespace-nowrap">
-                        {totalCbm > 0 ? totalCbm.toFixed(2) : "-"}
+                        {totalCbm > 0 ? totalCbm.toFixed(3) : "-"}
                       </td>
 
                       {/* Max (CBM) */}
@@ -887,7 +887,7 @@ export function CombineTripsRegistryClient({
               <ul className="list-disc list-inside text-[11px] text-slate-500 space-y-0.5">
                 <li>Linked requests will be permanently locked against modifications.</li>
                 <li>Assigned Vehicle & Driver will be immediately released to <strong>AVAILABLE</strong> for new dispatches.</li>
-                <li>This trip will be queued for Datatex ERP Reconciliation.</li>
+                <li>This trip will be immediately included in Final Reports &amp; Analytics.</li>
               </ul>
             </div>
 

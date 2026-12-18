@@ -1,7 +1,8 @@
 import React from "react";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
+import { can, isAdmin } from "@/lib/permissions";
 import { ACTIVE_TRIP_STATUSES } from "@/lib/constants";
 import { CombineWorkbenchClient } from "@/components/allocations/CombineWorkbenchClient";
 import { ensureCurrentMonthFuelRate } from "@/lib/fuel-rate";
@@ -12,7 +13,8 @@ export default async function CombineWorkbenchPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  await getSession();
+  const user = await getSession();
+  if (!user) redirect("/login");
   const resolvedParams = await params;
   const tripId = parseInt(resolvedParams.id, 10);
 
@@ -215,6 +217,7 @@ export default async function CombineWorkbenchPage({
   }));
 
   const tripLockConfig = await getTripLockConfig();
+  const canReopenTrip = can(user, "reopen_trips") || isAdmin(user);
 
   return (
     <CombineWorkbenchClient
@@ -225,6 +228,7 @@ export default async function CombineWorkbenchPage({
       routes={formattedRoutes}
       dieselRate={dieselRate}
       tripLockConfig={tripLockConfig}
+      canReopenTrip={canReopenTrip}
     />
   );
 }

@@ -474,21 +474,15 @@ export function FullTripDetailsClient({
         "Driver Name": t.driver?.name || "Unassigned",
         "Driver Mobile": t.driver?.mobile || "",
         "Driver NIC": t.driver?.nic || "",
-        "Gate Pass Numbers": gatePasses || "",
         "Departure Time": t.actualStart ? new Date(t.actualStart).toLocaleString() : "",
         "Completion Time": t.actualEnd ? new Date(t.actualEnd).toLocaleString() : "",
-        "Planned Distance (KM)": Number(t.plannedKm || 0),
-        "Actual Distance (KM)": Number(t.actualKm || 0),
-        "Variance Distance (KM)": Number(t.varianceKm || 0),
-        "Variance Reason": t.varianceReason || "",
+        "Distance (KM)": Number(t.plannedKm || 0),
         "Diesel Rate (Rs)": Number(t.dieselRateApplied || 0),
         "Fuel Cost (Rs)": Number(t.fuelCost || 0),
         "Running Cost (Rs)": Number(t.runningCost || 0),
         "Driver Profit (Rs)": Number(t.driverProfit || 0),
         "Daily Fixed Cost Share (Rs)": Number(t.fixedDailyCost || 0),
         "Total Trip Cost (Rs)": Number(t.totalTripCost || 0),
-        "Datatex Reconciled Status": lastRec?.matchStatus || "PENDING",
-        "Datatex Invoices": lastRec?.invoiceNumbers || "",
         "Completed By": t.completedByUser?.name || "",
         "Delivery Window / Shift": t.deliveryWindow || "Not Specified",
         "Planning Type": t.planningType || "Planned",
@@ -957,10 +951,7 @@ export function FullTripDetailsClient({
                     Driver Mobile
                   </th>
                   
-                  {/* GATE PASS & ACTUALS (STRICT READ-ONLY) */}
-                  <th className="sticky top-0 z-20 bg-slate-200 text-slate-800 font-bold uppercase text-[10px] tracking-wider border-b-2 border-slate-400 border-r border-slate-300 bg-clip-padding py-2.5 px-3.5 min-w-[150px] whitespace-nowrap">
-                    Gate Passes
-                  </th>
+                  {/* SCHEDULE & DISTANCE (STRICT READ-ONLY) */}
                   <th className="sticky top-0 z-20 bg-slate-200 text-slate-800 font-bold uppercase text-[10px] tracking-wider border-b-2 border-slate-400 border-r border-slate-300 bg-clip-padding py-2.5 px-3.5 min-w-[130px] whitespace-nowrap">
                     Departure Time
                   </th>
@@ -968,16 +959,7 @@ export function FullTripDetailsClient({
                     Completion Time
                   </th>
                   <th className="sticky top-0 z-20 bg-slate-200 text-slate-800 font-bold uppercase text-[10px] tracking-wider border-b-2 border-slate-400 border-r border-slate-300 bg-clip-padding py-2.5 px-3.5 min-w-[110px] text-right whitespace-nowrap">
-                    Planned KM
-                  </th>
-                  <th className="sticky top-0 z-20 bg-slate-200 text-slate-800 font-bold uppercase text-[10px] tracking-wider border-b-2 border-slate-400 border-r border-slate-300 bg-clip-padding py-2.5 px-3.5 min-w-[110px] text-right whitespace-nowrap">
-                    Actual KM
-                  </th>
-                  <th className="sticky top-0 z-20 bg-slate-200 text-slate-800 font-bold uppercase text-[10px] tracking-wider border-b-2 border-slate-400 border-r border-slate-300 bg-clip-padding py-2.5 px-3.5 min-w-[110px] text-right whitespace-nowrap">
-                    Variance KM
-                  </th>
-                  <th className="sticky top-0 z-20 bg-slate-200 text-slate-800 font-bold uppercase text-[10px] tracking-wider border-b-2 border-slate-400 border-r border-slate-300 bg-clip-padding py-2.5 px-3.5 min-w-[160px] whitespace-nowrap">
-                    Variance Reason
+                    Distance (KM)
                   </th>
                   
                   {/* FINANCIAL / COST DETAILS (STRICT READ-ONLY) */}
@@ -1000,10 +982,7 @@ export function FullTripDetailsClient({
                     Total Trip Cost
                   </th>
                   
-                  {/* DATATEX RECONCILIATION & CLOSURE (STRICT READ-ONLY) */}
-                  <th className="sticky top-0 z-20 bg-slate-200 text-slate-800 font-bold uppercase text-[10px] tracking-wider border-b-2 border-slate-400 border-r border-slate-300 bg-clip-padding py-2.5 px-3.5 min-w-[130px] whitespace-nowrap">
-                    Datatex Status
-                  </th>
+                  {/* CLOSURE (STRICT READ-ONLY) */}
                   <th className="sticky top-0 z-20 bg-slate-200 text-slate-800 font-bold uppercase text-[10px] tracking-wider border-b-2 border-slate-400 border-r border-slate-300 bg-clip-padding py-2.5 px-3.5 min-w-[170px] whitespace-nowrap">
                     Commercial Invoices
                   </th>
@@ -1183,17 +1162,6 @@ export function FullTripDetailsClient({
                           {t.driver?.mobile || "-"}
                         </td>
 
-                        {/* Gate Passes */}
-                        <td className="py-2 px-3.5 whitespace-nowrap text-[11px] border-b border-r border-slate-200 bg-inherit">
-                          {t.gatePasses && t.gatePasses.length > 0 ? (
-                            <span className="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-300 text-slate-800 font-mono font-bold">
-                              {t.gatePasses.map((g: any) => g.gatePassNo).join(", ")}
-                            </span>
-                          ) : (
-                            <span className="text-slate-400">None</span>
-                          )}
-                        </td>
-
                         {/* Departure Time */}
                         <td className="py-2 px-3.5 whitespace-nowrap text-slate-600 text-[11px] border-b border-r border-slate-200 bg-inherit">
                           {t.actualStart
@@ -1208,28 +1176,9 @@ export function FullTripDetailsClient({
                             : "-"}
                         </td>
 
-                        {/* Planned KM */}
+                        {/* Route Distance (KM) */}
                         <td className="py-2 px-3.5 text-right font-mono font-medium text-slate-700 whitespace-nowrap border-b border-r border-slate-200 bg-inherit">
                           {formatNumber(t.plannedKm || 0, 1)} km
-                        </td>
-
-                        {/* Actual KM */}
-                        <td className="py-2 px-3.5 text-right font-mono font-bold text-slate-900 whitespace-nowrap border-b border-r border-slate-200 bg-inherit">
-                          {t.actualKm ? `${formatNumber(t.actualKm, 1)} km` : "-"}
-                        </td>
-
-                        {/* Variance KM */}
-                        <td className="py-2 px-3.5 text-right font-mono whitespace-nowrap border-b border-r border-slate-200 bg-inherit">
-                          {t.varianceKm !== null && t.varianceKm !== undefined ? (
-                            <span className={Number(t.varianceKm) > 0 ? "text-rose-600 font-bold" : "text-emerald-600 font-bold"}>
-                              {Number(t.varianceKm) > 0 ? `+${formatNumber(t.varianceKm, 1)}` : formatNumber(t.varianceKm, 1)} km
-                            </span>
-                          ) : "-"}
-                        </td>
-
-                        {/* Variance Reason */}
-                        <td className="py-2 px-3.5 whitespace-nowrap text-slate-500 text-[11px] border-b border-r border-slate-200 bg-inherit" title={t.varianceReason || ""}>
-                          {t.varianceReason || "-"}
                         </td>
 
                         {/* Diesel Rate */}
@@ -1262,24 +1211,9 @@ export function FullTripDetailsClient({
                           {t.totalTripCost ? `Rs. ${formatNumber(t.totalTripCost, 2)}` : "-"}
                         </td>
 
-                        {/* Datatex Reconciled Status */}
-                        <td className="py-2 px-3.5 whitespace-nowrap border-b border-r border-slate-200 bg-inherit">
-                          {lastRec ? (
-                            <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
-                              lastRec.matchStatus === "MATCHED"
-                                ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                                : "bg-amber-50 text-amber-700 border border-amber-200"
-                            }`}>
-                              {lastRec.matchStatus || "RECONCILED"}
-                            </span>
-                          ) : (
-                            <span className="text-slate-400 text-[11px]">PENDING</span>
-                          )}
-                        </td>
-
                         {/* Commercial Invoices */}
-                        <td className="py-2 px-3.5 whitespace-nowrap text-slate-600 font-mono text-[11px] border-b border-r border-slate-200 bg-inherit" title={lastRec?.invoiceNumbers || ""}>
-                          {lastRec?.invoiceNumbers || "-"}
+                        <td className="py-2 px-3.5 whitespace-nowrap text-slate-600 font-mono text-[11px] border-b border-r border-slate-200 bg-inherit">
+                          {(t.tripRequests || []).map((tr: any) => tr.request?.invoiceNumbers).filter(Boolean).join(", ") || "-"}
                         </td>
 
                         {/* Completed By User */}
@@ -1538,7 +1472,7 @@ export function FullTripDetailsClient({
                 Total Distance
               </span>
               <div className="text-xl font-black text-slate-800 tracking-tight">
-                {formatNumber(analyticsData.totalActualKm || analyticsData.totalPlannedKm, 0)} km
+                {formatNumber(analyticsData.totalPlannedKm, 0)} km
               </div>
               <span className="text-[10px] text-slate-500 font-medium">
                 {formatNumber(analyticsData.totalKg, 0)} kg cargo
@@ -1930,48 +1864,27 @@ export function FullTripDetailsClient({
                 </div>
               </div>
 
-              {/* SECTION 4: GATE PASS & ACTUAL RUN (ODOMETERS) */}
+              {/* SECTION 4: ROUTE DISTANCE */}
               <div className="bg-white rounded-xl border border-slate-200 p-3.5 space-y-2.5 shadow-2xs">
                 <span className="font-bold text-slate-900 flex items-center gap-1.5 text-xs border-b border-slate-100 pb-2">
                   <Gauge className="w-3.5 h-3.5 text-indigo-600" />
-                  <span>Gate Passes, Odometers &amp; Variance</span>
+                  <span>Route Distance &amp; Completion</span>
                 </span>
 
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                <div className="grid grid-cols-2 gap-2 text-xs">
                   <div className="p-2 rounded-lg bg-slate-50">
-                    <span className="text-[10px] text-slate-400 block font-bold">Planned KM</span>
+                    <span className="text-[10px] text-slate-400 block font-bold">Route Distance (KM)</span>
                     <span className="font-bold text-slate-800 font-mono">
                       {formatNumber(selectedTrip.plannedKm || 0, 1)} km
                     </span>
                   </div>
-
                   <div className="p-2 rounded-lg bg-slate-50">
-                    <span className="text-[10px] text-slate-400 block font-bold">Actual KM</span>
-                    <span className="font-bold text-slate-900 font-mono">
-                      {selectedTrip.actualKm ? `${formatNumber(selectedTrip.actualKm, 1)} km` : "-"}
-                    </span>
-                  </div>
-
-                  <div className="p-2 rounded-lg bg-slate-50">
-                    <span className="text-[10px] text-slate-400 block font-bold">Variance KM</span>
-                    <span className={`font-mono font-bold ${Number(selectedTrip.varianceKm || 0) > 0 ? "text-rose-600" : "text-emerald-600"}`}>
-                      {selectedTrip.varianceKm ? `${formatNumber(selectedTrip.varianceKm, 1)} km` : "0 km"}
-                    </span>
-                  </div>
-
-                  <div className="p-2 rounded-lg bg-slate-50">
-                    <span className="text-[10px] text-slate-400 block font-bold">Gate Passes</span>
-                    <span className="font-mono font-bold text-indigo-900 truncate block">
-                      {(selectedTrip.gatePasses || []).map((g: any) => g.gatePassNo).join(", ") || "None"}
+                    <span className="text-[10px] text-slate-400 block font-bold">Completed By</span>
+                    <span className="font-medium text-slate-800 truncate block">
+                      {selectedTrip.completedByUser?.name || "-"}
                     </span>
                   </div>
                 </div>
-
-                {selectedTrip.varianceReason && (
-                  <div className="text-[11px] p-2 bg-amber-50 rounded-lg text-amber-900 border border-amber-200">
-                    <strong>Variance Reason:</strong> {selectedTrip.varianceReason}
-                  </div>
-                )}
               </div>
 
               {/* SECTION 5: FINANCIAL COST BREAKDOWN */}
@@ -2026,23 +1939,17 @@ export function FullTripDetailsClient({
                 </div>
               </div>
 
-              {/* SECTION 6: DATATEX RECONCILIATION */}
+              {/* SECTION 6: COMMERCIAL INVOICES */}
               <div className="bg-white rounded-xl border border-slate-200 p-3.5 space-y-2 shadow-2xs">
                 <span className="font-bold text-slate-900 flex items-center gap-1.5 text-xs border-b border-slate-100 pb-2">
                   <FileCheck2 className="w-3.5 h-3.5 text-indigo-600" />
-                  <span>Datatex ERP Settlement</span>
+                  <span>Commercial Invoices &amp; Completion</span>
                 </span>
 
                 <div className="flex items-center justify-between text-xs">
-                  <span className="text-slate-500">Reconciliation Match:</span>
-                  <span className="font-bold text-slate-800 font-mono">
-                    {selectedTrip.reconciliations?.[0]?.matchStatus || "PENDING"}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between text-xs">
                   <span className="text-slate-500">Commercial Invoices:</span>
                   <span className="font-mono text-slate-800">
-                    {selectedTrip.reconciliations?.[0]?.invoiceNumbers || "None"}
+                    {(selectedTrip.tripRequests || []).map((tr: any) => tr.request?.invoiceNumbers).filter(Boolean).join(", ") || "None"}
                   </span>
                 </div>
                 <div className="flex items-center justify-between text-xs">

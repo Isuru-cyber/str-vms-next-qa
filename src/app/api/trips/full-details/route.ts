@@ -22,19 +22,28 @@ export async function GET(request: NextRequest) {
 
     const where: any = {};
 
-    // 1. Plant access scoping for non-admins
-    if (!isAdmin(user) && user.plantIds && user.plantIds.length > 0) {
-      where.tripRequests = {
-        some: {
-          request: {
-            plantId: { in: user.plantIds },
+    // 1. Plant access scoping for non-admins (deny all if no plants assigned)
+    if (!isAdmin(user)) {
+      if (!user.plantIds || user.plantIds.length === 0) {
+        where.id = -1;
+      } else if (plantId && plantId !== "ALL") {
+        const requestedPlant = Number(plantId);
+        if (!user.plantIds.includes(requestedPlant)) {
+          where.id = -1;
+        } else {
+          where.tripRequests = { some: { request: { plantId: requestedPlant } } };
+        }
+      } else {
+        where.tripRequests = {
+          some: {
+            request: {
+              plantId: { in: user.plantIds },
+            },
           },
-        },
-      };
-    }
-
-    // 2. Specific Plant filter
-    if (plantId && plantId !== "ALL") {
+        };
+      }
+    } else if (plantId && plantId !== "ALL") {
+      // 2. Specific Plant filter for admins
       where.tripRequests = {
         some: {
           request: {
@@ -44,14 +53,14 @@ export async function GET(request: NextRequest) {
       };
     }
 
-    // 3. Date Range Filter (based on createdAt)
+    // 3. Date Range Filter (based on createdAt in Asia/Colombo UTC+05:30)
     if (startDate || endDate) {
       where.createdAt = {};
       if (startDate) {
-        where.createdAt.gte = new Date(`${startDate}T00:00:00.000Z`);
+        where.createdAt.gte = new Date(`${startDate}T00:00:00.000+05:30`);
       }
       if (endDate) {
-        where.createdAt.lte = new Date(`${endDate}T23:59:59.999Z`);
+        where.createdAt.lte = new Date(`${endDate}T23:59:59.999+05:30`);
       }
     }
 
@@ -254,7 +263,7 @@ export async function GET(request: NextRequest) {
       totalActualKm: Math.round(totalActualKm),
       totalTripCost: Math.round(totalTripCost),
       totalNetKg: Math.round(totalNetKg),
-      totalNetCbm: parseFloat(totalNetCbm.toFixed(2)),
+      totalNetCbm: parseFloat(totalNetCbm.toFixed(3)),
       totalBoxCount,
     };
 

@@ -35,14 +35,16 @@ export async function GET(req: NextRequest) {
     const endDate = new Date(year, month, 0, 23, 59, 59, 999);
     const daysInMonth = new Date(year, month, 0).getDate();
 
-    // Plant filter for non-admin
-    const plantWhere = !isAdmin(user) && user.plantIds?.length
-      ? {
-          OR: [
-            { defaultLocation: { plantId: { in: user.plantIds } } },
-            { drivers: { some: { linkedPlantId: { in: user.plantIds } } } },
-          ],
-        }
+    // Plant filter for non-admin (deny all if non-admin has no assigned plants)
+    const plantWhere = !isAdmin(user)
+      ? user.plantIds && user.plantIds.length > 0
+        ? {
+            OR: [
+              { defaultLocation: { plantId: { in: user.plantIds } } },
+              { drivers: { some: { linkedPlantId: { in: user.plantIds } } } },
+            ],
+          }
+        : { id: -1 }
       : {};
 
     const [vehicles, trips, dailyLogs] = await Promise.all([
@@ -109,11 +111,8 @@ export async function GET(req: NextRequest) {
         });
 
         const dayPlannedKm = dayTrips.reduce((sum: number, t: any) => sum + (Number(t.plannedKm) || 0), 0);
-        const hasActual = dayTrips.some((t: any) => Number(t.actualKm) > 0);
-        const dayActualKm = hasActual
-          ? dayTrips.reduce((sum: number, t: any) => sum + (Number(t.actualKm) || 0), 0)
-          : null;
-        const dayVariance = dayActualKm !== null ? Number((dayActualKm - dayPlannedKm).toFixed(1)) : null;
+        const dayActualKm = dayTrips.length > 0 ? dayPlannedKm : null;
+        const dayVariance = dayActualKm !== null ? 0 : null;
 
         // Determine status
         let status = "OFF";

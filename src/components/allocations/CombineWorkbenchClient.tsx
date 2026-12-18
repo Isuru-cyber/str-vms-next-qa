@@ -58,6 +58,7 @@ interface CombineWorkbenchClientProps {
   routes: any[];
   dieselRate: number;
   tripLockConfig?: TripLockConfig | null;
+  canReopenTrip?: boolean;
 }
 
 const DEFAULT_MAIL_TEMPLATES = [
@@ -95,6 +96,7 @@ export function CombineWorkbenchClient({
   routes,
   dieselRate,
   tripLockConfig = null,
+  canReopenTrip = false,
 }: CombineWorkbenchClientProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -1276,7 +1278,7 @@ export function CombineWorkbenchClient({
                 <span>View Reports</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </Link>
-              {trip?.status === "COMPLETED" && !getTripReopenBlockReason(trip, tripLockConfig) && (
+              {canReopenTrip && trip?.status === "COMPLETED" && !getTripReopenBlockReason(trip, tripLockConfig) && (
                 <button
                   type="button"
                   onClick={() => {

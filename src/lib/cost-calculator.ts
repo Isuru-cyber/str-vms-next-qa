@@ -88,15 +88,17 @@ export class CostCalculator {
 
     if (fuelRatesMap) {
       const rawDate =
-        trip?.scheduledDate ||
-        trip?.scheduled_date ||
         trip?.createdAt ||
         trip?.created_at ||
         trip?.tripRequests?.[0]?.request?.requiredDate;
       if (rawDate) {
         const d = new Date(rawDate);
         if (!isNaN(d.getTime())) {
-          const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+          const ym = new Intl.DateTimeFormat("en-CA", {
+            timeZone: "Asia/Colombo",
+            year: "numeric",
+            month: "2-digit",
+          }).format(d);
           if (fuelRatesMap[ym] && fuelRatesMap[ym] > 0) {
             return fuelRatesMap[ym];
           }

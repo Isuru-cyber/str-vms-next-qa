@@ -353,7 +353,7 @@ export async function DELETE(
 
       await prisma.notification.create({
         data: {
-          roleTarget: "LOGISTICS_OFFICER",
+          roleTarget: "POWER_USER",
           type: "REQUEST_CANCELLED",
           title: `Request Cancelled: ${existing.requestCode}`,
           message: `Request ${existing.requestCode} was cancelled by ${user.name}. Reason: ${reason}`,

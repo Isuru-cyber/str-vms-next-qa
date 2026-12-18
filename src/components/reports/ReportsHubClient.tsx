@@ -117,7 +117,7 @@ export function ReportsHubClient({
       const v = t.vehicle || {};
       const vId = String(t.vehicleId || v.id || 'unknown');
       const tripDate = (t.createdAt || '').substring(0, 10);
-      const km = Number(t.actualKm || t.plannedKm || 0);
+      const km = Number(t.plannedKm || 0);
 
       const dayTripsCount = vehicleDayTripCounts[vId]?.[tripDate] || 1;
       const workingDaysShare = dayTripsCount > 0 ? 1.0 / dayTripsCount : 1.0;
@@ -148,6 +148,7 @@ export function ReportsHubClient({
           id: r.id || tr.requestId,
           request_code: r.requestCode || `REQ-${r.id}`,
           requestCode: r.requestCode || `REQ-${r.id}`,
+          planned_distance_km: Number(r.plannedDistanceKm || 0),
           required_cbm: Number(r.requiredCbm || 0),
           required_kg: Number(r.requiredKg || 0),
           item_description: r.itemDescription || '-',
@@ -186,7 +187,7 @@ export function ReportsHubClient({
         consolidation_savings: savings,
       };
     });
-  }, [monthTrips, vehicleDayTripCounts, dieselRate]);
+  }, [monthTrips, vehicleDayTripCounts, fuelRatesMap, dieselRate]);
 
   // Request-wise cost details
   const requestCostDetails = useMemo(() => {
@@ -379,7 +380,7 @@ export function ReportsHubClient({
     });
 
     const totalFixedFleetCost = fixedFleetSettlements.reduce((sum, ff) => sum + ff.total_payout, 0);
-    const grandTotalSpend = totalKmCost + totalFixedFleetCost;
+    const grandTotalSpend = totalKmCost + totalFixedFleetCost + adhocHireData.totalSpend;
     const avgCostPerKm = totalKmRunMonthly > 0 ? grandTotalSpend / totalKmRunMonthly : 0;
 
     return {
@@ -395,7 +396,7 @@ export function ReportsHubClient({
       grandTotalSpend,
       avgCostPerKm,
     };
-  }, [tripCostDetails, fixedFleetSettlements]);
+  }, [tripCostDetails, fixedFleetSettlements, adhocHireData.totalSpend]);
 
   // Plant-wise Transport Cost Allocations
   const plantCostAllocations = useMemo(() => {
@@ -439,13 +440,13 @@ export function ReportsHubClient({
   // 2. FLEET PERFORMANCE DATA (Tab 2)
   // ----------------------------------------------------
   const fleetData = useMemo(() => {
-    const totalKm = initialTrips.reduce((sum, t) => sum + Number(t.plannedKm || t.actualKm || 0), 0);
-    const totalTrips = initialTrips.length;
-    const activeVehicles = new Set(initialTrips.map((t) => t.vehicleId).filter(Boolean)).size;
+    const totalKm = monthTrips.reduce((sum, t) => sum + Number(t.plannedKm || 0), 0);
+    const totalTrips = monthTrips.length;
+    const activeVehicles = new Set(monthTrips.map((t) => t.vehicleId).filter(Boolean)).size;
 
     const vehiclesSummary = initialVehicles.map((v) => {
-      const vTrips = initialTrips.filter((t) => t.vehicleId === v.id);
-      const vDist = vTrips.reduce((sum, t) => sum + Number(t.plannedKm || t.actualKm || 0), 0);
+      const vTrips = monthTrips.filter((t) => t.vehicleId === v.id);
+      const vDist = vTrips.reduce((sum, t) => sum + Number(t.plannedKm || 0), 0);
       return {
         vehicle_number: v.vehicleNumber,
         vehicle_type: v.vehicleType,
@@ -456,15 +457,19 @@ export function ReportsHubClient({
     }).sort((a, b) => b.trip_count - a.trip_count);
 
     return { totalKm, totalTrips, activeVehicles, vehiclesSummary };
-  }, [initialTrips, initialVehicles]);
+  }, [monthTrips, initialVehicles]);
 
   // ----------------------------------------------------
   // 3. REQUEST & DEMAND DATA (Tab 3)
   // ----------------------------------------------------
   const demandData = useMemo(() => {
-    const totalRequests = initialRequests.length;
-    const completedRequests = initialRequests.filter((r) => ['COMPLETED', 'FINALIZED', 'CLOSED'].includes(r.status)).length;
-    const allocatedOrCompleted = initialRequests.filter((r) => ['ALLOCATED', 'COMPLETED', 'FINALIZED', 'CLOSED'].includes(r.status));
+    const filteredReqs = initialRequests.filter((r) => {
+      const dateStr = r.requiredDate || r.createdAt;
+      return matchesReportDateFilter(dateStr, dateRangeMode, selectedMonth, customFrom, customTo);
+    });
+    const totalRequests = filteredReqs.length;
+    const completedRequests = filteredReqs.filter((r) => ['COMPLETED', 'FINALIZED', 'CLOSED'].includes(r.status)).length;
+    const allocatedOrCompleted = filteredReqs.filter((r) => ['ALLOCATED', 'COMPLETED', 'FINALIZED', 'CLOSED'].includes(r.status));
     const totalCbm = allocatedOrCompleted.reduce((sum, r) => sum + Number(r.requiredCbm || 0), 0);
     const totalKg = allocatedOrCompleted.reduce((sum, r) => sum + Number(r.requiredKg || 0), 0);
 
@@ -480,7 +485,7 @@ export function ReportsHubClient({
       };
     });
 
-    initialRequests.forEach((r) => {
+    filteredReqs.forEach((r) => {
       const pCode = r.plant?.code || 'Unknown';
       if (!plantDemandMap[pCode]) {
         plantDemandMap[pCode] = {
@@ -510,7 +515,7 @@ export function ReportsHubClient({
       totalKg,
       plantDemandSummary: Object.values(plantDemandMap).sort((a, b) => b.total_requests - a.total_requests),
     };
-  }, [initialRequests, initialPlants]);
+  }, [initialRequests, initialPlants, dateRangeMode, selectedMonth, customFrom, customTo]);
 
   // ----------------------------------------------------
   // SEARCH FILTERING HELPERS

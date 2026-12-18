@@ -7,7 +7,7 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const auth = await authorizeApi({ anyAction: ["view_trips", "allocate_trips", "edit_requests"] });
+    const auth = await authorizeApi({ anyAction: ["allocate_trips", "edit_requests"] });
     if (auth.error) return auth.error;
     const user = auth.user;
 

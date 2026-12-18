@@ -32,7 +32,13 @@ export async function POST(
     }
 
     // Permission check for plant access if not admin
-    if (!isAdmin(user) && user.plantIds && user.plantIds.length > 0) {
+    if (!isAdmin(user)) {
+      if (!user.plantIds || user.plantIds.length === 0) {
+        return NextResponse.json(
+          { success: false, message: "Forbidden: No plant access assigned." },
+          { status: 403 }
+        );
+      }
       const hasPlantAccess = trip.tripRequests.some(
         (tr: any) => tr.request && canAccessPlant(user, tr.request.plantId)
       );
@@ -44,7 +50,7 @@ export async function POST(
       }
     }
 
-    if (["COMPLETED", "FINALIZED", "CLOSED"].includes(trip.status)) {
+    if (["COMPLETED", "FINALIZED", "CLOSED", "CANCELLED", "RECONCILED"].includes(trip.status)) {
       return NextResponse.json(
         { success: false, message: `Trip #${trip.tripNo} is already in '${trip.status}' status.` },
         { status: 400 }

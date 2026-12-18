@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { hasFgAccess, hasShuttleAccess } from "@/lib/permission-utils";
+import { can, isAdmin } from "@/lib/permissions";
 import { ReportsHubClient } from "@/components/reports/ReportsHubClient";
 import { getFuelRateMap } from "@/lib/fuel-rate";
 
@@ -15,6 +16,7 @@ export default async function ReportsPage() {
   const user = await getSession();
   if (!user) redirect("/login");
   if (!hasFgAccess(user)) redirect(hasShuttleAccess(user) ? "/shuttle/gate" : "/login");
+  if (!isAdmin(user) && !can(user, "view_cost_reports")) redirect("/");
 
   let trips: any[] = [];
   try {

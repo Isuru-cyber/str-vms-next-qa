@@ -187,6 +187,7 @@ export const Header: React.FC<HeaderProps> = ({
     if (path === "/requests/create") return "Create Transport Request";
     if (path.startsWith("/requests/")) return "Request Details";
     if (path === "/requests") return "All Transport Requests";
+    if (path === "/routes/create") return "Create Route Corridor";
     if (path === "/routes") return "Route Master & Multi-Stop Sequencing";
     if (path === "/locations") return "Location Master";
     if (path === "/trips/full-details") return "Full Trip Details & Analytics";
@@ -195,6 +196,12 @@ export const Header: React.FC<HeaderProps> = ({
     if (path === "/fleet/vehicles") return "Commercial Fleet Vehicles";
     if (path === "/fleet/drivers") return "Commercial Fleet Drivers";
     if (path === "/fleet/availability") return "Fleet Availability";
+    if (path === "/fleet/adhoc") return "Ad-Hoc & Outside Hired Fleet";
+    if (path === "/fleet/matrix") return "Fleet Running Matrix";
+    if (path === "/reports/fixed") return "Fixed Fleet Cost Reports";
+    if (path === "/reports/km-based") return "KM-Based Fleet Cost Reports";
+    if (path === "/reports/adhoc") return "Ad-Hoc Hires Cost Reports";
+    if (path === "/reports") return "Final Reports & Cost Analysis";
     if (path === "/fuel-rates") return "Monthly Fuel Rate Index";
     if (path === "/master-data") return "Master Data Configuration";
     if (path === "/settings") return "System Administration";

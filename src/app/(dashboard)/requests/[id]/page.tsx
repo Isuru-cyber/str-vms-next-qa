@@ -419,7 +419,7 @@ export default async function RequestDetailPage({
                 </div>
                 <div className="flex items-baseline gap-1 pt-0.5">
                   <span className="text-xl font-bold text-slate-900 tracking-tight tabular-nums">
-                    {formatNumber(request.requiredCbm, 2)}
+                    {formatNumber(request.requiredCbm, 3)}
                   </span>
                   <span className="text-xs font-bold text-slate-500 uppercase">cbm</span>
                 </div>

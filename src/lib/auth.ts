@@ -103,6 +103,7 @@ export const getSession = cache(async (options?: { skipDbSync?: boolean }): Prom
       hasCustomPermissions: hasCustom,
       themePreference: liveUser.themePreference || decoded.themePreference || "material",
       mustChangePassword: liveUser.mustChangePassword === 1,
+      shuttleLocationId: liveUser.shuttleLocationId ?? null,
     };
   } catch (err) {
     console.error("Database user sync failed, rejecting session:", err);

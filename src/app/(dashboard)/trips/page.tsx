@@ -41,13 +41,6 @@ export default async function TripsPage() {
         vehicle: true,
         driver: true,
         route: true,
-        gatePasses: {
-          orderBy: { id: "asc" },
-        },
-        reconciliations: {
-          orderBy: { id: "desc" },
-          take: 1,
-        },
         tripRequests: {
           include: {
             request: {
@@ -68,16 +61,12 @@ export default async function TripsPage() {
     console.error("Error loading delivery trips:", error);
   }
 
-  const canEnterOdometer = can(user, "enter_odometer") || isAdmin(user);
-  const canManageGatePass = can(user, "issue_gate_pass") || can(user, "dispatch_trips") || can(user, "dispatch_audit") || isAdmin(user);
   const canReopenTrip = can(user, "reopen_trips") || isAdmin(user);
   const tripLockConfig = await getTripLockConfig();
 
   return (
     <TripsRegistry
       initialTrips={trips}
-      canEnterOdometer={canEnterOdometer}
-      canManageGatePass={canManageGatePass}
       canReopenTrip={canReopenTrip}
       tripLockConfig={tripLockConfig}
     />

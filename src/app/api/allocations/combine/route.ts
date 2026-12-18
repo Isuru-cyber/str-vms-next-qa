@@ -57,17 +57,27 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // If a specific request is targeted (e.g. add, remove, transfer), ensure user has access to that request's plant
-    if (body.requestId && !isAdmin(user)) {
-      const targetReq = await prisma.vehicleRequest.findUnique({
-        where: { id: Number(body.requestId) },
-        select: { plantId: true },
-      });
-      if (targetReq && !canAccessPlant(user, targetReq.plantId)) {
-        return NextResponse.json(
-          { success: false, message: "Forbidden: You cannot modify requests belonging to other plants." },
-          { status: 403 }
-        );
+    // If specific request(s) are targeted, ensure non-admin user has access to their plants
+    if (!isAdmin(user)) {
+      const checkReqIds: number[] = [];
+      if (body.requestId) checkReqIds.push(Number(body.requestId));
+      if (Array.isArray(body.requestIds)) {
+        for (const id of body.requestIds) {
+          if (Number(id)) checkReqIds.push(Number(id));
+        }
+      }
+      if (checkReqIds.length > 0) {
+        const targetReqs = await prisma.vehicleRequest.findMany({
+          where: { id: { in: checkReqIds } },
+          select: { id: true, plantId: true },
+        });
+        const forbidden = targetReqs.some((r: { plantId: number }) => !canAccessPlant(user, r.plantId));
+        if (forbidden) {
+          return NextResponse.json(
+            { success: false, message: "Forbidden: You cannot modify requests belonging to other plants." },
+            { status: 403 }
+          );
+        }
       }
     }
 
@@ -408,37 +418,6 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ success: true });
       }
 
-      case "dispatch-to-deck": {
-        const { tripId } = body;
-        const trip = await prisma.deliveryTrip.findUnique({
-          where: { id: Number(tripId) },
-          include: { tripRequests: true },
-        });
-
-        if (!trip) {
-          return NextResponse.json({ success: false, message: "Trip not found." }, { status: 404 });
-        }
-
-        const reqIds = trip.tripRequests.map((tr: any) => tr.requestId);
-
-        await prisma.$transaction(async (tx: any) => {
-          await tx.deliveryTrip.update({
-            where: { id: Number(tripId) },
-            data: { status: "READY_FOR_LOADING" },
-          });
-
-          if (reqIds.length > 0) {
-            await tx.vehicleRequest.updateMany({
-              where: { id: { in: reqIds } },
-              data: { status: "ALLOCATED" },
-            });
-          }
-        });
-
-        await ActivityLogger.log("DISPATCH", "DISPATCH_DECK", `TRIP-${tripId}`, `Queued trip #${trip.tripNo} to Loading Deck (READY_FOR_LOADING)`, user.id);
-        return NextResponse.json({ success: true, message: "Trip queued for loading bay dispatch." });
-      }
-
       case "reverse":
       case "discard": {
         const { tripId } = body;
@@ -542,6 +521,13 @@ export async function POST(req: NextRequest) {
 
         if (!trip) {
           return NextResponse.json({ success: false, message: "Trip not found." }, { status: 404 });
+        }
+
+        if (["COMPLETED", "FINALIZED", "CLOSED", "CANCELLED", "RECONCILED"].includes(trip.status)) {
+          return NextResponse.json(
+            { success: false, message: `Trip #${trip.tripNo} cannot be completed from '${trip.status}' status.` },
+            { status: 400 }
+          );
         }
 
         const reqIds = trip.tripRequests.map((tr: { requestId: number }) => tr.requestId);
