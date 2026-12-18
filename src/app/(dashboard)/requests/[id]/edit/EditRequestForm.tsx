@@ -379,7 +379,7 @@ export default function EditRequestForm({
             </label>
             <input
               type="number"
-              step="0.01"
+              step="0.001"
               min="0"
               value={requiredCbm}
               readOnly
@@ -400,7 +400,7 @@ export default function EditRequestForm({
                 const val = e.target.value;
                 setBoxCount(val);
                 const n = parseInt(val, 10);
-                setRequiredCbm(!isNaN(n) && n > 0 ? (n * 0.021).toFixed(2) : "0.00");
+                setRequiredCbm(!isNaN(n) && n > 0 ? (n * 0.021).toFixed(3) : "0.000");
               }}
               required
               className="w-full px-3.5 py-2 text-xs tabular-nums font-medium rounded-xl border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"

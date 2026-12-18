@@ -311,7 +311,7 @@ model VehicleRequest {
   unit              String?  @db.VarChar(20)
   boxCount          Int?     @map("box_count")
   requiredKg        Decimal? @map("required_kg") @db.Decimal(10, 2)
-  requiredCbm       Decimal? @map("required_cbm") @db.Decimal(10, 2)
+  requiredCbm       Decimal? @map("required_cbm") @db.Decimal(10, 3)
   vehicleTypeId     Int?     @map("vehicle_type_id")
   requiredDate      DateTime @map("required_date") @db.Date
   requiredTime      String   @map("required_time") @db.VarChar(20)

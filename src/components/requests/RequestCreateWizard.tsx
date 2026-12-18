@@ -828,7 +828,7 @@ export function RequestCreateWizard({
                     const val = e.target.value;
                     setBoxCount(val);
                     const n = parseInt(val, 10);
-                    setRequiredCbm(!isNaN(n) && n > 0 ? (n * 0.021).toFixed(2) : "");
+                    setRequiredCbm(!isNaN(n) && n > 0 ? (n * 0.021).toFixed(3) : "");
                   }}
                   placeholder="0"
                   className="w-full text-xs font-bold tabular-nums bg-white border border-slate-300 rounded-lg p-2 pr-14 focus:ring-1 focus:ring-indigo-500 focus:outline-none"
@@ -867,11 +867,11 @@ export function RequestCreateWizard({
               <div className="relative">
                 <input
                   type="number"
-                  step="0.01"
+                  step="0.001"
                   value={requiredCbm}
                   readOnly
                   disabled
-                  placeholder="0.00"
+                  placeholder="0.000"
                   className="w-full text-xs font-bold tabular-nums bg-slate-100 text-slate-600 border border-slate-200 rounded-lg p-2 pr-12 cursor-not-allowed"
                 />
                 <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400 pointer-events-none">
