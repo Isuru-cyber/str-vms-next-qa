@@ -110,7 +110,7 @@ export async function POST(req: NextRequest) {
           requiredDate: parsedDate,
           requiredTime: String(requiredTime),
           requiredKg: requiredKg ? Number(requiredKg) : null,
-          requiredCbm: requiredCbm ? Number(requiredCbm) : null,
+          requiredCbm: boxCount ? Number((Number(boxCount) * 0.021).toFixed(2)) : 0,
           boxCount: boxCount ? Number(boxCount) : null,
           goodsReadyStatus: goodsReadyStatus ? String(goodsReadyStatus) : "Ready",
           invoiceNumbers: invoiceNumbers ? String(invoiceNumbers) : null,

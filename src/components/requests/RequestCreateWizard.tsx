@@ -824,7 +824,12 @@ export function RequestCreateWizard({
                   step="1"
                   required
                   value={boxCount}
-                  onChange={(e) => setBoxCount(e.target.value)}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setBoxCount(val);
+                    const n = parseInt(val, 10);
+                    setRequiredCbm(!isNaN(n) && n > 0 ? (n * 0.021).toFixed(2) : "");
+                  }}
                   placeholder="0"
                   className="w-full text-xs font-bold tabular-nums bg-white border border-slate-300 rounded-lg p-2 pr-14 focus:ring-1 focus:ring-indigo-500 focus:outline-none"
                 />
@@ -857,17 +862,17 @@ export function RequestCreateWizard({
 
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                Volume (CBM)
+                Volume (CBM) <span className="text-[10px] font-semibold text-indigo-600">(Auto: 0.021/box)</span>
               </label>
               <div className="relative">
                 <input
                   type="number"
-                  min="0.01"
                   step="0.01"
                   value={requiredCbm}
-                  onChange={(e) => setRequiredCbm(e.target.value)}
+                  readOnly
+                  disabled
                   placeholder="0.00"
-                  className="w-full text-xs font-bold tabular-nums bg-white border border-slate-300 rounded-lg p-2 pr-12 focus:ring-1 focus:ring-indigo-500 focus:outline-none"
+                  className="w-full text-xs font-bold tabular-nums bg-slate-100 text-slate-600 border border-slate-200 rounded-lg p-2 pr-12 cursor-not-allowed"
                 />
                 <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400 pointer-events-none">
                   CBM

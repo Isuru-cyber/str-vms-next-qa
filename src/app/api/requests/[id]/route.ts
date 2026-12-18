@@ -147,10 +147,11 @@ export async function PUT(
       remarks,
     } = body;
 
+    const resolvedBoxes = boxCount !== undefined ? parseInt(boxCount, 10) || 0 : (existing.boxCount || 0);
     const updateData: any = {
       requiredKg: requiredKg !== undefined ? parseFloat(requiredKg) || 0 : existing.requiredKg,
-      requiredCbm: requiredCbm !== undefined ? parseFloat(requiredCbm) || 0 : existing.requiredCbm,
-      boxCount: boxCount !== undefined ? parseInt(boxCount, 10) || 0 : existing.boxCount,
+      requiredCbm: Number((resolvedBoxes * 0.021).toFixed(2)),
+      boxCount: resolvedBoxes,
       goodsReadyStatus: goodsReadyStatus ?? existing.goodsReadyStatus,
       invoiceNumbers: invoiceNumbers !== undefined ? invoiceNumbers : existing.invoiceNumbers,
       itemDescription: itemDescription !== undefined ? itemDescription : existing.itemDescription,
