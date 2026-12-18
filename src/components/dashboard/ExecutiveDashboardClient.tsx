@@ -590,156 +590,145 @@ export function ExecutiveDashboardClient({
         </div>
       </div>
 
-      {/* 2. PRIMARY FINANCIAL & UNIT ECONOMICS KPI CARDS (Large, Crisp & Scannable) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-3.5">
+      {/* 2. PRIMARY FINANCIAL & UNIT ECONOMICS KPI CARDS */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-3">
         {/* Grand Total Spend */}
         <Link
           href="/reports"
-          className="group bg-white rounded-2xl border border-slate-200 border-t-4 border-t-indigo-600 hover:border-indigo-400 hover:shadow-md p-5 min-h-[132px] shadow-xs transition flex flex-col justify-between"
+          className="bg-white rounded-xl border border-slate-200/90 hover:border-slate-300 p-4 shadow-2xs transition flex items-center justify-between gap-3"
         >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+          <div className="min-w-0">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
               Total Spend
-            </span>
-            <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center group-hover:bg-indigo-600 group-hover:text-white transition shrink-0">
-              <DollarSign className="w-5 h-5" />
-            </div>
-          </div>
-          <div className="mt-3">
-            <p className="text-2xl font-black text-slate-900 tabular-nums tracking-tight leading-none">
+            </p>
+            <p className="text-xl font-extrabold text-slate-900 tabular-nums tracking-tight mt-1 truncate">
               {formatCurrency(computed.grandTotalSpend)}
             </p>
-            <p className="text-xs font-medium text-slate-500 mt-2 flex items-center justify-between">
-              <span>Fuel: {formatCurrency(computed.totalFuelCost)}</span>
-              <ArrowUpRight className="w-4 h-4 text-indigo-500 opacity-75 group-hover:opacity-100" />
+            <p className="text-[11px] font-semibold text-slate-500 mt-1 truncate">
+              Fuel: {formatCurrency(computed.totalFuelCost)}
             </p>
+          </div>
+          <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+            <DollarSign className="w-5 h-5" />
           </div>
         </Link>
 
         {/* Freight Rate Per KM */}
         <Link
           href="/reports/km-based"
-          className="group bg-white rounded-2xl border border-slate-200 border-t-4 border-t-blue-600 hover:border-blue-400 hover:shadow-md p-5 min-h-[132px] shadow-xs transition flex flex-col justify-between"
+          className="bg-white rounded-xl border border-slate-200/90 hover:border-slate-300 p-4 shadow-2xs transition flex items-center justify-between gap-3"
         >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+          <div className="min-w-0">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
               Cost Per KM
-            </span>
-            <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center group-hover:bg-blue-600 group-hover:text-white transition shrink-0">
-              <RouteIcon className="w-5 h-5" />
+            </p>
+            <div className="flex items-baseline gap-1 mt-1">
+              <span className="text-xl font-extrabold text-slate-900 tabular-nums tracking-tight">
+                Rs. {formatNumber(computed.costPerKm, 2)}
+              </span>
+              <span className="text-[11px] font-medium text-slate-400">/ km</span>
             </div>
+            <p className="text-[11px] font-semibold text-blue-600 mt-1 tabular-nums truncate">
+              {formatNumber(computed.totalKm, 1)} KM run
+            </p>
           </div>
-          <div className="mt-3">
-            <p className="text-2xl font-black text-blue-700 tabular-nums tracking-tight leading-none">
-              Rs. {formatNumber(computed.costPerKm, 2)}
-              <span className="text-xs font-bold text-slate-400 ml-1">/ km</span>
-            </p>
-            <p className="text-xs font-medium text-slate-500 mt-2 flex items-center justify-between tabular-nums">
-              <span>{formatNumber(computed.totalKm, 1)} KM run</span>
-              <ArrowUpRight className="w-4 h-4 text-blue-500 opacity-75 group-hover:opacity-100" />
-            </p>
+          <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+            <RouteIcon className="w-5 h-5" />
           </div>
         </Link>
 
         {/* Freight Rate Per KG */}
         <Link
           href="/analytics"
-          className="group bg-white rounded-2xl border border-slate-200 border-t-4 border-t-purple-600 hover:border-purple-400 hover:shadow-md p-5 min-h-[132px] shadow-xs transition flex flex-col justify-between"
+          className="bg-white rounded-xl border border-slate-200/90 hover:border-slate-300 p-4 shadow-2xs transition flex items-center justify-between gap-3"
         >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+          <div className="min-w-0">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
               Cost Per KG
-            </span>
-            <div className="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center group-hover:bg-purple-600 group-hover:text-white transition shrink-0">
-              <Scale className="w-5 h-5" />
+            </p>
+            <div className="flex items-baseline gap-1 mt-1">
+              <span className="text-xl font-extrabold text-slate-900 tabular-nums tracking-tight">
+                Rs. {formatNumber(computed.costPerKg, 2)}
+              </span>
+              <span className="text-[11px] font-medium text-slate-400">/ kg</span>
             </div>
+            <p className="text-[11px] font-semibold text-purple-600 mt-1 tabular-nums truncate">
+              {formatNumber(computed.totalKg, 0)} KG ({formatNumber(computed.totalKg / 1000, 1)} T)
+            </p>
           </div>
-          <div className="mt-3">
-            <p className="text-2xl font-black text-purple-700 tabular-nums tracking-tight leading-none">
-              Rs. {formatNumber(computed.costPerKg, 2)}
-              <span className="text-xs font-bold text-slate-400 ml-1">/ kg</span>
-            </p>
-            <p className="text-xs font-medium text-slate-500 mt-2 flex items-center justify-between tabular-nums">
-              <span>{formatNumber(computed.totalKg, 0)} KG ({formatNumber(computed.totalKg / 1000, 1)} T)</span>
-              <ArrowUpRight className="w-4 h-4 text-purple-500 opacity-75 group-hover:opacity-100" />
-            </p>
+          <div className="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
+            <Scale className="w-5 h-5" />
           </div>
         </Link>
 
         {/* Freight Rate Per CBM */}
         <Link
           href="/analytics"
-          className="group bg-white rounded-2xl border border-slate-200 border-t-4 border-t-teal-600 hover:border-teal-400 hover:shadow-md p-5 min-h-[132px] shadow-xs transition flex flex-col justify-between"
+          className="bg-white rounded-xl border border-slate-200/90 hover:border-slate-300 p-4 shadow-2xs transition flex items-center justify-between gap-3"
         >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+          <div className="min-w-0">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
               Cost Per CBM
-            </span>
-            <div className="w-10 h-10 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center group-hover:bg-teal-600 group-hover:text-white transition shrink-0">
-              <Box className="w-5 h-5" />
+            </p>
+            <div className="flex items-baseline gap-1 mt-1">
+              <span className="text-xl font-extrabold text-slate-900 tabular-nums tracking-tight">
+                Rs. {formatNumber(computed.costPerCbm, 2)}
+              </span>
+              <span className="text-[11px] font-medium text-slate-400">/ cbm</span>
             </div>
+            <p className="text-[11px] font-semibold text-teal-600 mt-1 tabular-nums truncate">
+              {formatNumber(computed.totalCbm, 3)} CBM · {computed.totalBoxes.toLocaleString()} boxes
+            </p>
           </div>
-          <div className="mt-3">
-            <p className="text-2xl font-black text-teal-700 tabular-nums tracking-tight leading-none">
-              Rs. {formatNumber(computed.costPerCbm, 2)}
-              <span className="text-xs font-bold text-slate-400 ml-1">/ cbm</span>
-            </p>
-            <p className="text-xs font-medium text-slate-500 mt-2 flex items-center justify-between tabular-nums">
-              <span>{formatNumber(computed.totalCbm, 3)} CBM · {computed.totalBoxes.toLocaleString()} boxes</span>
-              <ArrowUpRight className="w-4 h-4 text-teal-500 opacity-75 group-hover:opacity-100" />
-            </p>
+          <div className="w-10 h-10 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center shrink-0">
+            <Box className="w-5 h-5" />
           </div>
         </Link>
 
         {/* Consolidation Savings */}
         <Link
           href="/reports"
-          className="group bg-gradient-to-br from-emerald-50/90 to-white rounded-2xl border border-emerald-200 border-t-4 border-t-emerald-600 hover:border-emerald-400 hover:shadow-md p-5 min-h-[132px] shadow-xs transition flex flex-col justify-between"
+          className="bg-emerald-50/50 rounded-xl border border-emerald-200 hover:border-emerald-300 p-4 shadow-2xs transition flex items-center justify-between gap-3"
         >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-emerald-800">
+          <div className="min-w-0">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">
               Combine Savings
-            </span>
-            <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center group-hover:bg-emerald-600 group-hover:text-white transition shrink-0">
-              <TrendingUp className="w-5 h-5" />
-            </div>
-          </div>
-          <div className="mt-3">
-            <p className="text-2xl font-black text-emerald-700 tabular-nums tracking-tight leading-none">
+            </p>
+            <p className="text-xl font-extrabold text-emerald-700 tabular-nums tracking-tight mt-1 truncate">
               {formatCurrency(computed.totalNetSavings)}
             </p>
-            <p className="text-[11px] text-emerald-700/80 mt-1 flex items-center justify-between tabular-nums font-medium">
-              <span>{computed.savingsRoiPct.toFixed(1)}% consolidation ROI</span>
-              <ArrowUpRight className="w-3.5 h-3.5 text-emerald-600" />
+            <p className="text-[11px] font-semibold text-emerald-600 mt-1 tabular-nums truncate">
+              {computed.savingsRoiPct.toFixed(1)}% Cost Reduction
             </p>
+          </div>
+          <div className="w-10 h-10 rounded-xl bg-emerald-100/80 text-emerald-700 flex items-center justify-center shrink-0">
+            <Sparkles className="w-5 h-5" />
           </div>
         </Link>
       </div>
 
-      {/* 3. OPERATIONAL & REPORTS SUMMARY STRIP (Clickable Shortcuts) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+      {/* 3. OPERATIONAL SUMMARY STRIP */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         {/* Delivery Trips Summary */}
         <Link
           href="/trips"
-          className="bg-white rounded-2xl border border-slate-200 hover:border-indigo-400 hover:shadow-md p-4 shadow-xs transition flex items-center justify-between"
+          className="bg-white rounded-xl border border-slate-200/90 hover:border-slate-300 p-4 shadow-2xs transition flex items-center justify-between gap-3"
         >
-          <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+          <div className="min-w-0">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
               Delivery Trips
             </p>
-            <div className="flex items-baseline gap-2 mt-1.5">
-              <span className="text-2xl font-black text-slate-900 tabular-nums">
+            <div className="flex items-baseline gap-1.5 mt-1">
+              <span className="text-2xl font-extrabold text-slate-900 tabular-nums">
                 {computed.totalTrips}
               </span>
-              <span className="text-xs font-bold text-emerald-600">
-                {computed.completedTripsCount} Completed ({computed.completionPct.toFixed(0)}%)
-              </span>
+              <span className="text-xs font-medium text-slate-400">Trips</span>
             </div>
-            <p className="text-xs text-slate-500 mt-1">
-              {computed.activeTripsCount} Active / Allocated
+            <p className="text-[11px] font-semibold text-emerald-600 mt-1 truncate">
+              {computed.completedTripsCount} Completed · {computed.activeTripsCount} Active
             </p>
           </div>
-          <div className="w-11 h-11 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
             <Truck className="w-5 h-5" />
           </div>
         </Link>
@@ -747,130 +736,130 @@ export function ExecutiveDashboardClient({
         {/* Pending Requests Queue */}
         <Link
           href="/requests"
-          className="bg-white rounded-2xl border border-slate-200 hover:border-amber-400 hover:shadow-md p-4 shadow-xs transition flex items-center justify-between"
+          className="bg-white rounded-xl border border-slate-200/90 hover:border-slate-300 p-4 shadow-2xs transition flex items-center justify-between gap-3"
         >
-          <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              Requests Queue
+          <div className="min-w-0">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              Pending Requests
             </p>
-            <div className="flex items-baseline gap-2 mt-1.5">
-              <span className="text-2xl font-black text-slate-900 tabular-nums">
+            <div className="flex items-baseline gap-1.5 mt-1">
+              <span className="text-2xl font-extrabold text-slate-900 tabular-nums">
                 {computed.pendingRequests.length}
               </span>
-              <span className="text-xs font-bold text-amber-600">
-                Pending ({computed.totalRequestsCount} total)
-              </span>
+              <span className="text-xs font-medium text-slate-400">Orders</span>
             </div>
-            <p className="text-xs text-rose-600 font-semibold mt-1">
-              {computed.urgentPending > 0 ? `${computed.urgentPending} Urgent / Critical` : "No urgent backlog"}
+            <p className="text-[11px] font-semibold text-amber-600 mt-1 truncate">
+              {computed.urgentPending > 0
+                ? `${computed.urgentPending} Urgent · ${computed.totalRequestsCount} Total`
+                : `Awaiting Allocation (${computed.totalRequestsCount} Total)`}
             </p>
           </div>
-          <div className="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
-            <FileText className="w-5 h-5" />
+          <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+            <Package className="w-5 h-5" />
           </div>
         </Link>
 
         {/* Fleet Readiness */}
         <Link
           href="/fleet/vehicles"
-          className="bg-white rounded-2xl border border-slate-200 hover:border-emerald-400 hover:shadow-md p-4 shadow-xs transition flex items-center justify-between"
+          className="bg-white rounded-xl border border-slate-200/90 hover:border-slate-300 p-4 shadow-2xs transition flex items-center justify-between gap-3"
         >
-          <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              Active Fleet Readiness
+          <div className="min-w-0">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              Total Fleet
             </p>
-            <div className="flex items-baseline gap-2 mt-1.5">
-              <span className="text-2xl font-black text-emerald-700 tabular-nums">
-                {computed.availableVehicles}
+            <div className="flex items-baseline gap-1.5 mt-1">
+              <span className="text-2xl font-extrabold text-slate-900 tabular-nums">
+                {computed.totalVehicles}
               </span>
-              <span className="text-xs font-semibold text-slate-500">
-                / {computed.totalVehicles} Available
-              </span>
+              <span className="text-xs font-medium text-slate-400">Units</span>
             </div>
-            <p className="text-xs text-indigo-600 font-medium mt-1">
-              {computed.allocatedVehicles} Currently Allocated
+            <p className="text-[11px] font-semibold mt-1 flex items-center gap-2 truncate">
+              <span className="text-emerald-600">● {computed.availableVehicles} Avail</span>
+              <span className="text-slate-300">|</span>
+              <span className="text-blue-600">● {computed.allocatedVehicles} On Trip</span>
             </p>
           </div>
-          <div className="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-            <CheckCircle2 className="w-5 h-5" />
+          <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+            <Truck className="w-5 h-5" />
           </div>
         </Link>
 
-        {/* Fuel Rate & Report Shortcuts */}
+        {/* Fuel Rate Index */}
         <Link
           href="/fuel-rates"
-          className="bg-white rounded-2xl border border-slate-200 hover:border-sky-400 hover:shadow-md p-4 shadow-xs transition flex items-center justify-between"
+          className="bg-white rounded-xl border border-slate-200/90 hover:border-slate-300 p-4 shadow-2xs transition flex items-center justify-between gap-3"
         >
-          <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              Monthly Fuel Index
+          <div className="min-w-0">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              Monthly Fuel Rate
             </p>
-            <div className="flex items-baseline gap-1.5 mt-1.5">
-              <span className="text-2xl font-black text-slate-900 tabular-nums">
+            <div className="flex items-baseline gap-1 mt-1">
+              <span className="text-2xl font-extrabold text-slate-900 tabular-nums">
                 Rs. {formatNumber(dieselRate, 2)}
               </span>
-              <span className="text-xs text-slate-400 font-semibold">/ L</span>
+              <span className="text-xs font-medium text-slate-400">/ L</span>
             </div>
-            <p className="text-xs text-sky-600 font-semibold mt-1">
-              Manage Monthly Diesel Rates →
+            <p className="text-[11px] font-semibold text-sky-600 mt-1 truncate">
+              Diesel Index ({currentMonthLabel})
             </p>
           </div>
-          <div className="w-11 h-11 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
             <Fuel className="w-5 h-5" />
           </div>
         </Link>
       </div>
 
       {/* Direct Reports Navigation Strip */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
         <Link
           href="/reports/km-based"
-          className="bg-white rounded-2xl border border-slate-200 border-l-4 border-l-indigo-600 hover:border-indigo-400 hover:shadow-md px-5 py-4 shadow-xs transition flex items-center justify-between"
+          className="bg-white rounded-xl border border-slate-200/90 hover:border-slate-300 px-4 py-3.5 shadow-2xs transition flex items-center justify-between"
         >
           <div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-indigo-600">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
               KM-Based Commercial Report
             </span>
-            <p className="text-lg font-black text-slate-900 tabular-nums mt-1">
+            <p className="text-base font-extrabold text-slate-900 tabular-nums mt-0.5">
               {formatCurrency(computed.kmBasedSpend)}
             </p>
           </div>
-          <span className="text-xs font-bold text-indigo-600 inline-flex items-center gap-1">
-            Open <ArrowRight className="w-4 h-4" />
+          <span className="text-xs font-semibold text-indigo-600 inline-flex items-center gap-1">
+            Open <ArrowRight className="w-3.5 h-3.5" />
           </span>
         </Link>
 
         <Link
           href="/reports/fixed"
-          className="bg-white rounded-2xl border border-slate-200 border-l-4 border-l-sky-600 hover:border-sky-400 hover:shadow-md px-5 py-4 shadow-xs transition flex items-center justify-between"
+          className="bg-white rounded-xl border border-slate-200/90 hover:border-slate-300 px-4 py-3.5 shadow-2xs transition flex items-center justify-between"
         >
           <div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-sky-600">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
               Fixed Contract Fleet Report
             </span>
-            <p className="text-lg font-black text-slate-900 tabular-nums mt-1">
+            <p className="text-base font-extrabold text-slate-900 tabular-nums mt-0.5">
               {formatCurrency(computed.fixedFleetSpend)}
             </p>
           </div>
-          <span className="text-xs font-bold text-sky-600 inline-flex items-center gap-1">
-            Open <ArrowRight className="w-4 h-4" />
+          <span className="text-xs font-semibold text-indigo-600 inline-flex items-center gap-1">
+            Open <ArrowRight className="w-3.5 h-3.5" />
           </span>
         </Link>
 
         <Link
           href="/reports/adhoc"
-          className="bg-white rounded-2xl border border-slate-200 border-l-4 border-l-amber-500 hover:border-amber-400 hover:shadow-md px-5 py-4 shadow-xs transition flex items-center justify-between"
+          className="bg-white rounded-xl border border-slate-200/90 hover:border-slate-300 px-4 py-3.5 shadow-2xs transition flex items-center justify-between"
         >
           <div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-amber-600">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
               Outside &amp; Ad-Hoc Hires Report
             </span>
-            <p className="text-lg font-black text-slate-900 tabular-nums mt-1">
+            <p className="text-base font-extrabold text-slate-900 tabular-nums mt-0.5">
               {formatCurrency(computed.adhocSpend)}
             </p>
           </div>
-          <span className="text-xs font-bold text-amber-600 inline-flex items-center gap-1">
-            Open <ArrowRight className="w-4 h-4" />
+          <span className="text-xs font-semibold text-indigo-600 inline-flex items-center gap-1">
+            Open <ArrowRight className="w-3.5 h-3.5" />
           </span>
         </Link>
       </div>
