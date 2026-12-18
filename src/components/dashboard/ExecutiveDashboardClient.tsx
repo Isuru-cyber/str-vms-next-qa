@@ -114,6 +114,7 @@ export function ExecutiveDashboardClient({
   const [customFrom, setCustomFrom] = useState<string>(defaultRange.from);
   const [customTo, setCustomTo] = useState<string>(defaultRange.to);
   const [selectedPlantId, setSelectedPlantId] = useState<string>("ALL");
+  const [fleetBasisFilter, setFleetBasisFilter] = useState<"ALL" | "KM_BASED" | "FIXED">("ALL");
   const [fullscreenChart, setFullscreenChart] = useState<FullscreenChartId>(null);
 
   // Close fullscreen modal on Escape
@@ -150,6 +151,21 @@ export function ExecutiveDashboardClient({
     return true;
   };
 
+  const isVehicleFixed = (v: any) =>
+    v?.paymentBasis === "FIXED" ||
+    v?.ownershipType === "FIXED_CONTRACT" ||
+    Number(v?.monthlyFixedRate || 0) > 0;
+
+  const isTripAdhoc = (t: any) => {
+    const v = t.vehicle || {};
+    return (
+      v.ownershipType === "ADHOC" ||
+      v.ownershipType === "ADHOC_HIRED" ||
+      t.paymentBasis === "ADHOC" ||
+      !t.vehicleId
+    );
+  };
+
   // Filtered Trips
   const filteredTrips = useMemo(() => {
     return initialTrips.filter((t) => {
@@ -162,9 +178,15 @@ export function ExecutiveDashboardClient({
         );
         if (!hasPlant) return false;
       }
+      if (fleetBasisFilter !== "ALL") {
+        const adhoc = isTripAdhoc(t);
+        const fixed = !adhoc && isVehicleFixed(t.vehicle);
+        if (fleetBasisFilter === "FIXED" && !fixed) return false;
+        if (fleetBasisFilter === "KM_BASED" && (fixed || adhoc)) return false;
+      }
       return true;
     });
-  }, [initialTrips, activeRange, selectedPlantId]);
+  }, [initialTrips, activeRange, selectedPlantId, fleetBasisFilter]);
 
   // Filtered Requests
   const filteredRequests = useMemo(() => {
@@ -226,7 +248,6 @@ export function ExecutiveDashboardClient({
     const enrichedTrips = filteredTrips.map((t) => {
       const v = t.vehicle || {};
       const km = Number(t.plannedKm || 0);
-      totalKm += km;
 
       const isCompleted = ["COMPLETED", "RECONCILED", "FINALIZED", "CLOSED"].includes(t.status);
       if (isCompleted) completedTripsCount++;
@@ -237,16 +258,8 @@ export function ExecutiveDashboardClient({
       const dayCount = dayCounts[vIdStr]?.[dayKey] || 1;
       const workingDaysShare = dayCount > 0 ? 1 / dayCount : 1;
 
-      const isAdhoc =
-        v.ownershipType === "ADHOC" ||
-        v.ownershipType === "ADHOC_HIRED" ||
-        t.paymentBasis === "ADHOC" ||
-        !t.vehicleId;
-      const isFixed =
-        !isAdhoc &&
-        (v.paymentBasis === "FIXED" ||
-          v.ownershipType === "FIXED_CONTRACT" ||
-          Number(v.monthlyFixedRate || 0) > 0);
+      const isAdhoc = isTripAdhoc(t);
+      const isFixed = !isAdhoc && isVehicleFixed(v);
 
       const tripDieselRate = CostCalculator.resolveTripDieselRate(t, fuelRatesMap, dieselRate);
 
@@ -254,15 +267,21 @@ export function ExecutiveDashboardClient({
       let fuelCost = 0;
       if (isAdhoc) {
         tripCost = Number(t.totalTripCost ?? t.actualCost ?? t.estimatedCost ?? 0);
-        adhocSpend += tripCost;
+        if (isCompleted) adhocSpend += tripCost;
       } else if (isFixed) {
-        tripCost = 0; // Accounted via monthly fixed lease
+        tripCost = 0; // Accounted via pro-rated monthly fixed lease + extra KM
       } else {
         const bd = CostCalculator.calculateTripCost(km, v, tripDieselRate, workingDaysShare);
         tripCost = bd.total_trip_cost;
         fuelCost = bd.fuel_cost;
-        kmBasedSpend += tripCost;
-        totalFuelCost += fuelCost;
+        if (isCompleted) {
+          kmBasedSpend += tripCost;
+          totalFuelCost += fuelCost;
+        }
+      }
+
+      if (isCompleted) {
+        totalKm += km;
       }
 
       const linkedReqs = (t.tripRequests || []).map((tr: any) => {
@@ -279,7 +298,7 @@ export function ExecutiveDashboardClient({
         };
       });
 
-      if (!isAdhoc && !isFixed && linkedReqs.length > 1) {
+      if (isCompleted && !isAdhoc && !isFixed && linkedReqs.length > 1) {
         const sav = CostCalculator.calculateConsolidationSavings(
           tripCost,
           v,
@@ -292,29 +311,31 @@ export function ExecutiveDashboardClient({
 
       const shares = CostCalculator.allocateRequestCostShare(tripCost, linkedReqs);
 
-      linkedReqs.forEach((lr: any) => {
-        totalKg += lr.required_kg;
-        totalCbm += lr.required_cbm;
-        totalBoxes += lr.box_count;
-        if (!plantMap[lr.plant_code]) {
-          plantMap[lr.plant_code] = {
-            code: lr.plant_code,
-            name: lr.plant_name,
-            spend: 0,
-            kg: 0,
-            cbm: 0,
-            trips: new Set<number>(),
-            requests: 0,
-          };
-        }
-        plantMap[lr.plant_code].trips.add(t.id);
-        plantMap[lr.plant_code].requests += 1;
-        plantMap[lr.plant_code].kg += lr.required_kg;
-        plantMap[lr.plant_code].cbm += lr.required_cbm;
-        plantMap[lr.plant_code].spend +=
-          shares[lr.id]?.allocated_cost ??
-          (linkedReqs.length > 0 ? tripCost / linkedReqs.length : 0);
-      });
+      if (isCompleted) {
+        linkedReqs.forEach((lr: any) => {
+          totalKg += lr.required_kg;
+          totalCbm += lr.required_cbm;
+          totalBoxes += lr.box_count;
+          if (!plantMap[lr.plant_code]) {
+            plantMap[lr.plant_code] = {
+              code: lr.plant_code,
+              name: lr.plant_name,
+              spend: 0,
+              kg: 0,
+              cbm: 0,
+              trips: new Set<number>(),
+              requests: 0,
+            };
+          }
+          plantMap[lr.plant_code].trips.add(t.id);
+          plantMap[lr.plant_code].requests += 1;
+          plantMap[lr.plant_code].kg += lr.required_kg;
+          plantMap[lr.plant_code].cbm += lr.required_cbm;
+          plantMap[lr.plant_code].spend +=
+            shares[lr.id]?.allocated_cost ??
+            (linkedReqs.length > 0 ? tripCost / linkedReqs.length : 0);
+        });
+      }
 
       // Daily trend bucket
       if (dayKey) {
@@ -343,16 +364,34 @@ export function ExecutiveDashboardClient({
       return { ...t, computedCost: tripCost, computedKm: km };
     });
 
-    // Fixed fleet rent (monthly)
+    // Fixed fleet rent (accurately pro-rated by date range + extra KM charges)
     let fixedFleetSpend = 0;
-    const fixedVehicles = initialVehicles.filter(
-      (v) => v.paymentBasis === "FIXED" || v.ownershipType === "FIXED_CONTRACT" || Number(v.monthlyFixedRate || 0) > 0
-    );
-    if (selectedPlantId === "ALL") {
-      // Scale monthly fixed rate proportionally if preset is LAST_3_MONTHS, else 1 month for monthly views
-      const monthsMultiplier = datePreset === "LAST_3_MONTHS" ? 3 : 1;
+    const fixedVehicles = initialVehicles.filter((v) => isVehicleFixed(v));
+    if (fleetBasisFilter !== "KM_BASED" && selectedPlantId === "ALL") {
+      let monthsMultiplier = 1;
+      if (datePreset === "THIS_MONTH" || datePreset === "LAST_MONTH") {
+        monthsMultiplier = 1;
+      } else if (datePreset === "LAST_3_MONTHS") {
+        monthsMultiplier = 3;
+      } else if (datePreset === "ALL_TIME") {
+        const distinctMonths = new Set(
+          filteredTrips.map((t) => getColomboDateStr(t.createdAt).slice(0, 7)).filter(Boolean)
+        );
+        monthsMultiplier = Math.max(1, distinctMonths.size);
+      } else if (activeRange.from && activeRange.to) {
+        const d1 = new Date(activeRange.from);
+        const d2 = new Date(activeRange.to);
+        const days = Math.max(1, Math.round((d2.getTime() - d1.getTime()) / (1000 * 60 * 60 * 24)) + 1);
+        monthsMultiplier = days / 30;
+      }
+
       fixedVehicles.forEach((v) => {
-        fixedFleetSpend += Number(v.monthlyFixedRate || 0) * monthsMultiplier;
+        const baseRent = Number(v.monthlyFixedRate || 0) * monthsMultiplier;
+        const kmLimit = Number(v.monthlyKmLimit || 0) * monthsMultiplier;
+        const vKm = vehicleTripMap[v.id]?.km || 0;
+        const extraKm = kmLimit > 0 && vKm > kmLimit ? vKm - kmLimit : 0;
+        const extraCharge = extraKm * Number(v.extraKmRate || 0);
+        fixedFleetSpend += baseRent + extraCharge;
       });
     }
 
@@ -361,18 +400,26 @@ export function ExecutiveDashboardClient({
     const costPerKg = totalKg > 0 ? grandTotalSpend / totalKg : 0;
     const costPerCbm = totalCbm > 0 ? grandTotalSpend / totalCbm : 0;
     const savingsRoiPct =
-      totalStandaloneCost > 0 ? (totalNetSavings / totalStandaloneCost) * 100 : 0;
+      grandTotalSpend + totalNetSavings > 0
+        ? (totalNetSavings / (grandTotalSpend + totalNetSavings)) * 100
+        : 0;
     const completionPct =
       filteredTrips.length > 0 ? (completedTripsCount / filteredTrips.length) * 100 : 0;
 
-    // Fleet utilization buckets
+    // Scoped fleet utilization buckets by fleetBasisFilter
+    const scopedVehicles = initialVehicles.filter((v) => {
+      if (fleetBasisFilter === "FIXED") return isVehicleFixed(v);
+      if (fleetBasisFilter === "KM_BASED") return !isVehicleFixed(v) && v.ownershipType !== "ADHOC" && v.ownershipType !== "ADHOC_HIRED";
+      return true;
+    });
+
     let highlyUtilised = 0;
     let underUtilised = 0;
     let unusedVehicles = 0;
     let availableVehicles = 0;
     let allocatedVehicles = 0;
 
-    initialVehicles.forEach((v) => {
+    scopedVehicles.forEach((v) => {
       if (v.status === "AVAILABLE") availableVehicles++;
       else if (["ALLOCATED", "ON_TRIP"].includes(v.status)) allocatedVehicles++;
       const c = vehicleTripMap[v.id]?.trips || 0;
@@ -428,7 +475,7 @@ export function ExecutiveDashboardClient({
       costPerCbm,
       availableVehicles,
       allocatedVehicles,
-      totalVehicles: initialVehicles.length,
+      totalVehicles: scopedVehicles.length,
       highlyUtilised,
       underUtilised,
       unusedVehicles,
@@ -441,7 +488,7 @@ export function ExecutiveDashboardClient({
       urgentPending,
       totalRequestsCount: filteredRequests.length,
     };
-  }, [filteredTrips, filteredRequests, initialVehicles, initialPlants, fuelRatesMap, dieselRate, selectedPlantId, datePreset]);
+  }, [filteredTrips, filteredRequests, initialVehicles, initialPlants, fuelRatesMap, dieselRate, selectedPlantId, fleetBasisFilter, datePreset, activeRange]);
 
   const presetButtons: Array<{ id: DatePreset; label: string }> = [
     { id: "TODAY", label: "Today" },
@@ -568,6 +615,28 @@ export function ExecutiveDashboardClient({
                 className="text-xs font-semibold text-slate-700 bg-transparent focus:outline-none"
                 title="To Date"
               />
+            </div>
+
+            {/* Fleet Basis Filter (All / KM-Based / Fixed) */}
+            <div className="flex items-center bg-slate-100 rounded-lg p-0.5 border border-slate-200">
+              {[
+                { id: "ALL" as const, label: "All Fleet" },
+                { id: "KM_BASED" as const, label: "KM-Based Fleet" },
+                { id: "FIXED" as const, label: "Fixed Fleet" },
+              ].map((fb) => (
+                <button
+                  key={fb.id}
+                  type="button"
+                  onClick={() => setFleetBasisFilter(fb.id)}
+                  className={`h-7 px-2.5 rounded-md text-[11px] font-semibold transition cursor-pointer ${
+                    fleetBasisFilter === fb.id
+                      ? "bg-white text-indigo-700 shadow-2xs"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  {fb.label}
+                </button>
+              ))}
             </div>
 
             {/* Plant Filter */}
