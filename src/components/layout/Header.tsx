@@ -200,7 +200,6 @@ export const Header: React.FC<HeaderProps> = ({
     if (path === "/settings") return "System Administration";
     if (path === "/analytics") return "Logistics Analytics";
     if (path === "/notifications") return "System Notifications";
-    if (path === "/map") return "Live GIS Geolocation & Routes";
     if (path === "/shuttle") return "Shuttle Operation — Live Dashboard";
     if (path === "/shuttle/gate") return "Shuttle Security Gate";
     if (path === "/shuttle/records") return "Shuttle Records & Audit History";

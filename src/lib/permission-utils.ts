@@ -25,9 +25,8 @@ export const ALL_SYSTEM_PERMISSIONS: PermissionDefinition[] = [
   { key: "access_fg_module", name: "FG Delivery Module", description: "Allow user to access the FG & Other Delivery Management module", module: "Module Access" },
   { key: "access_shuttle_module", name: "Shuttle Operation Module", description: "Allow user to access the standalone Shuttle Operation module", module: "Module Access" },
 
-  // 1. Overview & Live GIS Tracking
-  { key: "view_dashboard", name: "Dashboard Overview", description: "View KPI cards, fleet status and operational metrics", module: "Overview & GIS" },
-  { key: "view_map", name: "Live GIS Map Tracking", description: "Live real-time GIS map visualization and vehicle telemetry", module: "Overview & GIS" },
+  // 1. Overview
+  { key: "view_dashboard", name: "Dashboard Overview", description: "View KPI cards, fleet status and operational metrics", module: "Overview" },
 
   // 2. Transport Requests
   { key: "view_requests", name: "View Requests Registry", description: "Search, filter and view transport requests and tracking history", module: "Requests" },
@@ -76,7 +75,6 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<string, string[]> = {
     "access_fg_module",
     "access_shuttle_module",
     "view_dashboard",
-    "view_map",
     "view_requests",
     "create_requests",
     "edit_requests",
@@ -101,7 +99,6 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<string, string[]> = {
   POWER_USER: [
     "access_fg_module",
     "view_dashboard",
-    "view_map",
     "view_requests",
     "create_requests",
     "edit_requests",
@@ -117,7 +114,6 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<string, string[]> = {
   DISPATCHER: [
     "access_fg_module",
     "view_dashboard",
-    "view_map",
     "view_requests",
     "create_requests",
     "view_allocations",
@@ -138,7 +134,6 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<string, string[]> = {
   VIEW_USER: [
     "access_fg_module",
     "view_dashboard",
-    "view_map",
     "view_requests",
     "view_trips",
     "view_fleet",

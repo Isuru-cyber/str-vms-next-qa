@@ -15,7 +15,6 @@ import {
   Fuel,
   Database,
   BarChart3,
-  Map as MapIcon,
   Settings,
   CalendarDays,
   ChevronRight,
@@ -81,15 +80,32 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   const navGroups: NavGroup[] = [
     {
-      key: "fg",
-      title: "FG DELIVERY",
+      key: "overview",
+      title: "OVERVIEW",
       items: [
         { name: "Dashboard", href: "/", icon: LayoutDashboard, visible: allowFg && can(user, "view_dashboard") },
-        { name: "Live Map", href: "/map", icon: MapIcon, visible: allowFg && can(user, "view_map") },
+      ],
+    },
+    {
+      key: "requests",
+      title: "TRANSPORT REQUESTS",
+      items: [
         { name: "All Requests", href: "/requests", icon: FileText, visible: allowFg && can(user, "view_requests") },
         { name: "Create Request", href: "/requests/create", icon: PlusCircle, visible: allowFg && can(user, "create_requests") },
+      ],
+    },
+    {
+      key: "allocations",
+      title: "ALLOCATIONS",
+      items: [
         { name: "Single Allocation", href: "/allocations/fg", icon: Truck, visible: allowFg && can(user, "view_allocations") },
         { name: "Combine Workbench", href: "/allocations/fg/combine", icon: Combine, visible: allowFg && can(user, "allocate_trips") },
+      ],
+    },
+    {
+      key: "trips_reports",
+      title: "TRIPS & REPORTS",
+      items: [
         { name: "Delivery Trips", href: "/trips", icon: Truck, visible: allowFg && can(user, "view_trips") },
         { name: "Full Trip Details", href: "/trips/full-details", icon: FileSpreadsheet, visible: allowFg && can(user, "view_trips") },
         { name: "Executive Analytics", href: "/analytics", icon: BarChart3, visible: allowFg && can(user, "view_analytics") },

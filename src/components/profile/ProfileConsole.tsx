@@ -131,7 +131,6 @@ export const ProfileConsole: React.FC<ProfileConsoleProps> = ({ user }) => {
     { key: "dispatch_trips", label: "Vehicle Allocation", module: "Allocations", icon: Truck, desc: "Assign fleet vehicles & drivers to requests" },
     { key: "dispatch_audit", label: "Dispatch & Audit", module: "Operations", icon: ArrowRightLeft, desc: "FG Dispatch Deck, Datatex Reconcile & Control Tower" },
     { key: "allocate_trips", label: "Trip Combination", module: "Allocations", icon: Layers, desc: "Merge multiple requests into multi-drop trips" },
-    { key: "view_map", label: "Live Fleet Map", module: "Tracking", icon: MapPin, desc: "Real-time vehicle map tracking and routes" },
     { key: "view_trips", label: "View Trips", module: "Trips", icon: ListOrdered, desc: "Browse and inspect delivery trip details" },
     { key: "manage_fleet", label: "Manage Fleet", module: "Fleet", icon: Car, desc: "Vehicle & driver masters, specs and licenses" },
     { key: "manage_locations", label: "Location Master", module: "Masters", icon: Building2, desc: "Origin plants, destination hubs & coordinates" },
