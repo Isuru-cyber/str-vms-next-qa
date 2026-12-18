@@ -527,8 +527,6 @@ export const TripsRegistry: React.FC<TripsRegistryProps> = ({
   const handleExportExcel = () => {
     const rows = filteredTrips.map((t) => {
       const planned = Number(t.plannedKm || 0);
-      const actual = Number(t.actualKm || 0);
-      const variance = t.actualKm ? actual - planned : "";
       return {
         "Trip Number": t.tripNo,
         "Created Date": new Date(t.createdAt).toISOString().slice(0, 10),
@@ -538,10 +536,7 @@ export const TripsRegistry: React.FC<TripsRegistryProps> = ({
         "Driver Mobile": t.driver?.mobile || "-",
         "Route Corridor": t.route?.routeName || "-",
         "Cargo Requests": t.tripRequests.length,
-        "Planned Distance (KM)": planned,
-        "Actual Distance (KM)": actual || "-",
-        "Variance (KM)": variance !== "" ? Number(Number(variance).toFixed(1)) : "-",
-        "Variance Reason": t.varianceReason || "-",
+        "Distance (KM)": planned,
       };
     });
 
@@ -726,15 +721,14 @@ export const TripsRegistry: React.FC<TripsRegistryProps> = ({
                 <th className="py-2.5 px-3 w-40 whitespace-nowrap">Driver</th>
                 <th className="py-2.5 px-3 min-w-[240px]">Route Corridor</th>
                 <th className="py-2.5 px-3 w-28 text-center whitespace-nowrap">Requests</th>
-                <th className="py-2.5 px-3 w-28 text-right whitespace-nowrap">Planned (KM)</th>
-                <th className="py-2.5 px-3 w-32 text-right whitespace-nowrap">Actual (KM)</th>
+                <th className="py-2.5 px-3 w-28 text-right whitespace-nowrap">Distance (KM)</th>
                 <th className="py-2.5 px-3 w-32 text-right pr-4 whitespace-nowrap">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
               {visibleTrips.length === 0 ? (
                 <tr>
-                  <td colSpan={11} className="p-8 text-center text-gray-400">
+                  <td colSpan={10} className="p-8 text-center text-gray-400">
                     No trips match the selected criteria.
                   </td>
                 </tr>
@@ -822,38 +816,9 @@ export const TripsRegistry: React.FC<TripsRegistryProps> = ({
                         )}
                       </td>
 
-                      {/* Planned KM */}
+                      {/* Route Distance (KM) */}
                       <td className="py-2.5 px-3 text-right text-xs text-gray-700 font-medium tabular-nums whitespace-nowrap">
                         {formatNumber(plannedKmVal, 1)} KM
-                      </td>
-
-                      {/* Actual KM */}
-                      <td className="py-2.5 px-3 text-right whitespace-nowrap tabular-nums">
-                        {hasActualKm ? (
-                          <div className="inline-flex items-center gap-1.5 justify-end">
-                            <span className="font-bold text-gray-900 text-xs">
-                              {formatNumber(actualKmVal, 1)} KM
-                            </span>
-                            {varianceVal !== null && (
-                              <span
-                                className={`text-[10px] font-bold px-1.5 py-0.2 rounded ${
-                                  varianceVal > 10
-                                    ? "bg-amber-100 text-amber-800 border border-amber-300"
-                                    : varianceVal >= 0
-                                    ? "bg-emerald-100 text-emerald-800 border border-emerald-300"
-                                    : "bg-blue-100 text-blue-800 border border-blue-300"
-                                }`}
-                                title={t.varianceReason ? `Reason: ${t.varianceReason}` : "Distance variance"}
-                              >
-                                {varianceVal >= 0 ? `+${varianceVal.toFixed(1)}` : varianceVal.toFixed(1)}
-                              </span>
-                            )}
-                          </div>
-                        ) : (
-                          <span className="inline-flex items-center text-[10px] text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded font-semibold">
-                            ⚠️ Pending
-                          </span>
-                        )}
                       </td>
 
                       {/* Action */}
@@ -883,7 +848,7 @@ export const TripsRegistry: React.FC<TripsRegistryProps> = ({
                             )}
 
                           {/* Completed Indicator */}
-                          {["COMPLETED", "RECONCILED", "FINALIZED", "CLOSED"].includes(t.status) && hasActualKm && (
+                          {["COMPLETED", "RECONCILED", "FINALIZED", "CLOSED"].includes(t.status) && (
                             <span
                               className="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 border border-emerald-200"
                               title="Trip Completed & Verified"
