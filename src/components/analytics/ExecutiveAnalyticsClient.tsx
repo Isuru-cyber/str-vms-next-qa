@@ -237,13 +237,20 @@ export function ExecutiveAnalyticsClient({
 
     let totalKg = 0;
     let totalCbm = 0;
+    let cbmCount = 0;
     filteredRequests.forEach((r) => {
       totalKg += Number(r.requiredKg ?? r.weightKg ?? 0);
-      totalCbm += Number(r.requiredCbm ?? r.volumeCbm ?? 0);
+      const cbm = Number(r.requiredCbm ?? r.volumeCbm ?? 0);
+      if (cbm > 0) {
+        totalCbm += cbm;
+        cbmCount++;
+      }
     });
 
     const avgCostPerKg = totalKg > 0 ? grandTotalSpend / totalKg : 0;
-    const avgCostPerCbm = totalCbm > 0 ? grandTotalSpend / totalCbm : 0;
+    // Only compute CBM rate if at least 10% of requests actually capture CBM (avoids 1 stray 0.01 CBM inflating the entire month's rate)
+    const hasMeaningfulCbm = filteredRequests.length > 0 && (cbmCount / filteredRequests.length) >= 0.1;
+    const avgCostPerCbm = hasMeaningfulCbm && totalCbm > 0 ? grandTotalSpend / totalCbm : 0;
 
     return {
       totalFuel,

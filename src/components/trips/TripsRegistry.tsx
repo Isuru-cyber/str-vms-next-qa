@@ -95,7 +95,7 @@ export const TripsRegistry: React.FC<TripsRegistryProps> = ({
   const [trips, setTrips] = useState<TripItem[]>(initialTrips);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<"ALL" | "ALLOCATED" | "DISPATCHED" | "COMPLETED">("ALL");
-  const [kmFilter, setKmFilter] = useState<"ALL" | "PENDING" | "LOGGED">("PENDING");
+  const [kmFilter, setKmFilter] = useState<"ALL" | "PENDING" | "LOGGED">("ALL");
   const [gpFilter, setGpFilter] = useState<"ALL" | "HAS_GP" | "NEEDS_GP">("ALL");
   const [dateRangeFilter, setDateRangeFilter] = useState<string>("");
   const [maxRows, setMaxRows] = useState<number>(50);
@@ -273,12 +273,12 @@ export const TripsRegistry: React.FC<TripsRegistryProps> = ({
   const resetFilters = () => {
     setSearchQuery("");
     setStatusFilter("ALL");
-    setKmFilter("PENDING");
+    setKmFilter("ALL");
     setGpFilter("ALL");
     setDateRangeFilter("");
   };
 
-  const hasActiveFilters = searchQuery || statusFilter !== "ALL" || kmFilter !== "PENDING" || gpFilter !== "ALL" || dateRangeFilter !== "";
+  const hasActiveFilters = searchQuery || statusFilter !== "ALL" || kmFilter !== "ALL" || gpFilter !== "ALL" || dateRangeFilter !== "";
 
   // Open Gate Pass Scanner Modal
   const openGpModal = (trip: TripItem) => {
@@ -588,14 +588,6 @@ export const TripsRegistry: React.FC<TripsRegistryProps> = ({
               <span className="text-[10px] font-bold text-emerald-700 uppercase tracking-wider truncate">
                 Completed
               </span>
-              {countPendingKm > 0 && (
-                <span
-                  className="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-amber-100 text-amber-800 border border-amber-300 shrink-0"
-                  title="Trips waiting for running sheet actual KM"
-                >
-                  {countPendingKm}
-                </span>
-              )}
             </div>
             <span className="text-sm font-bold text-emerald-600 tabular-nums">
               {countCompleted}
@@ -665,23 +657,9 @@ export const TripsRegistry: React.FC<TripsRegistryProps> = ({
           </div>
         </div>
 
-        {/* Bottom Filter Row: KM Status Filter, Date Filter, Row Limiter */}
+        {/* Bottom Filter Row: Date Filter, Row Limiter */}
         <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-gray-100 text-xs">
           <div className="flex flex-wrap items-center gap-2">
-            {/* KM Entry Status Filter */}
-            <div className="flex items-center gap-1">
-              <span className="text-[11px] font-semibold text-gray-500 whitespace-nowrap">KM Status:</span>
-              <select
-                value={kmFilter}
-                onChange={(e) => setKmFilter(e.target.value as any)}
-                className="h-8 text-xs bg-slate-50 border border-slate-200 rounded-lg px-2 text-slate-700 font-medium focus:outline-hidden focus:ring-1 focus:ring-indigo-500 cursor-pointer"
-              >
-                <option value="ALL">All (KM Logged & Pending)</option>
-                <option value="PENDING">⚠️ Needs KM (Pending)</option>
-                <option value="LOGGED">✓ KM Logged (Entered)</option>
-              </select>
-            </div>
-
             {/* Date Range Filter */}
             <div className="flex items-center gap-1">
               <Calendar className="w-3.5 h-3.5 text-gray-400 shrink-0" />
@@ -889,27 +867,6 @@ export const TripsRegistry: React.FC<TripsRegistryProps> = ({
                           >
                             <Eye className="w-3.5 h-3.5" />
                           </Link>
-
-                          {/* Enter / Edit KM Icon Button */}
-                          {canEnterOdometer &&
-                            ["ASSIGNED", "DISPATCHED", "IN_TRANSIT", "COMPLETED", "RECONCILED", "FINALIZED", "CLOSED"].includes(t.status) && (
-                              <button
-                                type="button"
-                                onClick={() => openKmModal(t)}
-                                className={`inline-flex items-center justify-center w-7 h-7 rounded-lg transition-all shadow-2xs cursor-pointer ${
-                                  hasActualKm
-                                    ? "bg-slate-100 hover:bg-indigo-50 text-slate-600 hover:text-indigo-600 border border-slate-200"
-                                    : "bg-amber-400 hover:bg-amber-500 text-amber-950 font-bold border border-amber-500"
-                                }`}
-                                title={
-                                  hasActualKm
-                                    ? `Edit Logged KM (${formatNumber(actualKmVal, 1)} KM)`
-                                    : "Enter Actual KM from Running Sheet"
-                                }
-                              >
-                                <Gauge className="w-3.5 h-3.5" />
-                              </button>
-                            )}
 
                           {/* Reopen Completed Trip Button (Hidden if day-limit expired or month-locked) */}
                           {canReopenTrip &&
