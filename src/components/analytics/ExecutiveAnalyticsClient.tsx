@@ -30,7 +30,7 @@ import {
   Wrench,
 } from 'lucide-react';
 import Chart from 'chart.js/auto';
-import { formatNumber } from '@/lib/utils';
+import { formatNumber, matchesReportDateFilter, type ReportDateRangeMode } from '@/lib/utils';
 import { CostCalculator } from '@/lib/cost-calculator';
 
 // Reusable Safe Chart Component
@@ -125,28 +125,27 @@ export function ExecutiveAnalyticsClient({
   // 5 Sub-Tabs for Strategic Perspectives
   const [subTab, setSubTab] = useState<'financial' | 'rates' | 'fleet' | 'plants' | 'routes' | 'demand'>('financial');
   const [selectedMonth, setSelectedMonth] = useState(currentMonth);
+  const [dateRangeMode, setDateRangeMode] = useState<ReportDateRangeMode>('by_month');
+  const [customFrom, setCustomFrom] = useState('');
+  const [customTo, setCustomTo] = useState('');
   const [fleetMode, setFleetMode] = useState<'all' | 'fixed' | 'km_based'>('all');
 
-  // Filter trips by selected month (COMPLETED / finalized trips only)
+  // Filter trips by selected date range (COMPLETED / finalized trips only)
   const filteredTrips = useMemo(() => {
     return initialTrips.filter((trip) => {
       if (!["COMPLETED", "RECONCILED", "FINALIZED", "CLOSED"].includes(trip.status)) return false;
       const dateStr = trip.startDate || trip.createdAt;
-      if (!dateStr) return false;
-      const tripMonth = new Date(dateStr).toISOString().substring(0, 7);
-      return tripMonth === selectedMonth;
+      return matchesReportDateFilter(dateStr, dateRangeMode, selectedMonth, customFrom, customTo);
     });
-  }, [initialTrips, selectedMonth]);
+  }, [initialTrips, dateRangeMode, selectedMonth, customFrom, customTo]);
 
-  // Filter requests by selected month
+  // Filter requests by selected date range
   const filteredRequests = useMemo(() => {
     return initialRequests.filter((req) => {
       const dateStr = req.requiredDate || req.createdAt;
-      if (!dateStr) return false;
-      const reqMonth = new Date(dateStr).toISOString().substring(0, 7);
-      return reqMonth === selectedMonth;
+      return matchesReportDateFilter(dateStr, dateRangeMode, selectedMonth, customFrom, customTo);
     });
-  }, [initialRequests, selectedMonth]);
+  }, [initialRequests, dateRangeMode, selectedMonth, customFrom, customTo]);
 
   // Computed Trip Costs
   const computedTripCosts = useMemo(() => {
@@ -154,7 +153,7 @@ export function ExecutiveAnalyticsClient({
       const vehicle = trip.vehicle || {};
       const tripDieselRate = CostCalculator.resolveTripDieselRate(trip, fuelRatesMap, dieselRate);
       const breakdown = CostCalculator.calculateTripCost(
-        Number(trip.calculatedKm || trip.actualKm || 0),
+        Number(trip.calculatedKm || trip.actualKm || trip.plannedKm || 0),
         {
           fuelConsumptionKml: vehicle.fuelConsumptionKml,
           runningCostPerKm: vehicle.runningCostPerKm,
@@ -176,8 +175,8 @@ export function ExecutiveAnalyticsClient({
           from_name: tr.request?.fromLocation?.name || '',
           to_name: tr.request?.toLocation?.name || '',
           planned_distance_km: tr.request?.plannedDistanceKm || 0,
-          required_kg: tr.request?.weightKg || 0,
-          required_cbm: tr.request?.volumeCbm || 0,
+          required_kg: tr.request?.requiredKg ?? tr.request?.weightKg ?? 0,
+          required_cbm: tr.request?.requiredCbm ?? tr.request?.volumeCbm ?? 0,
         }));
         savings = CostCalculator.calculateConsolidationSavings(
           breakdown.total_trip_cost,
@@ -239,8 +238,8 @@ export function ExecutiveAnalyticsClient({
     let totalKg = 0;
     let totalCbm = 0;
     filteredRequests.forEach((r) => {
-      totalKg += Number(r.weightKg || 0);
-      totalCbm += Number(r.volumeCbm || 0);
+      totalKg += Number(r.requiredKg ?? r.weightKg ?? 0);
+      totalCbm += Number(r.requiredCbm ?? r.volumeCbm ?? 0);
     });
 
     const avgCostPerKg = totalKg > 0 ? grandTotalSpend / totalKg : 0;
@@ -710,12 +709,12 @@ export function ExecutiveAnalyticsClient({
         plantMap[pKey] = { name: req.plant?.name || pKey, requests: 0, kg: 0, cbm: 0, spend: 0 };
       }
       plantMap[pKey].requests += 1;
-      plantMap[pKey].kg += Number(req.weightKg || 0);
-      plantMap[pKey].cbm += Number(req.volumeCbm || 0);
+      plantMap[pKey].kg += Number(req.requiredKg ?? req.weightKg ?? 0);
+      plantMap[pKey].cbm += Number(req.requiredCbm ?? req.volumeCbm ?? 0);
 
       const linkedTripReq = req.tripRequests?.[0];
       if (linkedTripReq?.trip) {
-        const tripKm = Number(linkedTripReq.trip.calculatedKm || linkedTripReq.trip.actualKm || 0);
+        const tripKm = Number(linkedTripReq.trip.calculatedKm || linkedTripReq.trip.actualKm || linkedTripReq.trip.plannedKm || 0);
         const estCost = tripKm * 180;
         plantMap[pKey].spend += estCost;
       }
@@ -738,6 +737,7 @@ export function ExecutiveAnalyticsClient({
 
     computedTripCosts.forEach((t) => {
       const rName =
+        t.route?.routeName ||
         t.route?.name ||
         (t.startLocation && t.endLocation ? `${t.startLocation} -> ${t.endLocation}` : 'Direct Run');
       if (!routeMap[rName]) {
@@ -863,17 +863,48 @@ export function ExecutiveAnalyticsClient({
           </button>
         </div>
 
-        {/* Month Selector & Link to Full Reports */}
-        <div className="flex items-center gap-2 self-end sm:self-auto">
-          <div className="flex items-center space-x-1.5">
-            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Month:</span>
+        {/* Date Range & Month Selector + Link to Full Reports */}
+        <div className="flex flex-wrap items-center gap-2 self-end sm:self-auto">
+          <select
+            value={dateRangeMode}
+            onChange={(e) => setDateRangeMode(e.target.value as ReportDateRangeMode)}
+            className="px-2.5 py-1 text-xs font-semibold border border-slate-300 rounded-md bg-white text-slate-800"
+          >
+            <option value="by_month">By Month</option>
+            <option value="all">All Dates</option>
+            <option value="today">Today</option>
+            <option value="this_week">This Week</option>
+            <option value="this_month">This Month</option>
+            <option value="last_month">Last Month</option>
+            <option value="custom">Custom Range</option>
+          </select>
+
+          {dateRangeMode === 'by_month' && (
             <input
               type="month"
               value={selectedMonth}
               onChange={(e) => setSelectedMonth(e.target.value)}
               className="px-2.5 py-1 text-xs font-semibold border border-slate-300 rounded-md focus:ring-2 focus:ring-blue-500 outline-none text-slate-800 bg-white"
             />
-          </div>
+          )}
+
+          {dateRangeMode === 'custom' && (
+            <div className="flex items-center gap-1.5">
+              <input
+                type="date"
+                value={customFrom}
+                onChange={(e) => setCustomFrom(e.target.value)}
+                className="px-2 py-1 text-xs font-semibold border border-slate-300 rounded-md bg-white text-slate-800"
+              />
+              <span className="text-xs text-slate-400">–</span>
+              <input
+                type="date"
+                value={customTo}
+                onChange={(e) => setCustomTo(e.target.value)}
+                className="px-2 py-1 text-xs font-semibold border border-slate-300 rounded-md bg-white text-slate-800"
+              />
+            </div>
+          )}
 
           <Link
             href="/reports"

@@ -21,7 +21,7 @@ import {
   ChevronRight,
   ExternalLink,
 } from "lucide-react";
-import { formatNumber, formatCurrency } from "@/lib/utils";
+import { formatNumber, formatCurrency, matchesReportDateFilter, type ReportDateRangeMode } from "@/lib/utils";
 import { CostCalculator } from "@/lib/cost-calculator";
 
 export interface CostOperationReportsClientProps {
@@ -69,6 +69,9 @@ export function CostOperationReportsClient({
 }: CostOperationReportsClientProps) {
   const [activeSubTab, setActiveSubTab] = useState<"trips" | "cost_share" | "statements" | "plants">("trips");
   const [selectedMonth, setSelectedMonth] = useState(currentMonth);
+  const [dateRangeMode, setDateRangeMode] = useState<ReportDateRangeMode>("by_month");
+  const [customFrom, setCustomFrom] = useState("");
+  const [customTo, setCustomTo] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
 
   // 1. FILTER VEHICLES BELONGING TO THIS OPERATION TYPE
@@ -94,13 +97,12 @@ export function CostOperationReportsClient({
     return new Set(operationVehicles.map((v) => v.id));
   }, [operationVehicles]);
 
-  // 2. FILTER TRIPS MATCHING THIS OPERATION AND SELECTED MONTH
+  // 2. FILTER TRIPS MATCHING THIS OPERATION AND SELECTED DATE RANGE
   const monthTrips = useMemo(() => {
     return initialTrips.filter((t) => {
       if (!["COMPLETED", "RECONCILED", "FINALIZED", "CLOSED"].includes(t.status)) return false;
       const dateStr = t.createdAt || t.startDate || "";
-      const tripMonth = String(dateStr).substring(0, 7);
-      if (selectedMonth && tripMonth !== selectedMonth) return false;
+      if (!matchesReportDateFilter(dateStr, dateRangeMode, selectedMonth, customFrom, customTo)) return false;
 
       // Check vehicle linkage or trip-level paymentBasis
       const v = t.vehicle || {};
@@ -124,7 +126,7 @@ export function CostOperationReportsClient({
       }
       return isVehicleMatched || t.paymentBasis === "KM_BASED" || v.paymentBasis === "KM_BASED";
     });
-  }, [initialTrips, selectedMonth, vehicleIdSet, operationType]);
+  }, [initialTrips, dateRangeMode, selectedMonth, customFrom, customTo, vehicleIdSet, operationType]);
 
   // Calculate day counts per vehicle for fixed proration
   const vehicleDayTripCounts = useMemo(() => {
@@ -569,16 +571,50 @@ export function CostOperationReportsClient({
         </div>
 
         <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto justify-end">
-          {/* Month Selector */}
-          <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1">
-            <Calendar className="w-3.5 h-3.5 text-slate-400" />
-            <input
-              type="month"
-              value={selectedMonth}
-              onChange={(e) => setSelectedMonth(e.target.value)}
-              className="text-xs font-semibold bg-transparent text-slate-700 focus:outline-none cursor-pointer"
-            />
-          </div>
+          {/* Date Range Mode & Month Selector */}
+          <select
+            value={dateRangeMode}
+            onChange={(e) => setDateRangeMode(e.target.value as ReportDateRangeMode)}
+            className="h-8 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-lg px-2.5 text-slate-700"
+          >
+            <option value="by_month">By Month</option>
+            <option value="all">All Dates</option>
+            <option value="today">Today</option>
+            <option value="this_week">This Week</option>
+            <option value="this_month">This Month</option>
+            <option value="last_month">Last Month</option>
+            <option value="custom">Custom Range</option>
+          </select>
+
+          {dateRangeMode === "by_month" && (
+            <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1">
+              <Calendar className="w-3.5 h-3.5 text-slate-400" />
+              <input
+                type="month"
+                value={selectedMonth}
+                onChange={(e) => setSelectedMonth(e.target.value)}
+                className="text-xs font-semibold bg-transparent text-slate-700 focus:outline-none cursor-pointer"
+              />
+            </div>
+          )}
+
+          {dateRangeMode === "custom" && (
+            <div className="flex items-center gap-1.5">
+              <input
+                type="date"
+                value={customFrom}
+                onChange={(e) => setCustomFrom(e.target.value)}
+                className="h-8 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-lg px-2 text-slate-700"
+              />
+              <span className="text-xs text-slate-400">–</span>
+              <input
+                type="date"
+                value={customTo}
+                onChange={(e) => setCustomTo(e.target.value)}
+                className="h-8 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-lg px-2 text-slate-700"
+              />
+            </div>
+          )}
 
           {/* Export CSV Button */}
           <button

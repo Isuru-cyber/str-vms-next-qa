@@ -28,7 +28,7 @@ import {
   FileText,
   SlidersHorizontal,
 } from 'lucide-react';
-import { formatNumber, formatCurrency } from '@/lib/utils';
+import { formatNumber, formatCurrency, matchesReportDateFilter, type ReportDateRangeMode } from '@/lib/utils';
 import { CostCalculator } from '@/lib/cost-calculator';
 
 interface ReportsHubClientProps {
@@ -72,6 +72,9 @@ export function ReportsHubClient({
   const [activeTab, setActiveTab] = useState<'cost' | 'fleet' | 'demand'>('cost');
   const [costSubTab, setCostSubTab] = useState<'trips' | 'requests' | 'statements' | 'plants' | 'fixed' | 'km_based' | 'adhoc'>('trips');
   const [selectedMonth, setSelectedMonth] = useState(currentMonth);
+  const [dateRangeMode, setDateRangeMode] = useState<ReportDateRangeMode>('by_month');
+  const [customFrom, setCustomFrom] = useState('');
+  const [customTo, setCustomTo] = useState('');
   const [standardRange, setStandardRange] = useState('this_month');
   const [showKpiCards, setShowKpiCards] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
@@ -91,11 +94,10 @@ export function ReportsHubClient({
   // ----------------------------------------------------
   const monthTrips = useMemo(() => {
     return initialTrips.filter((t) => {
-      if (!['COMPLETED', 'FINALIZED', 'CLOSED'].includes(t.status)) return false;
-      const tripMonth = (t.createdAt || '').substring(0, 7);
-      return !selectedMonth || tripMonth === selectedMonth;
+      if (!['COMPLETED', 'RECONCILED', 'FINALIZED', 'CLOSED'].includes(t.status)) return false;
+      return matchesReportDateFilter(t.createdAt, dateRangeMode, selectedMonth, customFrom, customTo);
     });
-  }, [initialTrips, selectedMonth]);
+  }, [initialTrips, dateRangeMode, selectedMonth, customFrom, customTo]);
 
   // Count trips per vehicle per day for proportional fixed cost
   const vehicleDayTripCounts = useMemo(() => {
@@ -845,14 +847,46 @@ export function ReportsHubClient({
         {/* Filter Controls */}
         <div className="flex items-center space-x-3 flex-wrap gap-y-2">
           {activeTab === 'cost' ? (
-            <div className="flex items-center space-x-2">
+            <div className="flex flex-wrap items-center gap-2">
               <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Period:</label>
-              <input
-                type="month"
-                value={selectedMonth}
-                onChange={(e) => setSelectedMonth(e.target.value)}
-                className="px-3 py-1.5 text-xs border border-slate-300 rounded-md focus:ring-2 focus:ring-blue-500 outline-none shadow-xs font-semibold text-slate-800 bg-white"
-              />
+              <select
+                value={dateRangeMode}
+                onChange={(e) => setDateRangeMode(e.target.value as ReportDateRangeMode)}
+                className="px-2.5 py-1.5 text-xs border border-slate-300 rounded-md bg-white font-semibold text-slate-800"
+              >
+                <option value="by_month">By Month</option>
+                <option value="all">All Dates</option>
+                <option value="today">Today</option>
+                <option value="this_week">This Week</option>
+                <option value="this_month">This Month</option>
+                <option value="last_month">Last Month</option>
+                <option value="custom">Custom Range</option>
+              </select>
+              {dateRangeMode === 'by_month' && (
+                <input
+                  type="month"
+                  value={selectedMonth}
+                  onChange={(e) => setSelectedMonth(e.target.value)}
+                  className="px-3 py-1.5 text-xs border border-slate-300 rounded-md focus:ring-2 focus:ring-blue-500 outline-none shadow-xs font-semibold text-slate-800 bg-white"
+                />
+              )}
+              {dateRangeMode === 'custom' && (
+                <div className="flex items-center gap-1.5">
+                  <input
+                    type="date"
+                    value={customFrom}
+                    onChange={(e) => setCustomFrom(e.target.value)}
+                    className="px-2.5 py-1.5 text-xs border border-slate-300 rounded-md bg-white font-semibold text-slate-800"
+                  />
+                  <span className="text-xs text-slate-400">–</span>
+                  <input
+                    type="date"
+                    value={customTo}
+                    onChange={(e) => setCustomTo(e.target.value)}
+                    className="px-2.5 py-1.5 text-xs border border-slate-300 rounded-md bg-white font-semibold text-slate-800"
+                  />
+                </div>
+              )}
               <span className="inline-flex items-center px-2.5 py-1.5 rounded-md text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap">
                 <Fuel className="w-3.5 h-3.5 mr-1.5 text-amber-600" /> Diesel: Rs. {dieselRate.toFixed(2)}
               </span>
