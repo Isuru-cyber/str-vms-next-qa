@@ -97,7 +97,7 @@ export function CostOperationReportsClient({
   // 2. FILTER TRIPS MATCHING THIS OPERATION AND SELECTED MONTH
   const monthTrips = useMemo(() => {
     return initialTrips.filter((t) => {
-      // Allow trips that are COMPLETED, RECONCILED, FINALIZED, or CLOSED (or currently in transit)
+      if (!["COMPLETED", "RECONCILED", "FINALIZED", "CLOSED"].includes(t.status)) return false;
       const dateStr = t.createdAt || t.startDate || "";
       const tripMonth = String(dateStr).substring(0, 7);
       if (selectedMonth && tripMonth !== selectedMonth) return false;

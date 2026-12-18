@@ -689,21 +689,6 @@ export const TripsRegistry: React.FC<TripsRegistryProps> = ({
               </select>
             </div>
 
-            {/* Gate Pass Filter */}
-            <div className="flex items-center gap-1">
-              <Ticket className="w-3.5 h-3.5 text-gray-400 shrink-0" />
-              <span className="text-[11px] font-semibold text-gray-500 whitespace-nowrap">Gate Pass:</span>
-              <select
-                value={gpFilter}
-                onChange={(e) => setGpFilter(e.target.value as any)}
-                className="h-8 text-xs bg-slate-50 border border-slate-200 rounded-lg px-2 text-slate-700 font-medium focus:outline-hidden focus:ring-1 focus:ring-indigo-500 cursor-pointer"
-              >
-                <option value="ALL">All Trips</option>
-                <option value="HAS_GP">🎫 GP Entered ({countHasGp})</option>
-                <option value="NEEDS_GP">⚠️ Needs GP ({countNeedsGp})</option>
-              </select>
-            </div>
-
             {/* Date Range Filter */}
             <div className="flex items-center gap-1">
               <Calendar className="w-3.5 h-3.5 text-gray-400 shrink-0" />
@@ -766,7 +751,6 @@ export const TripsRegistry: React.FC<TripsRegistryProps> = ({
                 <th className="py-2.5 px-3 w-36 whitespace-nowrap">Trip Number</th>
                 <th className="py-2.5 px-3 w-24 whitespace-nowrap">Date</th>
                 <th className="py-2.5 px-3 w-28 text-center whitespace-nowrap">Status</th>
-                <th className="py-2.5 px-3 w-32 whitespace-nowrap">Gate Pass</th>
                 <th className="py-2.5 px-3 w-36 whitespace-nowrap">Vehicle</th>
                 <th className="py-2.5 px-3 w-40 whitespace-nowrap">Driver</th>
                 <th className="py-2.5 px-3 min-w-[240px]">Route Corridor</th>
@@ -817,36 +801,6 @@ export const TripsRegistry: React.FC<TripsRegistryProps> = ({
                       {/* Status */}
                       <td className="py-2.5 px-3 w-28 text-center whitespace-nowrap">
                         <StatusBadge status={t.status} />
-                      </td>
-
-                      {/* Gate Pass */}
-                      <td className="py-2.5 px-3 w-32 whitespace-nowrap">
-                        {t.gatePasses && t.gatePasses.length > 0 ? (
-                          <button
-                            type="button"
-                            onClick={() => openGpModal(t)}
-                            className="inline-flex items-center gap-1 font-bold text-xs text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-2 py-0.5 rounded-lg tracking-tight transition-colors cursor-pointer group shadow-2xs"
-                            title={`Gate Passes: ${t.gatePasses.map((g) => g.gatePassNo).join(", ")} (Click to view/edit)`}
-                          >
-                            <Ticket className="w-3 h-3 text-indigo-500 shrink-0" />
-                            <span className="truncate max-w-[85px]">{t.gatePasses[0].gatePassNo}</span>
-                            {t.gatePasses.length > 1 && (
-                              <span className="text-[10px] bg-indigo-200 text-indigo-900 px-1 rounded-full font-bold">
-                                +{t.gatePasses.length - 1}
-                              </span>
-                            )}
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => openGpModal(t)}
-                            className="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 px-2 py-0.5 rounded-lg transition-colors cursor-pointer"
-                            title="No Gate Pass recorded. Click to scan or enter barcode"
-                          >
-                            <Ticket className="w-3 h-3 text-amber-600 shrink-0" />
-                            <span>Needs GP</span>
-                          </button>
-                        )}
                       </td>
 
                       {/* Vehicle */}
@@ -943,30 +897,9 @@ export const TripsRegistry: React.FC<TripsRegistryProps> = ({
                             <Eye className="w-3.5 h-3.5" />
                           </Link>
 
-                          {/* Gate Pass Scanner / Entry Button (Enabled strictly after trip is COMPLETED) */}
-                          {canManageGatePass &&
-                            ["COMPLETED", "RECONCILED", "FINALIZED", "CLOSED"].includes(t.status) && (
-                              <button
-                                type="button"
-                                onClick={() => openGpModal(t)}
-                                className={`inline-flex items-center justify-center w-7 h-7 rounded-lg transition-all shadow-2xs cursor-pointer ${
-                                  t.gatePasses && t.gatePasses.length > 0
-                                    ? "bg-slate-100 hover:bg-indigo-50 text-indigo-700 hover:text-indigo-800 border border-slate-200"
-                                    : "bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-300 font-bold"
-                                }`}
-                                title={
-                                  t.gatePasses && t.gatePasses.length > 0
-                                    ? `Manage Gate Passes (${t.gatePasses.map((g) => g.gatePassNo).join(", ")})`
-                                    : "Scan / Record Gate Pass"
-                                }
-                              >
-                                <Ticket className="w-3.5 h-3.5" />
-                              </button>
-                            )}
-
-                          {/* Enter / Edit KM Icon Button (Enabled strictly after trip is COMPLETED) */}
+                          {/* Enter / Edit KM Icon Button */}
                           {canEnterOdometer &&
-                            ["COMPLETED", "RECONCILED", "FINALIZED", "CLOSED"].includes(t.status) && (
+                            ["ASSIGNED", "DISPATCHED", "IN_TRANSIT", "COMPLETED", "RECONCILED", "FINALIZED", "CLOSED"].includes(t.status) && (
                               <button
                                 type="button"
                                 onClick={() => openKmModal(t)}

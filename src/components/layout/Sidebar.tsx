@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -9,9 +9,6 @@ import {
   PlusCircle,
   Truck,
   Combine,
-  Clock,
-  CheckCircle2,
-  FileCheck2,
   Users,
   Route,
   MapPin,
@@ -21,9 +18,8 @@ import {
   Map as MapIcon,
   Settings,
   CalendarDays,
-  UserCircle,
   ChevronRight,
-  CheckSquare,
+  ChevronDown,
   FileSpreadsheet,
   Building2,
   Gauge,
@@ -43,6 +39,19 @@ interface SidebarProps {
   onCloseMobile?: () => void;
 }
 
+interface NavItem {
+  name: string;
+  href: string;
+  icon: any;
+  visible: boolean;
+}
+
+interface NavGroup {
+  key: string;
+  title: string;
+  items: NavItem[];
+}
+
 export const Sidebar: React.FC<SidebarProps> = ({
   user,
   collapsed = false,
@@ -51,6 +60,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onCloseMobile,
 }) => {
   const pathname = usePathname();
+  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
+
+  const toggleGroup = (key: string) => {
+    setCollapsedGroups((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
 
   const isRouteActive = (href: string) => {
     if (href === "/") return pathname === "/";
@@ -62,176 +76,58 @@ export const Sidebar: React.FC<SidebarProps> = ({
     return pathname === href || pathname.startsWith(href + "/");
   };
 
-  const navGroups = [
+  const allowFg = hasFgAccess(user);
+  const allowShuttle = hasShuttleAccess(user);
+
+  const navGroups: NavGroup[] = [
     {
-      title: "OVERVIEW",
+      key: "fg",
+      title: "FG DELIVERY",
       items: [
-        {
-          name: "Dashboard",
-          href: "/",
-          icon: LayoutDashboard,
-          visible: can(user, "view_dashboard"),
-        },
+        { name: "Dashboard", href: "/", icon: LayoutDashboard, visible: allowFg && can(user, "view_dashboard") },
+        { name: "Live Map", href: "/map", icon: MapIcon, visible: allowFg && can(user, "view_map") },
+        { name: "All Requests", href: "/requests", icon: FileText, visible: allowFg && can(user, "view_requests") },
+        { name: "Create Request", href: "/requests/create", icon: PlusCircle, visible: allowFg && can(user, "create_requests") },
+        { name: "Single Allocation", href: "/allocations/fg", icon: Truck, visible: allowFg && can(user, "view_allocations") },
+        { name: "Combine Workbench", href: "/allocations/fg/combine", icon: Combine, visible: allowFg && can(user, "allocate_trips") },
+        { name: "Delivery Trips", href: "/trips", icon: Truck, visible: allowFg && can(user, "view_trips") },
+        { name: "Full Trip Details", href: "/trips/full-details", icon: FileSpreadsheet, visible: allowFg && can(user, "view_trips") },
+        { name: "Executive Analytics", href: "/analytics", icon: BarChart3, visible: allowFg && can(user, "view_analytics") },
+        { name: "All Master Reports", href: "/reports", icon: FileSpreadsheet, visible: allowFg && can(user, "view_cost_reports") },
+        { name: "Fixed Fleet Costs", href: "/reports/fixed", icon: Building2, visible: allowFg && can(user, "view_cost_reports") },
+        { name: "KM-Based Fleet", href: "/reports/km-based", icon: Gauge, visible: allowFg && can(user, "view_cost_reports") },
+        { name: "Outside & Ad-Hoc", href: "/reports/adhoc", icon: Truck, visible: allowFg && can(user, "view_cost_reports") },
       ],
     },
     {
-      title: "REQUESTS",
+      key: "shuttle",
+      title: "SHUTTLE OPERATION",
       items: [
-        {
-          name: "New Request",
-          href: "/requests/create",
-          icon: PlusCircle,
-          visible: can(user, "create_requests"),
-        },
-        {
-          name: "All Requests",
-          href: "/requests",
-          icon: FileText,
-          visible: can(user, "view_requests"),
-        },
+        { name: "Shuttle Dashboard", href: "/shuttle", icon: Repeat, visible: allowShuttle && can(user, "view_shuttle") },
+        { name: "Security Gate UI", href: "/shuttle/gate", icon: ShieldCheck, visible: allowShuttle && can(user, "shuttle_gate_capture") },
+        { name: "Records & Audit", href: "/shuttle/records", icon: FileSpreadsheet, visible: allowShuttle && can(user, "view_shuttle") },
+        { name: "Analytics & Simulator", href: "/shuttle/analytics", icon: BarChart3, visible: allowShuttle && can(user, "view_shuttle") },
+        { name: "Points, Users & Backups", href: "/shuttle/settings", icon: Settings, visible: allowShuttle && (user?.roleCode === "SUPER_ADMIN" || user?.roleCode === "ADMIN") },
       ],
     },
     {
-      title: "ALLOCATIONS",
+      key: "shared",
+      title: "SHARED FLEET & MASTERS",
       items: [
-        {
-          name: "FG & Other Allocation",
-          href: "/allocations/fg",
-          icon: Truck,
-          visible: can(user, "view_allocations"),
-        },
-        {
-          name: "Combine Workbench",
-          href: "/allocations/fg/combine",
-          icon: Combine,
-          visible: can(user, "allocate_trips"),
-        },
+        { name: "Vehicles", href: "/fleet/vehicles", icon: Truck, visible: allowFg && can(user, "view_fleet") },
+        { name: "Outside / Ad-Hoc", href: "/fleet/adhoc", icon: Truck, visible: allowFg && can(user, "view_fleet") },
+        { name: "Fleet Availability", href: "/fleet/availability", icon: CalendarDays, visible: allowFg && can(user, "view_fleet") },
+        { name: "Running Matrix", href: "/fleet/matrix", icon: FileSpreadsheet, visible: allowFg && can(user, "view_fleet") },
+        { name: "Drivers", href: "/fleet/drivers", icon: Users, visible: allowFg && can(user, "view_fleet") },
+        { name: "Location Master", href: "/locations", icon: MapPin, visible: allowFg && can(user, "view_locations") },
+        { name: "Route Master", href: "/routes", icon: Route, visible: allowFg && can(user, "view_locations") },
+        { name: "Master Data", href: "/master-data", icon: Database, visible: can(user, "edit_master_data") },
+        { name: "Fuel Rate Index", href: "/fuel-rates", icon: Fuel, visible: can(user, "manage_fuel_rates") },
       ],
     },
     {
-      title: "DISPATCH & AUDIT",
-      items: [
-        {
-          name: "Delivery Trips",
-          href: "/trips",
-          icon: Truck,
-          visible: can(user, "view_trips"),
-        },
-        {
-          name: "Full Trip Details",
-          href: "/trips/full-details",
-          icon: FileSpreadsheet,
-          visible: can(user, "view_trips"),
-        },
-        {
-          name: "Datatex Reconcile",
-          href: "/reconciliation",
-          icon: FileCheck2,
-          visible: can(user, "view_reconciliation"),
-        },
-      ],
-    },
-    {
-      title: "FLEET MANAGEMENT",
-      items: [
-        {
-          name: "Vehicles",
-          href: "/fleet/vehicles",
-          icon: Truck,
-          visible: can(user, "view_fleet"),
-        },
-        {
-          name: "Outside / Ad-Hoc",
-          href: "/fleet/adhoc",
-          icon: Truck,
-          visible: can(user, "view_fleet"),
-        },
-        {
-          name: "Fleet Availability",
-          href: "/fleet/availability",
-          icon: CalendarDays,
-          visible: can(user, "view_fleet"),
-        },
-        {
-          name: "Running Matrix",
-          href: "/fleet/matrix",
-          icon: FileSpreadsheet,
-          visible: can(user, "view_fleet"),
-        },
-        {
-          name: "Drivers",
-          href: "/fleet/drivers",
-          icon: Users,
-          visible: can(user, "view_fleet"),
-        },
-      ],
-    },
-    {
-      title: "MASTERS",
-      items: [
-        {
-          name: "Location Master",
-          href: "/locations",
-          icon: MapPin,
-          visible: can(user, "view_locations"),
-        },
-        {
-          name: "Route Master",
-          href: "/routes",
-          icon: Route,
-          visible: can(user, "view_locations"),
-        },
-        {
-          name: "Master Data",
-          href: "/master-data",
-          icon: Database,
-          visible: can(user, "edit_master_data"),
-        },
-        {
-          name: "Fuel Rate Index",
-          href: "/fuel-rates",
-          icon: Fuel,
-          visible: can(user, "manage_fuel_rates"),
-        },
-      ],
-    },
-    {
-      title: "COST & FLEET FINANCE",
-      items: [
-        {
-          name: "Executive Analytics",
-          href: "/analytics",
-          icon: BarChart3,
-          visible: can(user, "view_analytics"),
-        },
-        {
-          name: "Fixed Fleet Costs",
-          href: "/reports/fixed",
-          icon: Building2,
-          visible: can(user, "view_cost_reports"),
-        },
-        {
-          name: "KM-Based Fleet",
-          href: "/reports/km-based",
-          icon: Gauge,
-          visible: can(user, "view_cost_reports"),
-        },
-        {
-          name: "Outside & Ad-Hoc",
-          href: "/reports/adhoc",
-          icon: Truck,
-          visible: can(user, "view_cost_reports"),
-        },
-        {
-          name: "All Master Reports",
-          href: "/reports",
-          icon: FileSpreadsheet,
-          visible: can(user, "view_cost_reports"),
-        },
-      ],
-    },
-    {
-      title: "SYSTEM",
+      key: "system",
+      title: "SYSTEM ADMIN",
       items: [
         {
           name: "Settings",
@@ -243,66 +139,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
     },
   ];
 
-  const isShuttleMode = pathname?.startsWith("/shuttle");
-
-  const shuttleNavGroups: NavGroup[] = [
-    {
-      title: "SHUTTLE MODULE",
-      items: [
-        {
-          name: "Shuttle Dashboard",
-          href: "/shuttle",
-          icon: LayoutDashboard,
-          visible: can(user, "view_shuttle"),
-        },
-        {
-          name: "Security Gate UI",
-          href: "/shuttle/gate",
-          icon: ShieldCheck,
-          visible: can(user, "shuttle_gate_capture"),
-        },
-        {
-          name: "Records & Audit",
-          href: "/shuttle/records",
-          icon: FileSpreadsheet,
-          visible: can(user, "view_shuttle"),
-        },
-        {
-          name: "Analytics & Simulator",
-          href: "/shuttle/analytics",
-          icon: BarChart3,
-          visible: can(user, "view_shuttle"),
-        },
-      ],
-    },
-    {
-      title: "SHUTTLE ADMIN",
-      items: [
-        {
-          name: "Points, Users & Backups",
-          href: "/shuttle/settings",
-          icon: Settings,
-          visible: user?.roleCode === "SUPER_ADMIN" || user?.roleCode === "ADMIN",
-        },
-      ],
-    },
-  ];
-
-  const activeNavGroups = isShuttleMode ? shuttleNavGroups : navGroups;
-  const canSwitchModules = hasFgAccess(user) && hasShuttleAccess(user);
-  const switchHref = isShuttleMode
-    ? "/"
-    : can(user, "view_shuttle") || user?.roleCode === "SUPER_ADMIN" || user?.roleCode === "ADMIN"
-    ? "/shuttle"
-    : "/shuttle/gate";
-
   return (
     <aside
       className={cn(
         "bg-[var(--sidebar-bg)] text-[var(--sidebar-fg)] flex flex-col shrink-0 border-r border-[var(--sidebar-border)] min-h-screen select-none transition-all duration-300 ease-in-out z-50",
         "fixed md:static inset-y-0 left-0",
         mobileOpen ? "translate-x-0 shadow-2xl w-60" : "-translate-x-full md:translate-x-0",
-        collapsed ? "md:w-14" : "md:w-52"
+        collapsed ? "md:w-14" : "md:w-56"
       )}
     >
       {/* Brand Header */}
@@ -340,7 +183,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </button>
           </div>
 
-          {/* Close button on mobile */}
           <button
             type="button"
             onClick={onCloseMobile}
@@ -353,14 +195,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
       )}
 
       {/* Navigation Groups */}
-      <div className={cn("flex-1 overflow-y-auto no-scrollbar", collapsed ? "py-3 px-1 space-y-2.5" : "py-3.5 px-2.5 space-y-4")}>
-        {activeNavGroups.map((group, gIdx) => {
+      <div className={cn("flex-1 overflow-y-auto no-scrollbar", collapsed ? "py-3 px-1 space-y-2.5" : "py-3.5 px-2.5 space-y-3")}>
+        {navGroups.map((group, gIdx) => {
           const visibleItems = group.items.filter((item) => item.visible);
           if (visibleItems.length === 0) return null;
 
+          const hasActiveItem = visibleItems.some((item) => isRouteActive(item.href));
+          const isGroupCollapsed = collapsedGroups[group.key] === true && !hasActiveItem;
+
           if (collapsed) {
             return (
-              <div key={gIdx} className="space-y-1.5">
+              <div key={group.key} className="space-y-1.5">
                 {gIdx > 0 && <div className="my-2 border-t border-white/10 mx-2" />}
                 <div className="space-y-1.5">
                   {visibleItems.map((item) => {
@@ -391,63 +236,49 @@ export const Sidebar: React.FC<SidebarProps> = ({
           }
 
           return (
-            <div key={gIdx} className="space-y-1">
-              <div className="px-3 text-[10px] font-bold tracking-wider text-slate-400 uppercase mb-1.5">
-                {group.title}
-              </div>
-              <div className="space-y-1.5">
-                {visibleItems.map((item) => {
-                  const Icon = item.icon;
-                  const isActive = isRouteActive(item.href);
+            <div key={group.key} className="space-y-1">
+              <button
+                type="button"
+                onClick={() => toggleGroup(group.key)}
+                className="w-full flex items-center justify-between px-2.5 py-1 text-[10px] font-bold tracking-wider text-slate-400 hover:text-white uppercase transition-colors cursor-pointer"
+              >
+                <span>{group.title}</span>
+                {isGroupCollapsed ? (
+                  <ChevronRight className="w-3.5 h-3.5 opacity-70" />
+                ) : (
+                  <ChevronDown className="w-3.5 h-3.5 opacity-70" />
+                )}
+              </button>
 
-                  return (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      onClick={onCloseMobile}
-                      className={cn(
-                        "flex items-center gap-3 px-3 py-2 text-[13px] font-medium rounded-lg transition-colors",
-                        isActive
-                          ? "bg-[var(--sidebar-active)] text-white shadow-sm font-semibold"
-                          : "text-slate-300 hover:bg-white/10 hover:text-white"
-                      )}
-                    >
-                      <Icon className="w-4 h-4 shrink-0" />
-                      <span className="truncate">{item.name}</span>
-                    </Link>
-                  );
-                })}
-              </div>
+              {!isGroupCollapsed && (
+                <div className="space-y-1">
+                  {visibleItems.map((item) => {
+                    const Icon = item.icon;
+                    const isActive = isRouteActive(item.href);
+
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        onClick={onCloseMobile}
+                        className={cn(
+                          "flex items-center gap-2.5 px-3 py-1.5 text-[12.5px] font-medium rounded-lg transition-colors",
+                          isActive
+                            ? "bg-[var(--sidebar-active)] text-white shadow-sm font-semibold"
+                            : "text-slate-300 hover:bg-white/10 hover:text-white"
+                        )}
+                      >
+                        <Icon className="w-4 h-4 shrink-0" />
+                        <span className="truncate">{item.name}</span>
+                      </Link>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           );
         })}
       </div>
-
-      {/* Bottom Module Switcher (only when user has access to both modules) */}
-      {canSwitchModules && (
-        <div className="px-2.5 pb-2 pt-1 shrink-0">
-          <Link
-            href={switchHref}
-            onClick={onCloseMobile}
-            title={isShuttleMode ? "Switch to FG Delivery" : "Switch to Shuttle Module"}
-            className={cn(
-              "flex items-center rounded-xl transition-all border border-white/15 bg-white/10 hover:bg-indigo-600 hover:border-indigo-500 text-white font-bold",
-              collapsed ? "justify-center w-9 h-9 mx-auto" : "gap-2.5 px-3 py-2 text-xs"
-            )}
-          >
-            {isShuttleMode ? (
-              <Truck className="w-4 h-4 shrink-0 text-indigo-300" />
-            ) : (
-              <Repeat className="w-4 h-4 shrink-0 text-emerald-300" />
-            )}
-            {!collapsed && (
-              <span className="truncate">
-                {isShuttleMode ? "Switch to FG Delivery" : "Switch to Shuttle"}
-              </span>
-            )}
-          </Link>
-        </div>
-      )}
 
       {/* User Info Footer */}
       {collapsed ? (

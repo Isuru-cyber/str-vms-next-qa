@@ -192,9 +192,6 @@ export const Header: React.FC<HeaderProps> = ({
     if (path === "/trips/full-details") return "Full Trip Details & Analytics";
     if (path === "/trips") return "Delivery Trips";
     if (path.startsWith("/trips/")) return "Trip Details";
-    if (path === "/dispatch/daily-summary") return "Daily Operations";
-    if (path === "/reconciliation") return "Datatex Commercial Invoice Reconciliation";
-    if (path === "/pod") return "POD Management";
     if (path === "/fleet/vehicles") return "Commercial Fleet Vehicles";
     if (path === "/fleet/drivers") return "Commercial Fleet Drivers";
     if (path === "/fleet/availability") return "Fleet Availability";

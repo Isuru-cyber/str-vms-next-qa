@@ -280,16 +280,6 @@ export const TripManifestView: React.FC<TripManifestProps> = ({
               </button>
             )}
 
-          {["COMPLETED", "RECONCILED", "DISPATCHED", "IN_TRANSIT", "READY_FOR_LOADING"].includes(tripState.status) && (
-            <Link
-              href="/reconciliation"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-xs transition-colors"
-            >
-              <CheckCircle2 className="w-4 h-4" />
-              <span>Datatex Reconciliation</span>
-            </Link>
-          )}
-
           <button
             type="button"
             onClick={() => {

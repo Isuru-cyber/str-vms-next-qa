@@ -755,8 +755,8 @@ export function CombineWorkbenchClient({
             body: JSON.stringify({ action: "dispatch-to-deck", tripId: trip.id }),
           });
           if (res.ok) {
-            setTrip((prev: any) => ({ ...prev, status: "READY_FOR_LOADING" }));
-            router.push("/dispatch/deck");
+            setTrip((prev: any) => ({ ...prev, status: "ASSIGNED" }));
+            router.push("/trips");
             router.refresh();
           } else {
             const errData = await res.json().catch(() => ({}));
@@ -1265,11 +1265,11 @@ export function CombineWorkbenchClient({
                 <span>Trip {trip?.status === "CLOSED" ? "Closed" : trip?.status === "FINALIZED" ? "Finalized" : "Completed"}</span>
               </span>
               <Link
-                href="/reconciliation"
+                href="/reports"
                 className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3.5 py-2 rounded-xl text-xs transition shadow-xs flex items-center gap-1.5 cursor-pointer"
-                title="Go to Reconciliation Hub"
+                title="View in Final Reports"
               >
-                <span>Go to Reconciliation</span>
+                <span>View Reports</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </Link>
               {trip?.status === "COMPLETED" && (!trip?.reconciliations || trip?.reconciliations.length === 0) && (
@@ -1296,14 +1296,6 @@ export function CombineWorkbenchClient({
                 <Truck className="w-4 h-4 text-blue-600" />
                 <span>Dispatched</span>
               </span>
-              <Link
-                href="/reconciliation"
-                className="bg-blue-600 hover:bg-blue-700 text-white font-bold px-3.5 py-2 rounded-xl text-xs transition shadow-xs flex items-center gap-1.5 cursor-pointer"
-                title="View in Reconciliation Hub"
-              >
-                <span>Reconciliation</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
               <button
                 type="button"
                 onClick={handleQuickDispatchComplete}
@@ -1322,11 +1314,10 @@ export function CombineWorkbenchClient({
                 <span>Ready for Loading</span>
               </span>
               <Link
-                href="/dispatch/deck"
+                href="/trips"
                 className="bg-amber-600 hover:bg-amber-700 text-white font-bold px-3.5 py-2 rounded-xl text-xs transition shadow-xs flex items-center gap-1.5 cursor-pointer"
-                title="Go to Factory Loading Deck to issue Gate Passes and dispatch"
               >
-                <span>Go to Dispatch Deck</span>
+                <span>View Trips</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </Link>
             </div>
@@ -1485,21 +1476,15 @@ export function CombineWorkbenchClient({
                     <Truck className="w-4 h-4 text-blue-600 shrink-0" />
                     <span>Trip Dispatched</span>
                   </div>
-                  <Link
-                    href="/reconciliation"
-                    className="text-[11px] text-blue-700 hover:underline font-bold"
-                  >
-                    Reconciliation &rarr;
-                  </Link>
                 </div>
               )}
 
               {isCompleted && (
                 <Link
-                  href="/reconciliation"
+                  href="/reports"
                   className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-3 rounded-lg text-xs transition shadow-sm flex items-center justify-center gap-2"
                 >
-                  <span>Go to Reconciliation</span>
+                  <span>View Final Reports</span>
                   <ArrowRight className="w-4 h-4" />
                 </Link>
               )}

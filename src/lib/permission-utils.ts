@@ -40,24 +40,13 @@ export const ALL_SYSTEM_PERMISSIONS: PermissionDefinition[] = [
   { key: "allocate_trips", name: "Combine & Allocate Cargo", description: "Consolidate multiple orders and assign fleet vehicles/drivers", module: "Allocations" },
   { key: "cancel_allocations", name: "Split / Revert Allocations", description: "De-allocate cargo and return requests to pending queue", module: "Allocations" },
 
-  // 4. Dispatch & Gate Pass
-  { key: "view_dispatch", name: "View Dispatch Deck", description: "View loading queue, ready trips and loading bays", module: "Dispatch & Gate Pass" },
-  { key: "dispatch_trips", name: "Dispatch Fleet to Bay", description: "Confirm allocation dispatch to physical loading bays", module: "Dispatch & Gate Pass" },
-  { key: "issue_gate_pass", name: "Security Gate Pass & Odo", description: "Issue security gate pass numbers, seal codes, and record odometers", module: "Dispatch & Gate Pass" },
-  { key: "dispatch_audit", name: "Dispatch Audit & Overrides", description: "Audit security clearances and resolve dispatch exceptions", module: "Dispatch & Gate Pass" },
-
-  // 5. Delivery Trips Registry
+  // 4. Delivery Trips Registry
   { key: "view_trips", name: "View Delivery Trips", description: "View full registry of active and historical trips and manifest details", module: "Trips" },
   { key: "enter_odometer", name: "Enter Actual KM / Odometer", description: "Record driver running sheet actual distance and variance reason", module: "Trips" },
   { key: "reopen_trips", name: "Reopen Completed Trips", description: "Revert completed delivery trips back to ASSIGNED state for cargo modifications", module: "Trips" },
   { key: "delete_trips", name: "Cancel / Abort Trips", description: "Permanently cancel or abort active delivery trips", module: "Trips", isSuperAdminOnly: true },
 
-  // 6. Reconciliation & POD
-  { key: "view_reconciliation", name: "View Reconciliation Hub", description: "Access Datatex trip reconciliation and settlement status", module: "POD & Reconciliation" },
-  { key: "manage_pod", name: "Upload & Verify POD", description: "Upload signed delivery notes and customer acknowledgment receipts", module: "POD & Reconciliation" },
-  { key: "finalize_reconciliation", name: "Finalize Datatex Billing", description: "Lock and finalize billing reconciliations with ERP", module: "POD & Reconciliation" },
-
-  // 7. Fleet & Drivers
+  // 6. Fleet & Drivers
   { key: "view_fleet", name: "View Fleet & Drivers", description: "View company vehicles, availability roster and driver profiles", module: "Fleet & Drivers" },
   { key: "manage_fleet", name: "Manage Fleet & Drivers", description: "Register, modify vehicle specs, costing rates and driver profiles", module: "Fleet & Drivers" },
 
@@ -95,16 +84,9 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<string, string[]> = {
     "view_allocations",
     "allocate_trips",
     "cancel_allocations",
-    "view_dispatch",
-    "dispatch_trips",
-    "issue_gate_pass",
-    "dispatch_audit",
     "view_trips",
     "enter_odometer",
     "reopen_trips",
-    "view_reconciliation",
-    "manage_pod",
-    "finalize_reconciliation",
     "view_fleet",
     "manage_fleet",
     "view_locations",
@@ -126,14 +108,8 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<string, string[]> = {
     "view_allocations",
     "allocate_trips",
     "cancel_allocations",
-    "view_dispatch",
-    "dispatch_trips",
-    "issue_gate_pass",
-    "dispatch_audit",
     "view_trips",
     "enter_odometer",
-    "view_reconciliation",
-    "manage_pod",
     "view_fleet",
     "view_locations",
     "view_analytics",
@@ -146,9 +122,6 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<string, string[]> = {
     "create_requests",
     "view_allocations",
     "allocate_trips",
-    "view_dispatch",
-    "dispatch_trips",
-    "issue_gate_pass",
     "view_trips",
     "enter_odometer",
     "view_fleet",
@@ -289,7 +262,6 @@ export function getDefaultLandingRoute(user: SessionUser | null): string {
   if (!user) return "/login";
   const fg = hasFgAccess(user);
   const shuttle = hasShuttleAccess(user);
-  if (fg && shuttle) return "/select-module";
   if (shuttle && !fg) {
     return can(user, "view_shuttle") || isAdmin(user) ? "/shuttle" : "/shuttle/gate";
   }
