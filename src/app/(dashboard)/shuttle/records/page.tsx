@@ -15,7 +15,7 @@ export default async function ShuttleRecordsPage() {
     redirect("/");
   }
 
-  const [vehicles, locations, logs] = await Promise.all([
+  const [vehicles, locations, logs, slas] = await Promise.all([
     prisma.vehicle.findMany({
       where: {
         active: 1,
@@ -48,6 +48,7 @@ export default async function ShuttleRecordsPage() {
         },
       },
     }),
+    prisma.shuttleTransitSla.findMany(),
   ]);
 
   return (
@@ -55,6 +56,7 @@ export default async function ShuttleRecordsPage() {
       initialVehicles={JSON.parse(JSON.stringify(vehicles))}
       initialPlants={JSON.parse(JSON.stringify(locations))}
       initialLogs={JSON.parse(JSON.stringify(logs))}
+      initialSlas={JSON.parse(JSON.stringify(slas))}
       canCaptureGate={isAdmin(user) || can(user, "shuttle_gate_capture")}
       defaultTab="sheet"
     />

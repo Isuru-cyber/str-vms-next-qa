@@ -127,10 +127,8 @@ export const ProfileConsole: React.FC<ProfileConsoleProps> = ({ user }) => {
   // 15 Granular Permissions
   const permissionDefinitions = [
     { key: "view_dashboard", label: "Dashboard & KPIs", module: "Overview", icon: Compass, desc: "View operational metrics, dispatch stats & KPIs" },
-    { key: "create_requests", label: "Create Requests", module: "Requests", icon: FileText, desc: "Submit new FG and Shuttle vehicle requests" },
-    { key: "dispatch_trips", label: "Vehicle Allocation", module: "Allocations", icon: Truck, desc: "Assign fleet vehicles & drivers to requests" },
-    { key: "dispatch_audit", label: "Dispatch & Audit", module: "Operations", icon: ArrowRightLeft, desc: "FG Dispatch Deck, Datatex Reconcile & Control Tower" },
-    { key: "allocate_trips", label: "Trip Combination", module: "Allocations", icon: Layers, desc: "Merge multiple requests into multi-drop trips" },
+    { key: "create_requests", label: "Create Requests", module: "Requests", icon: FileText, desc: "Submit new FG vehicle requests" },
+    { key: "allocate_trips", label: "Vehicle Allocation", module: "Allocations", icon: Truck, desc: "Assign fleet vehicles & drivers to requests" },
     { key: "view_trips", label: "View Trips", module: "Trips", icon: ListOrdered, desc: "Browse and inspect delivery trip details" },
     { key: "manage_fleet", label: "Manage Fleet", module: "Fleet", icon: Car, desc: "Vehicle & driver masters, specs and licenses" },
     { key: "manage_locations", label: "Location Master", module: "Masters", icon: Building2, desc: "Origin plants, destination hubs & coordinates" },

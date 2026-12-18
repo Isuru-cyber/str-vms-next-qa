@@ -12,7 +12,7 @@ export default async function ShuttleSettingsPage() {
   if (!user) redirect("/login");
   if (!hasShuttleAccess(user) || !isAdmin(user)) redirect("/shuttle");
 
-  const [locations, settingsRows, users, plants] = await Promise.all([
+  const [locations, settingsRows, users, slas] = await Promise.all([
     prisma.shuttleLocation.findMany({
       orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
     }),
@@ -30,13 +30,17 @@ export default async function ShuttleSettingsPage() {
         name: true,
         email: true,
         active: true,
+        shuttleLocationId: true,
+        shuttleLocation: { select: { id: true, code: true, name: true } },
         role: { select: { id: true, code: true, name: true } },
       },
     }),
-    prisma.plant.findMany({
-      where: { active: 1 },
-      orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
-      select: { id: true, code: true, name: true },
+    prisma.shuttleTransitSla.findMany({
+      include: {
+        fromLocation: { select: { id: true, code: true, name: true } },
+        toLocation: { select: { id: true, code: true, name: true } },
+      },
+      orderBy: [{ fromLocationId: "asc" }, { toLocationId: "asc" }],
     }),
   ]);
 
@@ -48,7 +52,7 @@ export default async function ShuttleSettingsPage() {
       initialLocations={JSON.parse(JSON.stringify(locations))}
       initialSettings={settings}
       initialUsers={JSON.parse(JSON.stringify(users))}
-      plants={JSON.parse(JSON.stringify(plants))}
+      initialSlas={JSON.parse(JSON.stringify(slas))}
     />
   );
 }

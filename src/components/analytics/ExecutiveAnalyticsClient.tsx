@@ -127,9 +127,10 @@ export function ExecutiveAnalyticsClient({
   const [selectedMonth, setSelectedMonth] = useState(currentMonth);
   const [fleetMode, setFleetMode] = useState<'all' | 'fixed' | 'km_based'>('all');
 
-  // Filter trips by selected month
+  // Filter trips by selected month (COMPLETED / finalized trips only)
   const filteredTrips = useMemo(() => {
     return initialTrips.filter((trip) => {
+      if (!["COMPLETED", "RECONCILED", "FINALIZED", "CLOSED"].includes(trip.status)) return false;
       const dateStr = trip.startDate || trip.createdAt;
       if (!dateStr) return false;
       const tripMonth = new Date(dateStr).toISOString().substring(0, 7);

@@ -1,6 +1,8 @@
 import React from "react";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
+import { redirect } from "next/navigation";
+import { hasFgAccess, hasShuttleAccess } from "@/lib/permission-utils";
 import { ReportsHubClient } from "@/components/reports/ReportsHubClient";
 import { getFuelRateMap } from "@/lib/fuel-rate";
 
@@ -10,7 +12,9 @@ export const metadata = {
 };
 
 export default async function ReportsPage() {
-  await getSession();
+  const user = await getSession();
+  if (!user) redirect("/login");
+  if (!hasFgAccess(user)) redirect(hasShuttleAccess(user) ? "/shuttle/gate" : "/login");
 
   let trips: any[] = [];
   try {

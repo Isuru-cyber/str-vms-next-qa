@@ -28,6 +28,7 @@ export interface SessionUser {
   email: string;
   roleId: number;
   roleCode: string;
+  shuttleLocationId?: number | null;
   plantIds: number[];
   subOpIds: number[];
   permissions: string[];

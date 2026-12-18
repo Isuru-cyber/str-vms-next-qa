@@ -30,9 +30,11 @@ model User {
   sidebarHiddenItems String?  @map("sidebar_hidden_items") @db.Text
   active             Int      @default(1) @db.SmallInt
   mustChangePassword Int      @default(0) @map("must_change_password") @db.SmallInt
+  shuttleLocationId  Int?     @map("shuttle_location_id")
   createdAt          DateTime @default(now()) @map("created_at")
 
   role            Role                @relation(fields: [roleId], references: [id])
+  shuttleLocation ShuttleLocation?    @relation(fields: [shuttleLocationId], references: [id])
   plants          UserPlant[]
   subOperations   UserSubOperation[]
   operations      UserOperation[]
@@ -602,8 +604,25 @@ model ShuttleLocation {
 
   visits     ShuttleVisitLog[] @relation("ShuttleLoc")
   nextVisits ShuttleVisitLog[] @relation("ShuttleNextLoc")
+  users      User[]
+  slasFrom   ShuttleTransitSla[] @relation("SlaFromLoc")
+  slasTo     ShuttleTransitSla[] @relation("SlaToLoc")
 
   @@map("shuttle_locations")
+}
+
+model ShuttleTransitSla {
+  id             Int      @id @default(autoincrement())
+  fromLocationId Int      @map("from_location_id")
+  toLocationId   Int      @map("to_location_id")
+  expectedMins   Int      @default(30) @map("expected_mins")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  fromLocation ShuttleLocation @relation("SlaFromLoc", fields: [fromLocationId], references: [id], onDelete: Cascade)
+  toLocation   ShuttleLocation @relation("SlaToLoc", fields: [toLocationId], references: [id], onDelete: Cascade)
+
+  @@unique([fromLocationId, toLocationId], map: "uq_shuttle_sla_pair")
+  @@map("shuttle_transit_slas")
 }
 
 model ShuttleSetting {

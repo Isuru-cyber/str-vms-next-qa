@@ -582,16 +582,6 @@ export const TripsRegistry: React.FC<TripsRegistryProps> = ({
             </span>
           </div>
 
-          {/* Dispatched / On Road */}
-          <div className="w-[185px] flex items-center justify-between px-3 py-1.5 rounded-lg bg-blue-50/70 border border-blue-200/80 shrink-0">
-            <span className="text-[10px] font-bold text-blue-700 uppercase tracking-wider">
-              Dispatched / On Road
-            </span>
-            <span className="text-sm font-bold text-blue-700 tabular-nums">
-              {countDispatched}
-            </span>
-          </div>
-
           {/* Completed Trips */}
           <div className="w-[185px] flex items-center justify-between px-3 py-1.5 rounded-lg bg-emerald-50/70 border border-emerald-200/80 shrink-0">
             <div className="flex items-center gap-1 min-w-0">

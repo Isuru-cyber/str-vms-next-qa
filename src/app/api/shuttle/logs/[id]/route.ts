@@ -34,6 +34,67 @@ export async function PATCH(
     const body = await req.json();
     const { mode } = body;
 
+    if (mode === "UNDO_STAGE") {
+      const updateData: any = {};
+      let fieldChanged = "";
+      let oldValue: string | null = null;
+
+      if (existing.reloadEndTime) {
+        fieldChanged = "reloadEndTime";
+        oldValue = existing.reloadEndTime.toISOString();
+        updateData.reloadEndTime = null;
+        updateData.status = "RELOADING";
+      } else if (existing.reloadStartTime) {
+        fieldChanged = "reloadStartTime";
+        oldValue = existing.reloadStartTime.toISOString();
+        updateData.reloadStartTime = null;
+        updateData.status = "LOADED";
+      } else if (existing.loadEndTime) {
+        fieldChanged = "loadEndTime";
+        oldValue = existing.loadEndTime.toISOString();
+        updateData.loadEndTime = null;
+        updateData.status = "LOADING";
+      } else if (existing.loadStartTime) {
+        fieldChanged = "loadStartTime";
+        oldValue = existing.loadStartTime.toISOString();
+        updateData.loadStartTime = null;
+        updateData.status = "AT_GATE_IN";
+      } else {
+        return NextResponse.json({ success: false, message: "No stage to undo." }, { status: 400 });
+      }
+
+      const updated = await prisma.shuttleVisitLog.update({
+        where: { id: visitId },
+        data: {
+          ...updateData,
+          auditLogs: {
+            create: {
+              action: "UNDO_STAGE",
+              fieldChanged,
+              oldValue,
+              newValue: null,
+              reason: "Quick undo by security officer",
+              changedById: user.id,
+            },
+          },
+        },
+        include: {
+          vehicle: { select: { id: true, vehicleNumber: true, vehicleType: true } },
+          location: { select: { id: true, code: true, name: true, expectedTransitMins: true, maxBayMins: true } },
+          nextLocation: { select: { id: true, code: true, name: true } },
+          plant: { select: { id: true, code: true, name: true } },
+          nextPlant: { select: { id: true, code: true, name: true } },
+          securityUser: { select: { id: true, name: true, email: true } },
+          auditLogs: {
+            orderBy: { changedAt: "desc" },
+            include: { changedBy: { select: { id: true, name: true, email: true } } },
+          },
+        },
+      });
+
+      return NextResponse.json({ success: true, log: updated });
+    }
+
     if (mode === "STAGE") {
       const { stage, recordedAt, nextPlantId, remarks, isOfflineSync } = body;
       const eventTime = recordedAt ? new Date(recordedAt) : new Date();

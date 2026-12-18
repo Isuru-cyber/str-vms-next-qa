@@ -23,6 +23,7 @@ interface ShuttleMonitorClientProps {
   initialVehicles: any[];
   initialPlants: any[];
   initialLogs: any[];
+  initialSlas?: any[];
   canCaptureGate: boolean;
   defaultTab?: "monitor" | "sheet" | "analytics";
 }
@@ -64,6 +65,7 @@ export function ShuttleMonitorClient({
   initialVehicles,
   initialPlants,
   initialLogs,
+  initialSlas = [],
   canCaptureGate,
   defaultTab = "monitor",
 }: ShuttleMonitorClientProps) {
@@ -103,7 +105,12 @@ export function ShuttleMonitorClient({
       byVehicle[l.vehicleId].push(l);
     }
 
-    const transitMap: Record<number, { transitMins: number | null; fromPlantName: string | null }> = {};
+    const slaMap: Record<string, number> = {};
+    for (const s of initialSlas) {
+      slaMap[`${s.fromLocationId}->${s.toLocationId}`] = s.expectedMins;
+    }
+
+    const transitMap: Record<number, { transitMins: number | null; fromPlantName: string | null; fromLocationId: number | null }> = {};
 
     for (const vId of Object.keys(byVehicle)) {
       const sorted = byVehicle[Number(vId)].sort(
@@ -121,9 +128,10 @@ export function ShuttleMonitorClient({
           transitMap[curr.id] = {
             transitMins: tMins !== null && tMins <= 480 ? tMins : null,
             fromPlantName: prevLocObj?.code || prevLocObj?.name || null,
+            fromLocationId: prevLocId ?? null,
           };
         } else {
-          transitMap[curr.id] = { transitMins: null, fromPlantName: null };
+          transitMap[curr.id] = { transitMins: null, fromPlantName: null, fromLocationId: null };
         }
       }
     }
@@ -132,10 +140,11 @@ export function ShuttleMonitorClient({
       const bayMins = diffMins(l.inTime, l.outTime);
       const loadMins = diffMins(l.loadStartTime, l.loadEndTime);
       const reloadMins = diffMins(l.reloadStartTime, l.reloadEndTime);
-      const transit = transitMap[l.id] || { transitMins: null, fromPlantName: null };
+      const transit = transitMap[l.id] || { transitMins: null, fromPlantName: null, fromLocationId: null };
       const locObj = l.location ?? l.plant;
       const nextLocObj = l.nextLocation ?? l.nextPlant;
-      const transitSla = locObj?.expectedTransitMins ?? TRANSIT_DELAY_THRESHOLD_MIN;
+      const pairKey = transit.fromLocationId && (l.locationId ?? l.plantId) ? `${transit.fromLocationId}->${l.locationId ?? l.plantId}` : "";
+      const transitSla = (pairKey && slaMap[pairKey]) ? slaMap[pairKey] : (locObj?.expectedTransitMins ?? TRANSIT_DELAY_THRESHOLD_MIN);
       const baySla = locObj?.maxBayMins ?? BAY_DELAY_THRESHOLD_MIN;
       const isTransitDelayed = transit.transitMins !== null && transit.transitMins > transitSla;
       const isBayDelayed = bayMins !== null && bayMins > baySla;

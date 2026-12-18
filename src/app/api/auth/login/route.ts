@@ -111,6 +111,7 @@ export async function POST(req: NextRequest) {
       email: userRecord.email,
       roleId: userRecord.roleId,
       roleCode: userRecord.role.code,
+      shuttleLocationId: userRecord.shuttleLocationId ?? null,
       plantIds: userRecord.plants.map((p: { plantId: number }) => p.plantId),
       subOpIds: userRecord.subOperations.map((s: { subOperationId: number }) => s.subOperationId),
       permissions,

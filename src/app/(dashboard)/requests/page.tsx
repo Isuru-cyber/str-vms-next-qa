@@ -1,13 +1,16 @@
 import React from "react";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { isAdmin, can } from "@/lib/permission-utils";
+import { isAdmin, can, hasFgAccess, hasShuttleAccess } from "@/lib/permission-utils";
+import { redirect } from "next/navigation";
 import { RequestsRegistryClient } from "@/components/requests/RequestsRegistryClient";
 
 export default async function RequestsPage() {
   const user = await getSession();
+  if (!user) redirect("/login");
+  if (!hasFgAccess(user)) redirect(hasShuttleAccess(user) ? "/shuttle/gate" : "/login");
 
-  const isManagement = isAdmin(user) || can(user, "allocate_trips") || can(user, "dispatch_trips");
+  const isManagement = isAdmin(user) || can(user, "allocate_trips") || can(user, "allocate_trips");
 
   const whereClause: any = {};
   if (!isManagement) {

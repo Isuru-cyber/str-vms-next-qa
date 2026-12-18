@@ -2,6 +2,7 @@ import React from "react";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { isAdmin, can } from "@/lib/permissions";
+import { hasFgAccess, hasShuttleAccess } from "@/lib/permission-utils";
 import { redirect } from "next/navigation";
 import { TripsRegistry } from "@/components/trips/TripsRegistry";
 import { getTripLockConfig } from "@/lib/trip-locks";
@@ -12,6 +13,9 @@ export default async function TripsPage() {
   const user = await getSession();
   if (!user) {
     redirect("/login");
+  }
+  if (!hasFgAccess(user)) {
+    redirect(hasShuttleAccess(user) ? "/shuttle/gate" : "/login");
   }
 
   const where: any = {};

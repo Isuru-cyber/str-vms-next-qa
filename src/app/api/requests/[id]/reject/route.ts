@@ -12,7 +12,7 @@ export async function POST(
     if (auth.error) return auth.error;
     const user = auth.user;
 
-    if (!isAdmin(user) && !can(user, "dispatch_trips") && !can(user, "allocate_trips")) {
+    if (!isAdmin(user) && !can(user, "allocate_trips") && !can(user, "allocate_trips")) {
       return NextResponse.json(
         { success: false, message: "Forbidden: Dispatcher privileges required to reject requests." },
         { status: 403 }

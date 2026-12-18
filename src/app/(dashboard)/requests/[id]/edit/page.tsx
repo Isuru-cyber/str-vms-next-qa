@@ -39,7 +39,7 @@ export default async function EditRequestPage({
 
   // Authorization Check: Only owner or dispatcher/admin with plant access can edit
   if (!isAdmin(user)) {
-    if (!can(user, "dispatch_trips") && request.requesterId !== user.id) {
+    if (!can(user, "allocate_trips") && request.requesterId !== user.id) {
       notFound();
     }
     if (user.plantIds && user.plantIds.length > 0 && !canAccessPlant(user, request.plantId)) {

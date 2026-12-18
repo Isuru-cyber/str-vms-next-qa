@@ -17,20 +17,26 @@ interface ShuttleSettingsClientProps {
   initialLocations: any[];
   initialSettings: Record<string, string>;
   initialUsers: any[];
-  plants: any[];
+  initialSlas?: any[];
 }
 
 export function ShuttleSettingsClient({
   initialLocations,
   initialSettings,
   initialUsers,
-  plants,
+  initialSlas = [],
 }: ShuttleSettingsClientProps) {
   const [tab, setTab] = useState<"points" | "users" | "backups">("points");
   const [locations, setLocations] = useState<any[]>(initialLocations);
   const [users, setUsers] = useState<any[]>(initialUsers);
+  const [slas, setSlas] = useState<any[]>(initialSlas);
   const [settings, setSettings] = useState<Record<string, string>>(initialSettings);
   const [banner, setBanner] = useState<{ type: "ok" | "err"; text: string } | null>(null);
+
+  // Pairwise SLA Form
+  const [slaFromId, setSlaFromId] = useState("");
+  const [slaToId, setSlaToId] = useState("");
+  const [slaMins, setSlaMins] = useState("30");
 
   // New Point Form
   const [newCode, setNewCode] = useState("");
@@ -103,7 +109,7 @@ export function ShuttleSettingsClient({
         name: uName,
         email: uEmail,
         password: uPass,
-        plantId: uPlantId || null,
+        shuttleLocationId: uPlantId || null,
       }),
     });
     const data = await res.json();
@@ -320,6 +326,91 @@ export function ShuttleSettingsClient({
               </tbody>
             </table>
           </div>
+
+          {/* Point-to-Point Transit SLA Matrix */}
+          <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+            <h3 className="text-sm font-extrabold text-slate-900">
+              Point-to-Point Transit SLA Matrix (Expected Minutes)
+            </h3>
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 items-end">
+              <select
+                value={slaFromId}
+                onChange={(e) => setSlaFromId(e.target.value)}
+                className="text-xs border border-slate-300 rounded-lg px-3 py-2"
+              >
+                <option value="">-- From Point --</option>
+                {locations.map((l) => (
+                  <option key={l.id} value={l.id}>
+                    {l.code} — {l.name}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={slaToId}
+                onChange={(e) => setSlaToId(e.target.value)}
+                className="text-xs border border-slate-300 rounded-lg px-3 py-2"
+              >
+                <option value="">-- To Point --</option>
+                {locations.map((l) => (
+                  <option key={l.id} value={l.id}>
+                    {l.code} — {l.name}
+                  </option>
+                ))}
+              </select>
+              <input
+                type="number"
+                min={1}
+                value={slaMins}
+                onChange={(e) => setSlaMins(e.target.value)}
+                placeholder="Expected Mins"
+                className="text-xs border border-slate-300 rounded-lg px-3 py-2"
+              />
+              <button
+                type="button"
+                onClick={async () => {
+                  setBanner(null);
+                  const res = await fetch("/api/shuttle/settings", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                      action: "SAVE_TRANSIT_SLA",
+                      fromLocationId: slaFromId,
+                      toLocationId: slaToId,
+                      expectedMins: slaMins,
+                    }),
+                  });
+                  const data = await res.json();
+                  if (!res.ok || !data.success) {
+                    setBanner({ type: "err", text: data.message || "Failed to save SLA" });
+                    return;
+                  }
+                  setSlas((prev) => {
+                    const filtered = prev.filter(
+                      (x) => !(x.fromLocationId === data.sla.fromLocationId && x.toLocationId === data.sla.toLocationId)
+                    );
+                    return [...filtered, data.sla];
+                  });
+                  setBanner({ type: "ok", text: "Point-to-Point Transit SLA saved!" });
+                }}
+                className="h-9 px-4 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold"
+              >
+                Save Transit SLA
+              </button>
+            </div>
+
+            {slas.length > 0 && (
+              <div className="flex flex-wrap gap-2 pt-2">
+                {slas.map((s) => (
+                  <span
+                    key={`${s.fromLocationId}-${s.toLocationId}`}
+                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-indigo-50 border border-indigo-200 text-xs font-bold text-indigo-800"
+                  >
+                    {s.fromLocation?.code} → {s.toLocation?.code}: {s.expectedMins}m
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       )}
 
@@ -357,8 +448,8 @@ export function ShuttleSettingsClient({
                 onChange={(e) => setUPlantId(e.target.value)}
                 className="w-full text-xs border border-slate-300 rounded-xl px-3 py-2.5"
               >
-                <option value="">-- Assign Plant (Optional) --</option>
-                {plants.map((p) => (
+                <option value="">-- Lock to Shuttle Point (Optional) --</option>
+                {locations.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.name} ({p.code})
                   </option>
@@ -379,7 +470,7 @@ export function ShuttleSettingsClient({
                   <div>
                     <div className="font-bold text-slate-900">{u.name}</div>
                     <div className="text-[11px] text-slate-500">
-                      {u.email} • {u.role?.code}
+                      {u.email} • {u.role?.code}{u.shuttleLocation ? ` • Locked: ${u.shuttleLocation.code}` : ""}
                     </div>
                   </div>
                   <button

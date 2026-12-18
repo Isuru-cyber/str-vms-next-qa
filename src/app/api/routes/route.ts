@@ -47,7 +47,7 @@ export async function POST(request: NextRequest) {
     if (auth.error) return auth.error;
     const user = auth.user;
 
-    if (!isAdmin(user) && !can(user, "dispatch_trips") && !can(user, "allocate_trips")) {
+    if (!isAdmin(user) && !can(user, "allocate_trips") && !can(user, "allocate_trips")) {
       return NextResponse.json(
         { message: "Forbidden: Dispatcher privileges required to create routes." },
         { status: 403 }
@@ -162,7 +162,7 @@ export async function PUT(request: NextRequest) {
     if (auth.error) return auth.error;
     const user = auth.user;
 
-    if (!isAdmin(user) && !can(user, "dispatch_trips") && !can(user, "allocate_trips")) {
+    if (!isAdmin(user) && !can(user, "allocate_trips") && !can(user, "allocate_trips")) {
       return NextResponse.json(
         { message: "Forbidden: Dispatcher privileges required to update routes." },
         { status: 403 }

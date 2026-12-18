@@ -44,14 +44,20 @@ export function ShuttleGateClient({
   const [offlineQueue, setOfflineQueue] = useState<any[]>([]);
   const [syncing, setSyncing] = useState(false);
 
-  const defaultPlantId =
-    user?.plantIds && user.plantIds.length > 0
-      ? String(user.plantIds[0])
-      : initialPlants[0]?.id
-      ? String(initialPlants[0].id)
-      : "";
+  const defaultPlantId = user?.shuttleLocationId
+    ? String(user.shuttleLocationId)
+    : user?.plantIds && user.plantIds.length > 0
+    ? String(user.plantIds[0])
+    : initialPlants[0]?.id
+    ? String(initialPlants[0].id)
+    : "";
   const [selectedPlantId, setSelectedPlantId] = useState<string>(defaultPlantId);
-  const isPlantLocked = user?.roleCode === "SECURITY_GATE" && user?.plantIds?.length === 1;
+  const isPlantLocked =
+    user?.roleCode === "SECURITY_GATE" &&
+    (Boolean(user?.shuttleLocationId) || user?.plantIds?.length === 1);
+
+  // OUT Confirmation Modal state
+  const [confirmOutVisit, setConfirmOutVisit] = useState<any | null>(null);
 
   // New Gate IN state
   const [selectedVehicleId, setSelectedVehicleId] = useState<string>("");
@@ -575,12 +581,34 @@ export function ShuttleGateClient({
 
                   <button
                     type="button"
-                    onClick={() => handleStage(visit, "OUT")}
+                    onClick={() => setConfirmOutVisit(visit)}
                     className="w-full h-14 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-base flex items-center justify-center gap-2 shadow-md active:scale-95"
                   >
                     <LogOut className="w-5 h-5" />
                     පිටත් විය (OUT)
                   </button>
+
+                  {visit.id > 0 && visit.loadStartTime && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const res = await fetch(`/api/shuttle/logs/${visit.id}`, {
+                          method: "PATCH",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({ mode: "UNDO_STAGE" }),
+                        });
+                        const data = await res.json();
+                        if (data.success) {
+                          setLogs((prev) => prev.map((l) => (l.id === visit.id ? data.log : l)));
+                          setBanner({ type: "warn", text: "අවසන් පියවර අවලංගු කරන ලදී" });
+                        }
+                      }}
+                      className="w-full h-10 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold flex items-center justify-center gap-1.5"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      අවසන් පියවර අවලංගු කරන්න (Undo)
+                    </button>
+                  )}
                 </div>
               </div>
             );
@@ -627,6 +655,39 @@ export function ShuttleGateClient({
       )}
 
       {/* Large Date/Time Picker Modal */}
+      {confirmOutVisit && (
+        <div className="fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-2xl border-2 border-rose-200 max-w-sm w-full p-5 space-y-4 text-center">
+            <div className="text-lg font-extrabold text-slate-900">
+              {confirmOutVisit.vehicle?.vehicleNumber}
+            </div>
+            <p className="text-sm font-bold text-slate-700">
+              ලොරිය පිටත් වීම (Gate OUT) තහවුරු කරන්නද?
+            </p>
+            <div className="flex gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => setConfirmOutVisit(null)}
+                className="flex-1 h-12 rounded-xl border border-slate-300 text-sm font-bold text-slate-700"
+              >
+                නැත
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const target = confirmOutVisit;
+                  setConfirmOutVisit(null);
+                  handleStage(target, "OUT");
+                }}
+                className="flex-1 h-12 rounded-xl bg-rose-600 text-white text-sm font-extrabold shadow-md"
+              >
+                ඔව්, පිටත් විය
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {showInPicker && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
           <LargeDateTimePicker

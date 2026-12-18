@@ -52,7 +52,7 @@ export async function GET(
     }
 
     if (!isAdmin(user)) {
-      if (!can(user, "dispatch_trips") && data.requesterId !== user.id) {
+      if (!can(user, "allocate_trips") && data.requesterId !== user.id) {
         return NextResponse.json({ message: "Forbidden: You do not have permission to view this request." }, { status: 403 });
       }
       if (user.plantIds && user.plantIds.length > 0 && !canAccessPlant(user, data.plantId)) {
@@ -100,7 +100,7 @@ export async function PUT(
     }
 
     if (!isAdmin(user)) {
-      if (!can(user, "dispatch_trips") && existing.requesterId !== user.id) {
+      if (!can(user, "allocate_trips") && existing.requesterId !== user.id) {
         return NextResponse.json({ message: "Forbidden: You cannot modify requests created by other users." }, { status: 403 });
       }
       if (user.plantIds && user.plantIds.length > 0 && !canAccessPlant(user, existing.plantId)) {
@@ -289,7 +289,7 @@ export async function DELETE(
     }
 
     if (!isAdmin(user)) {
-      if (!can(user, "dispatch_trips") && existing.requesterId !== user.id) {
+      if (!can(user, "allocate_trips") && existing.requesterId !== user.id) {
         return NextResponse.json({ message: "Forbidden: You cannot cancel requests created by other users." }, { status: 403 });
       }
       if (user.plantIds && user.plantIds.length > 0 && !canAccessPlant(user, existing.plantId)) {

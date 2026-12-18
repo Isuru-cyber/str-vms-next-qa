@@ -2,7 +2,7 @@ import React from "react";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
-import { can, isAdmin } from "@/lib/permission-utils";
+import { can, isAdmin, hasFgAccess, hasShuttleAccess } from "@/lib/permission-utils";
 import { ExecutiveAnalyticsClient } from "@/components/analytics/ExecutiveAnalyticsClient";
 import { getFuelRateMap } from "@/lib/fuel-rate";
 
@@ -17,6 +17,9 @@ export default async function AnalyticsPage() {
     redirect("/login");
   }
 
+  if (!hasFgAccess(user)) {
+    redirect(hasShuttleAccess(user) ? "/shuttle/gate" : "/login");
+  }
   if (!can(user, "view_analytics")) {
     redirect("/");
   }

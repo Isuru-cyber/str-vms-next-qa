@@ -107,7 +107,7 @@ export default async function RequestDetailPage({
 
   // Authorization Check (Prevent IDOR across plants and users)
   if (!isAdmin(user)) {
-    if (!can(user, "dispatch_trips") && !can(user, "allocate_trips") && request.requesterId !== user.id) {
+    if (!can(user, "allocate_trips") && !can(user, "allocate_trips") && request.requesterId !== user.id) {
       notFound();
     }
     if (user.plantIds && user.plantIds.length > 0 && !canAccessPlant(user, request.plantId)) {
