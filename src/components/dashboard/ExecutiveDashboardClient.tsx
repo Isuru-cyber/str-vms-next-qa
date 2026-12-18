@@ -450,7 +450,6 @@ export function ExecutiveDashboardClient({
     { id: "LAST_MONTH", label: "Last Month" },
     { id: "LAST_3_MONTHS", label: "Last 3 Months" },
     { id: "ALL_TIME", label: "All Time" },
-    { id: "CUSTOM", label: "Custom Range" },
   ];
 
   const renderFullscreenChartBody = () => {
@@ -522,65 +521,9 @@ export function ExecutiveDashboardClient({
 
   return (
     <div className="space-y-4 w-full min-w-0 pb-8">
-      {/* 1. TOP ACTION & DATE RANGE FILTER BAR */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-4 shadow-2xs space-y-3">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight">
-                FG Delivery Executive Command Center
-              </h1>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
-                {currentMonthLabel}
-              </span>
-            </div>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Live overview of trips, freight unit economics (Per KM / KG / CBM), fleet utilization &amp; final reports
-            </p>
-          </div>
-
-          {/* Direct Quick Action Links */}
-          <div className="flex flex-wrap items-center gap-1.5">
-            <Link
-              href="/requests/create"
-              className="h-8 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-2xs transition"
-            >
-              <PlusCircle className="w-3.5 h-3.5" />
-              <span>New Request</span>
-            </Link>
-            <Link
-              href="/allocations/fg"
-              className="h-8 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-2xs transition"
-            >
-              <Combine className="w-3.5 h-3.5" />
-              <span>Allocations</span>
-            </Link>
-            <Link
-              href="/trips"
-              className="h-8 px-3 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 transition"
-            >
-              <Truck className="w-3.5 h-3.5 text-indigo-600" />
-              <span>Delivery Trips</span>
-            </Link>
-            <Link
-              href="/reports"
-              className="h-8 px-3 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 transition"
-            >
-              <BarChart3 className="w-3.5 h-3.5 text-emerald-600" />
-              <span>Final Reports</span>
-            </Link>
-            <Link
-              href="/analytics"
-              className="h-8 px-3 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 transition"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-purple-600" />
-              <span>Analytics</span>
-            </Link>
-          </div>
-        </div>
-
-        {/* Filter Controls Row */}
-        <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2.5 border-t border-slate-100">
+      {/* 1. COMPACT DATE RANGE & PLANT FILTER BAR */}
+      <div className="bg-white rounded-2xl border border-slate-200 px-4 py-3 shadow-2xs">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider inline-flex items-center gap-1 mr-1">
               <Calendar className="w-3.5 h-3.5" /> Period:
@@ -590,9 +533,9 @@ export function ExecutiveDashboardClient({
                 key={btn.id}
                 type="button"
                 onClick={() => handlePresetClick(btn.id)}
-                className={`h-7 px-2.5 rounded-lg text-[11px] font-semibold transition cursor-pointer ${
+                className={`h-8 px-3 rounded-lg text-xs font-semibold transition cursor-pointer ${
                   datePreset === btn.id
-                    ? "bg-indigo-600 text-white shadow-2xs"
+                    ? "bg-indigo-600 text-white shadow-xs"
                     : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                 }`}
               >
@@ -602,8 +545,8 @@ export function ExecutiveDashboardClient({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {/* Custom Date Inputs */}
-            <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1">
+            {/* Date Range Inputs */}
+            <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2.5 h-8">
               <input
                 type="date"
                 value={customFrom}
@@ -611,10 +554,10 @@ export function ExecutiveDashboardClient({
                   setCustomFrom(e.target.value);
                   setDatePreset("CUSTOM");
                 }}
-                className="text-[11px] font-semibold text-slate-700 bg-transparent focus:outline-none"
+                className="text-xs font-semibold text-slate-700 bg-transparent focus:outline-none"
                 title="From Date"
               />
-              <span className="text-[10px] text-slate-400 font-bold">to</span>
+              <span className="text-[11px] text-slate-400 font-bold">to</span>
               <input
                 type="date"
                 value={customTo}
@@ -622,18 +565,18 @@ export function ExecutiveDashboardClient({
                   setCustomTo(e.target.value);
                   setDatePreset("CUSTOM");
                 }}
-                className="text-[11px] font-semibold text-slate-700 bg-transparent focus:outline-none"
+                className="text-xs font-semibold text-slate-700 bg-transparent focus:outline-none"
                 title="To Date"
               />
             </div>
 
             {/* Plant Filter */}
-            <div className="flex items-center gap-1 bg-slate-50 border border-slate-200 rounded-lg px-2 h-7">
-              <Filter className="w-3 h-3 text-slate-400" />
+            <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2.5 h-8">
+              <Filter className="w-3.5 h-3.5 text-slate-400" />
               <select
                 value={selectedPlantId}
                 onChange={(e) => setSelectedPlantId(e.target.value)}
-                className="text-[11px] font-semibold text-slate-700 bg-transparent focus:outline-none cursor-pointer"
+                className="text-xs font-semibold text-slate-700 bg-transparent focus:outline-none cursor-pointer"
               >
                 <option value="ALL">All Plants</option>
                 {initialPlants.map((p) => (
@@ -647,28 +590,28 @@ export function ExecutiveDashboardClient({
         </div>
       </div>
 
-      {/* 2. PRIMARY FINANCIAL & UNIT ECONOMICS KPI CARDS (Per KM, Per KG, Per CBM, Spend, Savings) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+      {/* 2. PRIMARY FINANCIAL & UNIT ECONOMICS KPI CARDS (Large, Crisp & Scannable) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-3.5">
         {/* Grand Total Spend */}
         <Link
           href="/reports"
-          className="group bg-white rounded-2xl border border-slate-200 hover:border-indigo-400 p-4 shadow-2xs transition flex flex-col justify-between"
+          className="group bg-white rounded-2xl border border-slate-200 border-t-4 border-t-indigo-600 hover:border-indigo-400 hover:shadow-md p-5 min-h-[132px] shadow-xs transition flex flex-col justify-between"
         >
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
               Total Spend
             </span>
-            <div className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center group-hover:bg-indigo-600 group-hover:text-white transition">
-              <DollarSign className="w-4 h-4" />
+            <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center group-hover:bg-indigo-600 group-hover:text-white transition shrink-0">
+              <DollarSign className="w-5 h-5" />
             </div>
           </div>
-          <div className="mt-2">
-            <p className="text-xl font-black text-slate-900 tabular-nums tracking-tight">
+          <div className="mt-3">
+            <p className="text-2xl font-black text-slate-900 tabular-nums tracking-tight leading-none">
               {formatCurrency(computed.grandTotalSpend)}
             </p>
-            <p className="text-[11px] text-slate-500 mt-1 flex items-center justify-between">
+            <p className="text-xs font-medium text-slate-500 mt-2 flex items-center justify-between">
               <span>Fuel: {formatCurrency(computed.totalFuelCost)}</span>
-              <ArrowUpRight className="w-3.5 h-3.5 text-indigo-500 opacity-70 group-hover:opacity-100" />
+              <ArrowUpRight className="w-4 h-4 text-indigo-500 opacity-75 group-hover:opacity-100" />
             </p>
           </div>
         </Link>
@@ -676,24 +619,24 @@ export function ExecutiveDashboardClient({
         {/* Freight Rate Per KM */}
         <Link
           href="/reports/km-based"
-          className="group bg-white rounded-2xl border border-slate-200 hover:border-blue-400 p-4 shadow-2xs transition flex flex-col justify-between"
+          className="group bg-white rounded-2xl border border-slate-200 border-t-4 border-t-blue-600 hover:border-blue-400 hover:shadow-md p-5 min-h-[132px] shadow-xs transition flex flex-col justify-between"
         >
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
               Cost Per KM
             </span>
-            <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center group-hover:bg-blue-600 group-hover:text-white transition">
-              <RouteIcon className="w-4 h-4" />
+            <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center group-hover:bg-blue-600 group-hover:text-white transition shrink-0">
+              <RouteIcon className="w-5 h-5" />
             </div>
           </div>
-          <div className="mt-2">
-            <p className="text-xl font-black text-blue-700 tabular-nums tracking-tight">
+          <div className="mt-3">
+            <p className="text-2xl font-black text-blue-700 tabular-nums tracking-tight leading-none">
               Rs. {formatNumber(computed.costPerKm, 2)}
-              <span className="text-xs font-semibold text-slate-400 ml-1">/ km</span>
+              <span className="text-xs font-bold text-slate-400 ml-1">/ km</span>
             </p>
-            <p className="text-[11px] text-slate-500 mt-1 flex items-center justify-between tabular-nums">
+            <p className="text-xs font-medium text-slate-500 mt-2 flex items-center justify-between tabular-nums">
               <span>{formatNumber(computed.totalKm, 1)} KM run</span>
-              <ArrowUpRight className="w-3.5 h-3.5 text-blue-500 opacity-70 group-hover:opacity-100" />
+              <ArrowUpRight className="w-4 h-4 text-blue-500 opacity-75 group-hover:opacity-100" />
             </p>
           </div>
         </Link>
@@ -701,24 +644,24 @@ export function ExecutiveDashboardClient({
         {/* Freight Rate Per KG */}
         <Link
           href="/analytics"
-          className="group bg-white rounded-2xl border border-slate-200 hover:border-purple-400 p-4 shadow-2xs transition flex flex-col justify-between"
+          className="group bg-white rounded-2xl border border-slate-200 border-t-4 border-t-purple-600 hover:border-purple-400 hover:shadow-md p-5 min-h-[132px] shadow-xs transition flex flex-col justify-between"
         >
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
               Cost Per KG
             </span>
-            <div className="w-8 h-8 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center group-hover:bg-purple-600 group-hover:text-white transition">
-              <Scale className="w-4 h-4" />
+            <div className="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center group-hover:bg-purple-600 group-hover:text-white transition shrink-0">
+              <Scale className="w-5 h-5" />
             </div>
           </div>
-          <div className="mt-2">
-            <p className="text-xl font-black text-purple-700 tabular-nums tracking-tight">
+          <div className="mt-3">
+            <p className="text-2xl font-black text-purple-700 tabular-nums tracking-tight leading-none">
               Rs. {formatNumber(computed.costPerKg, 2)}
-              <span className="text-xs font-semibold text-slate-400 ml-1">/ kg</span>
+              <span className="text-xs font-bold text-slate-400 ml-1">/ kg</span>
             </p>
-            <p className="text-[11px] text-slate-500 mt-1 flex items-center justify-between tabular-nums">
+            <p className="text-xs font-medium text-slate-500 mt-2 flex items-center justify-between tabular-nums">
               <span>{formatNumber(computed.totalKg, 0)} KG ({formatNumber(computed.totalKg / 1000, 1)} T)</span>
-              <ArrowUpRight className="w-3.5 h-3.5 text-purple-500 opacity-70 group-hover:opacity-100" />
+              <ArrowUpRight className="w-4 h-4 text-purple-500 opacity-75 group-hover:opacity-100" />
             </p>
           </div>
         </Link>
@@ -726,24 +669,24 @@ export function ExecutiveDashboardClient({
         {/* Freight Rate Per CBM */}
         <Link
           href="/analytics"
-          className="group bg-white rounded-2xl border border-slate-200 hover:border-teal-400 p-4 shadow-2xs transition flex flex-col justify-between"
+          className="group bg-white rounded-2xl border border-slate-200 border-t-4 border-t-teal-600 hover:border-teal-400 hover:shadow-md p-5 min-h-[132px] shadow-xs transition flex flex-col justify-between"
         >
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
               Cost Per CBM
             </span>
-            <div className="w-8 h-8 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center group-hover:bg-teal-600 group-hover:text-white transition">
-              <Box className="w-4 h-4" />
+            <div className="w-10 h-10 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center group-hover:bg-teal-600 group-hover:text-white transition shrink-0">
+              <Box className="w-5 h-5" />
             </div>
           </div>
-          <div className="mt-2">
-            <p className="text-xl font-black text-teal-700 tabular-nums tracking-tight">
+          <div className="mt-3">
+            <p className="text-2xl font-black text-teal-700 tabular-nums tracking-tight leading-none">
               Rs. {formatNumber(computed.costPerCbm, 2)}
-              <span className="text-xs font-semibold text-slate-400 ml-1">/ cbm</span>
+              <span className="text-xs font-bold text-slate-400 ml-1">/ cbm</span>
             </p>
-            <p className="text-[11px] text-slate-500 mt-1 flex items-center justify-between tabular-nums">
+            <p className="text-xs font-medium text-slate-500 mt-2 flex items-center justify-between tabular-nums">
               <span>{formatNumber(computed.totalCbm, 3)} CBM · {computed.totalBoxes.toLocaleString()} boxes</span>
-              <ArrowUpRight className="w-3.5 h-3.5 text-teal-500 opacity-70 group-hover:opacity-100" />
+              <ArrowUpRight className="w-4 h-4 text-teal-500 opacity-75 group-hover:opacity-100" />
             </p>
           </div>
         </Link>
@@ -751,18 +694,18 @@ export function ExecutiveDashboardClient({
         {/* Consolidation Savings */}
         <Link
           href="/reports"
-          className="group bg-gradient-to-br from-emerald-50 to-white rounded-2xl border border-emerald-200 hover:border-emerald-400 p-4 shadow-2xs transition flex flex-col justify-between"
+          className="group bg-gradient-to-br from-emerald-50/90 to-white rounded-2xl border border-emerald-200 border-t-4 border-t-emerald-600 hover:border-emerald-400 hover:shadow-md p-5 min-h-[132px] shadow-xs transition flex flex-col justify-between"
         >
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
+            <span className="text-xs font-bold uppercase tracking-wider text-emerald-800">
               Combine Savings
             </span>
-            <div className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center group-hover:bg-emerald-600 group-hover:text-white transition">
-              <TrendingUp className="w-4 h-4" />
+            <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center group-hover:bg-emerald-600 group-hover:text-white transition shrink-0">
+              <TrendingUp className="w-5 h-5" />
             </div>
           </div>
-          <div className="mt-2">
-            <p className="text-xl font-black text-emerald-700 tabular-nums tracking-tight">
+          <div className="mt-3">
+            <p className="text-2xl font-black text-emerald-700 tabular-nums tracking-tight leading-none">
               {formatCurrency(computed.totalNetSavings)}
             </p>
             <p className="text-[11px] text-emerald-700/80 mt-1 flex items-center justify-between tabular-nums font-medium">
@@ -774,29 +717,29 @@ export function ExecutiveDashboardClient({
       </div>
 
       {/* 3. OPERATIONAL & REPORTS SUMMARY STRIP (Clickable Shortcuts) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
         {/* Delivery Trips Summary */}
         <Link
           href="/trips"
-          className="bg-white rounded-xl border border-slate-200 hover:border-indigo-300 p-3.5 shadow-2xs transition flex items-center justify-between"
+          className="bg-white rounded-2xl border border-slate-200 hover:border-indigo-400 hover:shadow-md p-4 shadow-xs transition flex items-center justify-between"
         >
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
               Delivery Trips
             </p>
-            <div className="flex items-baseline gap-2 mt-1">
-              <span className="text-xl font-black text-slate-900 tabular-nums">
+            <div className="flex items-baseline gap-2 mt-1.5">
+              <span className="text-2xl font-black text-slate-900 tabular-nums">
                 {computed.totalTrips}
               </span>
-              <span className="text-[11px] font-bold text-emerald-600">
+              <span className="text-xs font-bold text-emerald-600">
                 {computed.completedTripsCount} Completed ({computed.completionPct.toFixed(0)}%)
               </span>
             </div>
-            <p className="text-[11px] text-slate-500 mt-0.5">
+            <p className="text-xs text-slate-500 mt-1">
               {computed.activeTripsCount} Active / Allocated
             </p>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+          <div className="w-11 h-11 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
             <Truck className="w-5 h-5" />
           </div>
         </Link>
@@ -804,25 +747,25 @@ export function ExecutiveDashboardClient({
         {/* Pending Requests Queue */}
         <Link
           href="/requests"
-          className="bg-white rounded-xl border border-slate-200 hover:border-amber-300 p-3.5 shadow-2xs transition flex items-center justify-between"
+          className="bg-white rounded-2xl border border-slate-200 hover:border-amber-400 hover:shadow-md p-4 shadow-xs transition flex items-center justify-between"
         >
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
               Requests Queue
             </p>
-            <div className="flex items-baseline gap-2 mt-1">
-              <span className="text-xl font-black text-slate-900 tabular-nums">
+            <div className="flex items-baseline gap-2 mt-1.5">
+              <span className="text-2xl font-black text-slate-900 tabular-nums">
                 {computed.pendingRequests.length}
               </span>
-              <span className="text-[11px] font-bold text-amber-600">
+              <span className="text-xs font-bold text-amber-600">
                 Pending ({computed.totalRequestsCount} total)
               </span>
             </div>
-            <p className="text-[11px] text-rose-600 font-semibold mt-0.5">
+            <p className="text-xs text-rose-600 font-semibold mt-1">
               {computed.urgentPending > 0 ? `${computed.urgentPending} Urgent / Critical` : "No urgent backlog"}
             </p>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+          <div className="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
             <FileText className="w-5 h-5" />
           </div>
         </Link>
@@ -830,25 +773,25 @@ export function ExecutiveDashboardClient({
         {/* Fleet Readiness */}
         <Link
           href="/fleet/vehicles"
-          className="bg-white rounded-xl border border-slate-200 hover:border-emerald-300 p-3.5 shadow-2xs transition flex items-center justify-between"
+          className="bg-white rounded-2xl border border-slate-200 hover:border-emerald-400 hover:shadow-md p-4 shadow-xs transition flex items-center justify-between"
         >
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
               Active Fleet Readiness
             </p>
-            <div className="flex items-baseline gap-2 mt-1">
-              <span className="text-xl font-black text-emerald-700 tabular-nums">
+            <div className="flex items-baseline gap-2 mt-1.5">
+              <span className="text-2xl font-black text-emerald-700 tabular-nums">
                 {computed.availableVehicles}
               </span>
-              <span className="text-[11px] font-semibold text-slate-500">
+              <span className="text-xs font-semibold text-slate-500">
                 / {computed.totalVehicles} Available
               </span>
             </div>
-            <p className="text-[11px] text-indigo-600 font-medium mt-0.5">
+            <p className="text-xs text-indigo-600 font-medium mt-1">
               {computed.allocatedVehicles} Currently Allocated
             </p>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+          <div className="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
             <CheckCircle2 className="w-5 h-5" />
           </div>
         </Link>
@@ -856,78 +799,78 @@ export function ExecutiveDashboardClient({
         {/* Fuel Rate & Report Shortcuts */}
         <Link
           href="/fuel-rates"
-          className="bg-white rounded-xl border border-slate-200 hover:border-sky-300 p-3.5 shadow-2xs transition flex items-center justify-between"
+          className="bg-white rounded-2xl border border-slate-200 hover:border-sky-400 hover:shadow-md p-4 shadow-xs transition flex items-center justify-between"
         >
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
               Monthly Fuel Index
             </p>
-            <div className="flex items-baseline gap-1.5 mt-1">
-              <span className="text-xl font-black text-slate-900 tabular-nums">
+            <div className="flex items-baseline gap-1.5 mt-1.5">
+              <span className="text-2xl font-black text-slate-900 tabular-nums">
                 Rs. {formatNumber(dieselRate, 2)}
               </span>
-              <span className="text-[11px] text-slate-400 font-semibold">/ L</span>
+              <span className="text-xs text-slate-400 font-semibold">/ L</span>
             </div>
-            <p className="text-[11px] text-sky-600 font-semibold mt-0.5">
+            <p className="text-xs text-sky-600 font-semibold mt-1">
               Manage Monthly Diesel Rates →
             </p>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
+          <div className="w-11 h-11 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
             <Fuel className="w-5 h-5" />
           </div>
         </Link>
       </div>
 
       {/* Direct Reports Navigation Strip */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
         <Link
           href="/reports/km-based"
-          className="bg-white rounded-xl border border-slate-200 hover:border-indigo-400 px-4 py-3 shadow-2xs transition flex items-center justify-between"
+          className="bg-white rounded-2xl border border-slate-200 border-l-4 border-l-indigo-600 hover:border-indigo-400 hover:shadow-md px-5 py-4 shadow-xs transition flex items-center justify-between"
         >
           <div>
-            <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-600">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-indigo-600">
               KM-Based Commercial Report
             </span>
-            <p className="text-sm font-black text-slate-900 tabular-nums mt-0.5">
+            <p className="text-lg font-black text-slate-900 tabular-nums mt-1">
               {formatCurrency(computed.kmBasedSpend)}
             </p>
           </div>
           <span className="text-xs font-bold text-indigo-600 inline-flex items-center gap-1">
-            Open <ArrowRight className="w-3.5 h-3.5" />
+            Open <ArrowRight className="w-4 h-4" />
           </span>
         </Link>
 
         <Link
           href="/reports/fixed"
-          className="bg-white rounded-xl border border-slate-200 hover:border-sky-400 px-4 py-3 shadow-2xs transition flex items-center justify-between"
+          className="bg-white rounded-2xl border border-slate-200 border-l-4 border-l-sky-600 hover:border-sky-400 hover:shadow-md px-5 py-4 shadow-xs transition flex items-center justify-between"
         >
           <div>
-            <span className="text-[10px] font-bold uppercase tracking-wider text-sky-600">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-sky-600">
               Fixed Contract Fleet Report
             </span>
-            <p className="text-sm font-black text-slate-900 tabular-nums mt-0.5">
+            <p className="text-lg font-black text-slate-900 tabular-nums mt-1">
               {formatCurrency(computed.fixedFleetSpend)}
             </p>
           </div>
           <span className="text-xs font-bold text-sky-600 inline-flex items-center gap-1">
-            Open <ArrowRight className="w-3.5 h-3.5" />
+            Open <ArrowRight className="w-4 h-4" />
           </span>
         </Link>
 
         <Link
           href="/reports/adhoc"
-          className="bg-white rounded-xl border border-slate-200 hover:border-amber-400 px-4 py-3 shadow-2xs transition flex items-center justify-between"
+          className="bg-white rounded-2xl border border-slate-200 border-l-4 border-l-amber-500 hover:border-amber-400 hover:shadow-md px-5 py-4 shadow-xs transition flex items-center justify-between"
         >
           <div>
-            <span className="text-[10px] font-bold uppercase tracking-wider text-amber-600">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-amber-600">
               Outside &amp; Ad-Hoc Hires Report
             </span>
-            <p className="text-sm font-black text-slate-900 tabular-nums mt-0.5">
+            <p className="text-lg font-black text-slate-900 tabular-nums mt-1">
               {formatCurrency(computed.adhocSpend)}
             </p>
           </div>
           <span className="text-xs font-bold text-amber-600 inline-flex items-center gap-1">
-            Open <ArrowRight className="w-3.5 h-3.5" />
+            Open <ArrowRight className="w-4 h-4" />
           </span>
         </Link>
       </div>
@@ -1014,51 +957,7 @@ export function ExecutiveDashboardClient({
           </div>
         </div>
 
-        {/* Chart 3: Plant-wise Spend & Cargo Volume */}
-        <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs flex flex-col">
-          <div className="flex items-center justify-between mb-3">
-            <div>
-              <h2 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
-                <Building2 className="w-4 h-4 text-indigo-600" />
-                <span>Plant-wise Spend &amp; Volume (CBM)</span>
-              </h2>
-              <p className="text-[11px] text-slate-500">
-                Proportional freight spend allocation &amp; cargo volume per plant
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              <Link
-                href="/analytics"
-                className="text-[11px] font-semibold text-indigo-600 hover:text-indigo-800 inline-flex items-center gap-1"
-              >
-                Analytics <ArrowUpRight className="w-3 h-3" />
-              </Link>
-              <button
-                type="button"
-                onClick={() => setFullscreenChart("plant_comparison")}
-                className="p-1.5 rounded-lg bg-slate-100 hover:bg-indigo-50 text-slate-600 hover:text-indigo-600 border border-slate-200 transition cursor-pointer"
-                title="View Chart Fullscreen"
-              >
-                <Maximize2 className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          </div>
-          <div className="h-[250px] w-full relative">
-            {computed.plantList.length > 0 ? (
-              <PlantComparisonBarChart
-                labels={computed.plantList.map((p) => p.code)}
-                spendData={computed.plantList.map((p) => Math.round(p.spend))}
-                cbmData={computed.plantList.map((p) => Number(p.cbm.toFixed(3)))}
-              />
-            ) : (
-              <div className="h-full flex items-center justify-center text-xs text-slate-400">
-                No plant spend data in selected period.
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Chart 4: Fleet Utilization + Top Vehicles */}
+        {/* Chart 3 (Left): Fleet Utilization + Top Vehicles */}
         <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs flex flex-col">
           <div className="flex items-center justify-between mb-3">
             <div>
@@ -1131,6 +1030,50 @@ export function ExecutiveDashboardClient({
               </div>
             </div>
           )}
+        </div>
+
+        {/* Chart 4 (Right): Plant-wise Spend & Cargo Volume */}
+        <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs flex flex-col">
+          <div className="flex items-center justify-between mb-3">
+            <div>
+              <h2 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                <Building2 className="w-4 h-4 text-indigo-600" />
+                <span>Plant-wise Spend &amp; Volume (CBM)</span>
+              </h2>
+              <p className="text-[11px] text-slate-500">
+                Proportional freight spend allocation &amp; cargo volume per plant
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <Link
+                href="/analytics"
+                className="text-[11px] font-semibold text-indigo-600 hover:text-indigo-800 inline-flex items-center gap-1"
+              >
+                Analytics <ArrowUpRight className="w-3 h-3" />
+              </Link>
+              <button
+                type="button"
+                onClick={() => setFullscreenChart("plant_comparison")}
+                className="p-1.5 rounded-lg bg-slate-100 hover:bg-indigo-50 text-slate-600 hover:text-indigo-600 border border-slate-200 transition cursor-pointer"
+                title="View Chart Fullscreen"
+              >
+                <Maximize2 className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+          <div className="h-[250px] w-full relative">
+            {computed.plantList.length > 0 ? (
+              <PlantComparisonBarChart
+                labels={computed.plantList.map((p) => p.code)}
+                spendData={computed.plantList.map((p) => Math.round(p.spend))}
+                cbmData={computed.plantList.map((p) => Number(p.cbm.toFixed(3)))}
+              />
+            ) : (
+              <div className="h-full flex items-center justify-center text-xs text-slate-400">
+                No plant spend data in selected period.
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
