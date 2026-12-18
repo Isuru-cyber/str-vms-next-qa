@@ -57,8 +57,14 @@ export async function POST(
       );
     }
 
-    // 4. Plant access scoping check for non-admin users
-    if (!isAdmin(user) && user.plantIds && user.plantIds.length > 0) {
+    // 4. Plant access scoping check for non-admin users (deny if no plants assigned)
+    if (!isAdmin(user)) {
+      if (!user.plantIds || user.plantIds.length === 0) {
+        return NextResponse.json(
+          { success: false, message: "Forbidden: No plant access assigned." },
+          { status: 403 }
+        );
+      }
       const hasPlantAccess = trip.tripRequests.some(
         (tr: any) => tr.request && canAccessPlant(user, tr.request.plantId)
       );

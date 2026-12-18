@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { can, isAdmin } from "@/lib/permissions";
+import { hasFgAccess, hasShuttleAccess } from "@/lib/permission-utils";
 import { ACTIVE_TRIP_STATUSES } from "@/lib/constants";
 import { CombineWorkbenchClient } from "@/components/allocations/CombineWorkbenchClient";
 import { ensureCurrentMonthFuelRate } from "@/lib/fuel-rate";
@@ -15,6 +16,12 @@ export default async function CombineWorkbenchPage({
 }) {
   const user = await getSession();
   if (!user) redirect("/login");
+  if (!hasFgAccess(user)) {
+    redirect(hasShuttleAccess(user) ? "/shuttle/gate" : "/login");
+  }
+  if (!isAdmin(user) && !can(user, "view_allocations") && !can(user, "allocate_trips")) {
+    redirect("/");
+  }
   const resolvedParams = await params;
   const tripId = parseInt(resolvedParams.id, 10);
 
@@ -51,9 +58,25 @@ export default async function CombineWorkbenchPage({
     notFound();
   }
 
+  // Enforce plant scoping for non-admin users
+  if (!isAdmin(user)) {
+    if (!user.plantIds || user.plantIds.length === 0) {
+      redirect("/allocations/fg");
+    }
+    if (
+      trip.tripRequests.length > 0 &&
+      !trip.tripRequests.some((tr: any) => tr.request && user.plantIds.includes(tr.request.plantId))
+    ) {
+      redirect("/allocations/fg");
+    }
+  }
+
+  const plantFilter = !isAdmin(user) ? { plantId: { in: user.plantIds } } : {};
+
   // Get unallocated requests (FG requests that are SUBMITTED or DRAFT and not in any active trip)
   const unallocatedRequests = await prisma.vehicleRequest.findMany({
     where: {
+      ...plantFilter,
       status: { in: ["SUBMITTED", "DRAFT"] },
       tripRequests: {
         none: {

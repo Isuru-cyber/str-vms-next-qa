@@ -6,11 +6,8 @@ import * as XLSX from "xlsx";
 
 export async function GET(req: NextRequest) {
   try {
-    const auth = await authorizeApi();
+    const auth = await authorizeApi({ superAdminOnly: true, action: "manage_backups" });
     if (auth.error) return auth.error;
-    if (!isAdmin(auth.user)) {
-      return NextResponse.json({ success: false, message: "Admin access required" }, { status: 403 });
-    }
 
     const { searchParams } = new URL(req.url);
     const format = searchParams.get("format") || "json";

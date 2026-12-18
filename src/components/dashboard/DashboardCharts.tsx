@@ -231,6 +231,12 @@ export const FleetUtilDoughnutChart: React.FC<FleetUtilChartProps> = ({
             backgroundColor: "#1e293b",
             padding: 8,
             bodyFont: { size: 11, family: "Inter" },
+            callbacks: {
+              label: (ctxItem) => {
+                if (total <= 0) return " No active fleet in filter";
+                return ` ${ctxItem.label}: ${ctxItem.raw}`;
+              },
+            },
           },
         },
         cutout: "70%",

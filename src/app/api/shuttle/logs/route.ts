@@ -35,12 +35,16 @@ export async function GET(req: NextRequest) {
     const dateToParam = searchParams.get("dateTo");
 
     const where: any = {};
-    if (locationIdParam) where.locationId = Number(locationIdParam);
+    if (!isAdmin(user) && user.shuttleLocationId) {
+      where.locationId = user.shuttleLocationId;
+    } else if (locationIdParam) {
+      where.locationId = Number(locationIdParam);
+    }
     if (vehicleIdParam) where.vehicleId = Number(vehicleIdParam);
     if (dateFromParam || dateToParam) {
       where.visitDate = {};
-      if (dateFromParam) where.visitDate.gte = new Date(dateFromParam);
-      if (dateToParam) where.visitDate.lte = new Date(dateToParam);
+      if (dateFromParam) where.visitDate.gte = new Date(`${dateFromParam}T00:00:00.000+05:30`);
+      if (dateToParam) where.visitDate.lte = new Date(`${dateToParam}T23:59:59.999+05:30`);
     }
 
     const [vehicles, locations, logs] = await Promise.all([
@@ -119,7 +123,17 @@ export async function POST(req: NextRequest) {
         isOfflineSync,
       } = item;
 
-      const resolvedLocId = locationId ? Number(locationId) : null;
+      const resolvedLocId = !isAdmin(user) && user.shuttleLocationId
+        ? user.shuttleLocationId
+        : locationId
+        ? Number(locationId)
+        : null;
+      if (!isAdmin(user) && user.shuttleLocationId && locationId && Number(locationId) !== user.shuttleLocationId) {
+        return NextResponse.json(
+          { success: false, message: "Forbidden: You are locked to your assigned Security Gate point." },
+          { status: 403 }
+        );
+      }
       if (!vehicleId || (!resolvedLocId && !plantId)) {
         return NextResponse.json(
           { success: false, message: "Vehicle and Delivery Point are required." },
@@ -162,11 +176,13 @@ export async function POST(req: NextRequest) {
         : recordedAt
         ? new Date(recordedAt)
         : new Date();
-      const visitDate = new Date(
-        effectiveInTime.getFullYear(),
-        effectiveInTime.getMonth(),
-        effectiveInTime.getDate()
-      );
+      const colomboDateStr = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Colombo",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      }).format(effectiveInTime);
+      const visitDate = new Date(`${colomboDateStr}T00:00:00.000Z`);
 
       const created = await prisma.shuttleVisitLog.create({
         data: {

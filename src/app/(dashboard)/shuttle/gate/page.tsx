@@ -40,6 +40,7 @@ export default async function ShuttleGatePage() {
     }),
     prisma.shuttleVisitLog.findMany({
       where: {
+        ...(!isAdmin(user) && user.shuttleLocationId ? { locationId: user.shuttleLocationId } : {}),
         OR: [
           { status: { not: "COMPLETED" } },
           { visitDate: { gte: todayStart } },

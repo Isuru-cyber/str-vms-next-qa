@@ -118,7 +118,7 @@ export function ExecutiveDashboardClient({
   const [customFrom, setCustomFrom] = useState<string>(defaultRange.from);
   const [customTo, setCustomTo] = useState<string>(defaultRange.to);
   const [selectedPlantId, setSelectedPlantId] = useState<string>("ALL");
-  const [fleetBasisFilter, setFleetBasisFilter] = useState<"ALL" | "KM_BASED" | "FIXED">("ALL");
+  const [fleetBasisFilter, setFleetBasisFilter] = useState<"ALL" | "KM_BASED" | "FIXED" | "ADHOC">("ALL");
   const [fullscreenChart, setFullscreenChart] = useState<FullscreenChartId>(null);
 
   // Close fullscreen modal on Escape
@@ -186,6 +186,7 @@ export function ExecutiveDashboardClient({
         const adhoc = isTripAdhoc(t);
         const fixed = !adhoc && isVehicleFixed(t.vehicle);
         if (fleetBasisFilter === "FIXED" && !fixed) return false;
+        if (fleetBasisFilter === "ADHOC" && !adhoc) return false;
         if (fleetBasisFilter === "KM_BASED" && (fixed || adhoc)) return false;
       }
       return true;
@@ -373,7 +374,7 @@ export function ExecutiveDashboardClient({
     // Fixed fleet rent (accurately pro-rated by date range + extra KM charges)
     let fixedFleetSpend = 0;
     const fixedVehicles = initialVehicles.filter((v) => isVehicleFixed(v));
-    if (fleetBasisFilter !== "KM_BASED" && selectedPlantId === "ALL") {
+    if (fleetBasisFilter !== "KM_BASED" && fleetBasisFilter !== "ADHOC" && selectedPlantId === "ALL") {
       let monthsMultiplier = 1;
       if (datePreset === "THIS_MONTH" || datePreset === "LAST_MONTH") {
         monthsMultiplier = 1;
@@ -415,6 +416,7 @@ export function ExecutiveDashboardClient({
     // Scoped fleet utilization buckets by fleetBasisFilter
     const scopedVehicles = initialVehicles.filter((v) => {
       if (fleetBasisFilter === "FIXED") return isVehicleFixed(v);
+      if (fleetBasisFilter === "ADHOC") return v.ownershipType === "ADHOC" || v.ownershipType === "ADHOC_HIRED";
       if (fleetBasisFilter === "KM_BASED") return !isVehicleFixed(v) && v.ownershipType !== "ADHOC" && v.ownershipType !== "ADHOC_HIRED";
       return true;
     });
@@ -628,13 +630,14 @@ export function ExecutiveDashboardClient({
               <Truck className="w-3.5 h-3.5 text-slate-400" />
               <select
                 value={fleetBasisFilter}
-                onChange={(e) => setFleetBasisFilter(e.target.value as "ALL" | "KM_BASED" | "FIXED")}
+                onChange={(e) => setFleetBasisFilter(e.target.value as "ALL" | "KM_BASED" | "FIXED" | "ADHOC")}
                 className="text-xs font-semibold text-slate-700 bg-transparent focus:outline-none cursor-pointer"
                 title="Filter by Fleet Basis"
               >
                 <option value="ALL">All Fleet</option>
                 <option value="KM_BASED">KM-Based Fleet</option>
                 <option value="FIXED">Fixed Fleet</option>
+                <option value="ADHOC">Ad-Hoc Fleet</option>
               </select>
             </div>
 

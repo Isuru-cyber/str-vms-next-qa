@@ -1,36 +1,26 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { jwtVerify } from "jose";
 
-function isSessionValid(token: string | undefined): boolean {
+const JWT_SECRET_KEY = new TextEncoder().encode(
+  process.env.JWT_SECRET || "str-vms-enterprise-secret-key-2026-secure"
+);
+
+async function isSessionValid(token: string | undefined): Promise<boolean> {
   if (!token) return false;
   try {
-    const parts = token.split(".");
-    if (parts.length !== 3) return false;
-    const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
-    const jsonPayload = decodeURIComponent(
-      atob(base64)
-        .split("")
-        .map((c) => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2))
-        .join("")
-    );
-    const payload = JSON.parse(jsonPayload);
+    const { payload } = await jwtVerify(token, JWT_SECRET_KEY);
     if (!payload || !payload.id) return false;
-    if (payload.exp && typeof payload.exp === "number") {
-      const nowInSeconds = Math.floor(Date.now() / 1000);
-      if (payload.exp < nowInSeconds) {
-        return false;
-      }
-    }
     return true;
   } catch {
     return false;
   }
 }
 
-export function middleware(request: NextRequest) {
+export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const token = request.cookies.get("str_vms_session")?.value;
-  const valid = isSessionValid(token);
+  const valid = await isSessionValid(token);
 
   // 1. If user is on the login page and has a valid session token, redirect to dashboard
   if (pathname === "/login") {

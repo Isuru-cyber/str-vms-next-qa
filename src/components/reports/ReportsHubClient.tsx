@@ -43,23 +43,23 @@ interface ReportsHubClientProps {
   currentMonth: string;
 }
 
-// Utility for exporting tables to CSV
+// Utility for exporting tables to CSV (Blob-safe for #, &, % characters)
 function exportToCsv(filename: string, headers: string[], rows: (string | number)[][]) {
-  const csvContent =
-    'data:text/csv;charset=utf-8,' +
-    [
-      headers.map((h) => `"${String(h).replace(/"/g, '""')}"`).join(','),
-      ...rows.map((row) =>
-        row.map((cell) => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(',')
-      ),
-    ].join('\n');
-  const encodedUri = encodeURI(csvContent);
+  const csvBody = [
+    headers.map((h) => `"${String(h).replace(/"/g, '""')}"`).join(','),
+    ...rows.map((row) =>
+      row.map((cell) => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(',')
+    ),
+  ].join('\n');
+  const blob = new Blob(['\uFEFF' + csvBody], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
-  link.setAttribute('href', encodedUri);
+  link.setAttribute('href', url);
   link.setAttribute('download', `${filename}.csv`);
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
+  URL.revokeObjectURL(url);
 }
 
 export function ReportsHubClient({
@@ -165,8 +165,9 @@ export function ReportsHubClient({
         };
       });
 
+      const isFixed = !isAdhoc && (v.paymentBasis === 'FIXED' || v.ownershipType === 'FIXED_CONTRACT');
       const reqShares = CostCalculator.allocateRequestCostShare(costComp.total_trip_cost, linkedReqs);
-      const savings = isAdhoc
+      const savings = isAdhoc || isFixed
         ? {
             standalone_total_cost: costComp.total_trip_cost,
             actual_combined_cost: costComp.total_trip_cost,

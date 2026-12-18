@@ -97,12 +97,26 @@ export function RequestCreateWizard({
   const [selectedSubOp, setSelectedSubOp] = useState<SubOperationOption | null>(null);
   const [selectedPlant, setSelectedPlant] = useState<PlantOption | null>(null);
 
-  // Today and Tomorrow strings
-  const todayStr = useMemo(() => new Date().toISOString().split("T")[0], []);
+  // Today and Tomorrow strings in Asia/Colombo (UTC+05:30)
+  const todayStr = useMemo(
+    () =>
+      new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Colombo",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      }).format(new Date()),
+    []
+  );
   const tomorrowStr = useMemo(() => {
     const d = new Date();
     d.setDate(d.getDate() + 1);
-    return d.toISOString().split("T")[0];
+    return new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Colombo",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(d);
   }, []);
 
   // Time Options strictly between 06:00 AM and 08:00 PM (1-hour intervals)

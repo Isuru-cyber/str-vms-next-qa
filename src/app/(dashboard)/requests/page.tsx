@@ -10,15 +10,19 @@ export default async function RequestsPage() {
   if (!user) redirect("/login");
   if (!hasFgAccess(user)) redirect(hasShuttleAccess(user) ? "/shuttle/gate" : "/login");
 
-  const isManagement = isAdmin(user) || can(user, "allocate_trips") || can(user, "allocate_trips");
+  const isManagement = isAdmin(user) || can(user, "allocate_trips");
 
   const whereClause: any = {};
   if (!isManagement) {
     // User-level requesters only see their own requests!
     whereClause.requesterId = user ? user.id : -1;
-  } else if (!isAdmin(user) && user?.plantIds?.length) {
-    // Non-admin management users (e.g. plant dispatchers) see requests for their assigned plants
-    whereClause.plantId = { in: user.plantIds };
+  } else if (!isAdmin(user)) {
+    // Non-admin management users (e.g. plant dispatchers) see requests for their assigned plants only
+    if (!user.plantIds || user.plantIds.length === 0) {
+      whereClause.id = -1;
+    } else {
+      whereClause.plantId = { in: user.plantIds };
+    }
   }
 
   const [requests, plants, operations] = await Promise.all([

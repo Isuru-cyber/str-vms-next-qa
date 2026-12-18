@@ -340,10 +340,20 @@ export function ShuttleGateClient({
   }, [plantLogs]);
 
   const todayLogs = useMemo(() => {
-    const todayStr = new Date().toISOString().slice(0, 10);
+    const toColomboDate = (val: Date | string) => {
+      const dt = typeof val === "string" ? new Date(val) : val;
+      if (isNaN(dt.getTime())) return "";
+      return new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Colombo",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      }).format(dt);
+    };
+    const todayStr = toColomboDate(new Date());
     return plantLogs.filter((l) => {
-      const d = (l.inTime || l.createdAt || "").slice(0, 10);
-      return d === todayStr;
+      const raw = l.inTime || l.createdAt;
+      return raw ? toColomboDate(raw) === todayStr : false;
     });
   }, [plantLogs]);
 

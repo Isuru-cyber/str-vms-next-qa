@@ -31,10 +31,30 @@ export async function PATCH(
       return NextResponse.json({ success: false, message: "Shuttle log not found" }, { status: 404 });
     }
 
+    // Server-side Gate Location Lock check for non-admin security gate officers
+    if (!isAdmin(user) && user.shuttleLocationId && existing.locationId !== user.shuttleLocationId) {
+      return NextResponse.json(
+        { success: false, message: "Forbidden: You can only modify logs for your assigned Security Gate point." },
+        { status: 403 }
+      );
+    }
+
     const body = await req.json();
     const { mode } = body;
 
     if (mode === "UNDO_STAGE") {
+      if (existing.outTime || existing.status === "COMPLETED") {
+        return NextResponse.json(
+          { success: false, message: "Cannot undo stage on a completed visit." },
+          { status: 400 }
+        );
+      }
+      if (!isAdmin(user) && Date.now() - new Date(existing.createdAt).getTime() > EDIT_WINDOW_MS) {
+        return NextResponse.json(
+          { success: false, message: "Undo window expired (15-minute limit)." },
+          { status: 400 }
+        );
+      }
       const updateData: any = {};
       let fieldChanged = "";
       let oldValue: string | null = null;
@@ -96,6 +116,12 @@ export async function PATCH(
     }
 
     if (mode === "STAGE") {
+      if (existing.outTime || existing.status === "COMPLETED") {
+        return NextResponse.json(
+          { success: false, message: "This visit is already COMPLETED and cannot be staged again." },
+          { status: 400 }
+        );
+      }
       const { stage, recordedAt, nextPlantId, remarks, isOfflineSync } = body;
       const eventTime = recordedAt ? new Date(recordedAt) : new Date();
       const updateData: any = { syncedAt: new Date() };

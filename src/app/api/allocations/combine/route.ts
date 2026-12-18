@@ -138,23 +138,23 @@ export async function POST(req: NextRequest) {
     ];
 
     if (modifyingActions.includes(action)) {
-      const checkTripId = body.tripId || body.sourceTripId;
-      if (checkTripId) {
+      const checkIds = [body.tripId, body.sourceTripId, body.targetTripId]
+        .map(Number)
+        .filter((n) => !isNaN(n) && n > 0);
+      for (const checkTripId of checkIds) {
         const existingTrip = await prisma.deliveryTrip.findUnique({
-          where: { id: Number(checkTripId) },
+          where: { id: checkTripId },
           select: { id: true, tripNo: true, status: true },
         });
 
-        if (existingTrip) {
-          if ((LOCKED_TRIP_STATUSES as readonly string[]).includes(existingTrip.status)) {
-            return NextResponse.json(
-              {
-                success: false,
-                message: `Action '${action}' not allowed: Trip #${existingTrip.tripNo} is in '${existingTrip.status}' status and cannot be modified or reversed.`,
-              },
-              { status: 400 }
-            );
-          }
+        if (existingTrip && (LOCKED_TRIP_STATUSES as readonly string[]).includes(existingTrip.status)) {
+          return NextResponse.json(
+            {
+              success: false,
+              message: `Action '${action}' not allowed: Trip #${existingTrip.tripNo} is in '${existingTrip.status}' status and cannot be modified or reversed.`,
+            },
+            { status: 400 }
+          );
         }
       }
     }

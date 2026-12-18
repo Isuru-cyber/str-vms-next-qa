@@ -12,7 +12,11 @@ export interface CurrentFuelRateInfo {
 }
 
 export function getCurrentPeriodMonth(date: Date = new Date()): string {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Colombo",
+    year: "numeric",
+    month: "2-digit",
+  }).format(date);
 }
 
 /**

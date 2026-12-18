@@ -1,14 +1,21 @@
 import React from "react";
+import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
+import { isAdmin } from "@/lib/permission-utils";
 import { RequestCreateWizard } from "@/components/requests/RequestCreateWizard";
 
 export default async function RequestCreatePage() {
   const user = await getSession();
+  if (!user) redirect("/login");
 
   const plantWhere: any = { active: 1 };
-  if (user && user.roleCode === "ENTRY_USER" && user.plantIds && user.plantIds.length > 0) {
-    plantWhere.id = { in: user.plantIds };
+  if (!isAdmin(user)) {
+    if (user.plantIds && user.plantIds.length > 0) {
+      plantWhere.id = { in: user.plantIds };
+    } else {
+      plantWhere.id = -1;
+    }
   }
 
   const [operations, subOperations, plants, locations, vehicleTypes] = await Promise.all([

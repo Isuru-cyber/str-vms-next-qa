@@ -55,7 +55,7 @@ export async function GET(
       if (!can(user, "allocate_trips") && data.requesterId !== user.id) {
         return NextResponse.json({ message: "Forbidden: You do not have permission to view this request." }, { status: 403 });
       }
-      if (user.plantIds && user.plantIds.length > 0 && !canAccessPlant(user, data.plantId)) {
+      if (!canAccessPlant(user, data.plantId)) {
         return NextResponse.json({ message: "Forbidden: Plant access restricted." }, { status: 403 });
       }
     }
@@ -103,7 +103,7 @@ export async function PUT(
       if (!can(user, "allocate_trips") && existing.requesterId !== user.id) {
         return NextResponse.json({ message: "Forbidden: You cannot modify requests created by other users." }, { status: 403 });
       }
-      if (user.plantIds && user.plantIds.length > 0 && !canAccessPlant(user, existing.plantId)) {
+      if (!canAccessPlant(user, existing.plantId)) {
         return NextResponse.json({ message: "Forbidden: Plant access restricted." }, { status: 403 });
       }
     }
@@ -293,7 +293,7 @@ export async function DELETE(
       if (!can(user, "allocate_trips") && existing.requesterId !== user.id) {
         return NextResponse.json({ message: "Forbidden: You cannot cancel requests created by other users." }, { status: 403 });
       }
-      if (user.plantIds && user.plantIds.length > 0 && !canAccessPlant(user, existing.plantId)) {
+      if (!canAccessPlant(user, existing.plantId)) {
         return NextResponse.json({ message: "Forbidden: Plant access restricted." }, { status: 403 });
       }
     }

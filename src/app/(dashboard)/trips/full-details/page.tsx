@@ -22,14 +22,18 @@ export default async function FullTripDetailsPage() {
   // If non-admin user has specific assigned plants, filter by those plants.
   // If user has company-wide access (no plantIds or isAdmin), show all trips.
   const where: any = {};
-  if (!isAdmin(user) && user.plantIds && user.plantIds.length > 0) {
-    where.tripRequests = {
-      some: {
-        request: {
-          plantId: { in: user.plantIds },
+  if (!isAdmin(user)) {
+    if (!user.plantIds || user.plantIds.length === 0) {
+      where.id = -1;
+    } else {
+      where.tripRequests = {
+        some: {
+          request: {
+            plantId: { in: user.plantIds },
+          },
         },
-      },
-    };
+      };
+    }
   }
 
   let trips: any[] = [];

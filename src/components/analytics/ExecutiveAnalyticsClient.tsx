@@ -153,13 +153,27 @@ export function ExecutiveAnalyticsClient({
 
   // Computed Trip Costs
   const computedTripCosts = useMemo(() => {
+    const dayCounts: Record<string, Record<string, number>> = {};
+    filteredTrips.forEach((trip) => {
+      const vId = String(trip.vehicleId || trip.vehicle?.id || 'unknown');
+      const d = trip.createdAt ? new Date(trip.createdAt) : null;
+      const dayKey =
+        d && !isNaN(d.getTime())
+          ? new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Colombo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d)
+          : '';
+      if (!dayCounts[vId]) dayCounts[vId] = {};
+      dayCounts[vId][dayKey] = (dayCounts[vId][dayKey] || 0) + 1;
+    });
+
     return filteredTrips.map((trip) => {
       const vehicle = trip.vehicle || {};
       const tripDieselRate = CostCalculator.resolveTripDieselRate(trip, fuelRatesMap, dieselRate);
       const km = Number(trip.plannedKm || trip.calculatedKm || 0);
       const isAdhoc =
+        vehicle.ownershipType === 'ADHOC' ||
         vehicle.ownershipType === 'ADHOC_HIRED' ||
         vehicle.paymentBasis === 'ADHOC' ||
+        trip.paymentBasis === 'ADHOC' ||
         Boolean(trip.isAdhoc) ||
         !trip.vehicleId;
       const isFixed =
@@ -167,6 +181,15 @@ export function ExecutiveAnalyticsClient({
         (vehicle.paymentBasis === 'FIXED' ||
           vehicle.ownershipType === 'FIXED_CONTRACT' ||
           Number(vehicle.monthlyFixedRate || 0) > 0);
+
+      const vIdStr = String(trip.vehicleId || vehicle.id || 'unknown');
+      const d = trip.createdAt ? new Date(trip.createdAt) : null;
+      const dayKey =
+        d && !isNaN(d.getTime())
+          ? new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Colombo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d)
+          : '';
+      const dayCount = dayCounts[vIdStr]?.[dayKey] || 1;
+      const workingDaysShare = dayCount > 0 ? 1 / dayCount : 1;
 
       let breakdown;
       if (isAdhoc) {
@@ -200,7 +223,8 @@ export function ExecutiveAnalyticsClient({
             profitPerKm: vehicle.profitPerKm,
             fixedCostPerDay: vehicle.fixedCostPerDay,
           },
-          tripDieselRate
+          tripDieselRate,
+          workingDaysShare
         );
       }
 

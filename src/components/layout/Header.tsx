@@ -470,14 +470,18 @@ export const Header: React.FC<HeaderProps> = ({
               <div className="border-t border-gray-100 my-1" />
 
               <div className="py-1">
-                <Link
-                  href="/settings"
-                  onClick={() => setProfileOpen(false)}
-                  className="flex items-center gap-2.5 px-4 py-2 text-xs text-gray-700 hover:bg-gray-50 hover:text-indigo-600 transition-colors"
-                >
-                  <Settings className="w-3.5 h-3.5 text-gray-400" />
-                  <span>System Settings</span>
-                </Link>
+                {(["SUPER_ADMIN", "ADMIN"].includes((user.roleCode || "").toUpperCase()) ||
+                  user.permissions?.includes("manage_users") ||
+                  user.permissions?.includes("manage_mail_templates")) && (
+                  <Link
+                    href="/settings"
+                    onClick={() => setProfileOpen(false)}
+                    className="flex items-center gap-2.5 px-4 py-2 text-xs text-gray-700 hover:bg-gray-50 hover:text-indigo-600 transition-colors"
+                  >
+                    <Settings className="w-3.5 h-3.5 text-gray-400" />
+                    <span>System Settings</span>
+                  </Link>
+                )}
 
                 <button
                   onClick={handleLogout}

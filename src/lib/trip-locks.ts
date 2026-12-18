@@ -2,7 +2,13 @@ import { prisma } from "@/lib/prisma";
 import type { TripLockConfig } from "@/lib/constants";
 
 export function getPreviousPeriodMonth(now: Date = new Date()): string {
-  const d = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  const ym = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Colombo",
+    year: "numeric",
+    month: "2-digit",
+  }).format(now);
+  const [y, m] = ym.split("-").map(Number);
+  const d = new Date(y, m - 2, 1);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 }
 

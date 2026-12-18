@@ -19,7 +19,7 @@ export default async function FixedFleetReportsPage() {
   if (!hasFgAccess(user)) redirect(hasShuttleAccess(user) ? "/shuttle/gate" : "/login");
   if (!isAdmin(user) && !can(user, "view_cost_reports")) redirect("/");
 
-  const data = await getReportsInitialData();
+  const data = await getReportsInitialData(user);
 
   return (
     <div className="w-full">

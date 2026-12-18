@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { authorizeApi } from "@/lib/permissions";
-import { isAdmin } from "@/lib/permission-utils";
+import { isAdmin, canManageRole } from "@/lib/permission-utils";
 
 export async function GET() {
   try {
@@ -126,9 +126,18 @@ export async function POST(req: NextRequest) {
 
     // Action 3: Toggle user active
     if (body.action === "TOGGLE_USER" && body.userId) {
-      const existing = await prisma.user.findUnique({ where: { id: Number(body.userId) } });
+      const existing = await prisma.user.findUnique({
+        where: { id: Number(body.userId) },
+        include: { role: true },
+      });
       if (!existing) {
         return NextResponse.json({ success: false, message: "User not found" }, { status: 404 });
+      }
+      if (!canManageRole(auth.user, existing.role?.code || "")) {
+        return NextResponse.json(
+          { success: false, message: "Forbidden: You cannot modify this user account." },
+          { status: 403 }
+        );
       }
       const updated = await prisma.user.update({
         where: { id: existing.id },

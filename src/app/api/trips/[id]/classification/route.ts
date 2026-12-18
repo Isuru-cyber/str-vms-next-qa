@@ -30,8 +30,14 @@ export async function PATCH(
       return NextResponse.json({ success: false, message: "Trip not found." }, { status: 404 });
     }
 
-    // Plant access check
-    if (!isAdmin(user) && user.plantIds && user.plantIds.length > 0) {
+    // Plant access check (deny if no plants assigned)
+    if (!isAdmin(user)) {
+      if (!user.plantIds || user.plantIds.length === 0) {
+        return NextResponse.json(
+          { success: false, message: "Forbidden: No plant access assigned." },
+          { status: 403 }
+        );
+      }
       const hasPlantAccess = trip.tripRequests.some(
         (tr: any) => tr.request && canAccessPlant(user, tr.request.plantId)
       );

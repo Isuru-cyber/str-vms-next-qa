@@ -155,17 +155,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
     },
   ];
 
+  const isCollapsed = collapsed && !mobileOpen;
+
   return (
     <aside
       className={cn(
         "bg-[var(--sidebar-bg)] text-[var(--sidebar-fg)] flex flex-col shrink-0 border-r border-[var(--sidebar-border)] min-h-screen select-none transition-all duration-300 ease-in-out z-50",
         "fixed md:static inset-y-0 left-0",
         mobileOpen ? "translate-x-0 shadow-2xl w-60" : "-translate-x-full md:translate-x-0",
-        collapsed ? "md:w-14" : "md:w-56"
+        isCollapsed ? "md:w-14" : "md:w-56"
       )}
     >
       {/* Brand Header */}
-      {collapsed ? (
+      {isCollapsed ? (
         <div className="h-14 flex items-center justify-center border-b border-[var(--sidebar-border)] px-2 shrink-0">
           <button
             type="button"

@@ -70,8 +70,11 @@ export async function GET(
       return NextResponse.json({ message: "Trip not found" }, { status: 404 });
     }
 
-    // Check plant access scope for non-admins
-    if (!isAdmin(user) && user.plantIds && user.plantIds.length > 0) {
+    // Check plant access scope for non-admins (deny if no plants assigned)
+    if (!isAdmin(user)) {
+      if (!user.plantIds || user.plantIds.length === 0) {
+        return NextResponse.json({ message: "Forbidden: No plant access assigned." }, { status: 403 });
+      }
       const hasPlantAccess = trip.tripRequests.some(
         (tr: any) => tr.request && canAccessPlant(user, tr.request.plantId)
       );
