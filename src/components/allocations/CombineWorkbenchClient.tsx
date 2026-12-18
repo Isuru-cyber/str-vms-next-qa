@@ -48,6 +48,8 @@ import { CostCalculator } from "@/lib/cost-calculator";
 import { formatCurrency, formatNumber } from "@/lib/utils";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 
+import { getTripReopenBlockReason, type TripLockConfig } from "@/lib/constants";
+
 interface CombineWorkbenchClientProps {
   initialTrip: any;
   initialLinkedRequests: any[];
@@ -55,6 +57,7 @@ interface CombineWorkbenchClientProps {
   activeTargetTrips: any[];
   routes: any[];
   dieselRate: number;
+  tripLockConfig?: TripLockConfig | null;
 }
 
 const DEFAULT_MAIL_TEMPLATES = [
@@ -91,6 +94,7 @@ export function CombineWorkbenchClient({
   activeTargetTrips,
   routes,
   dieselRate,
+  tripLockConfig = null,
 }: CombineWorkbenchClientProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -1272,7 +1276,7 @@ export function CombineWorkbenchClient({
                 <span>View Reports</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </Link>
-              {trip?.status === "COMPLETED" && (!trip?.reconciliations || trip?.reconciliations.length === 0) && (
+              {trip?.status === "COMPLETED" && !getTripReopenBlockReason(trip, tripLockConfig) && (
                 <button
                   type="button"
                   onClick={() => {

@@ -23,6 +23,7 @@ import {
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { formatNumber } from "@/lib/utils";
 import * as XLSX from "xlsx";
+import { getTripReopenBlockReason, type TripLockConfig } from "@/lib/constants";
 
 interface TripItem {
   id: number;
@@ -80,6 +81,7 @@ interface TripsRegistryProps {
   canEnterOdometer?: boolean;
   canManageGatePass?: boolean;
   canReopenTrip?: boolean;
+  tripLockConfig?: TripLockConfig | null;
 }
 
 export const TripsRegistry: React.FC<TripsRegistryProps> = ({
@@ -87,6 +89,7 @@ export const TripsRegistry: React.FC<TripsRegistryProps> = ({
   canEnterOdometer = true,
   canManageGatePass = true,
   canReopenTrip = false,
+  tripLockConfig = null,
 }) => {
   const router = useRouter();
   const [trips, setTrips] = useState<TripItem[]>(initialTrips);
@@ -918,10 +921,10 @@ export const TripsRegistry: React.FC<TripsRegistryProps> = ({
                               </button>
                             )}
 
-                          {/* Reopen Completed Trip Button (Admin / Authorized only) */}
+                          {/* Reopen Completed Trip Button (Hidden if day-limit expired or month-locked) */}
                           {canReopenTrip &&
                             t.status === "COMPLETED" &&
-                            (!t.reconciliations || t.reconciliations.length === 0) && (
+                            !getTripReopenBlockReason(t as any, tripLockConfig) && (
                               <button
                                 type="button"
                                 onClick={() => openReopenModal(t)}

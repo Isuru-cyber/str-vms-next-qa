@@ -71,8 +71,32 @@ export function SettingsHub({
 }: SettingsHubProps) {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<
-    'users' | 'activity_logs' | 'mail_template' | 'session_security' | 'display_limits' | 'backup'
+    'users' | 'activity_logs' | 'mail_template' | 'session_security' | 'display_limits' | 'trip_locks' | 'backup'
   >('users');
+
+  // Trip Locks & Month-End Protection State
+  const initialDayLimit = (() => {
+    const found = initialSettings.find((s: any) => s.settingKey === 'reopen_day_limit')?.settingValue;
+    return found !== undefined ? found : '3';
+  })();
+  const initialLockedMonths: string[] = (() => {
+    const found = initialSettings.find((s: any) => s.settingKey === 'locked_trip_months')?.settingValue;
+    try {
+      const arr = found ? JSON.parse(found) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch {
+      return [];
+    }
+  })();
+  const [reopenDayLimit, setReopenDayLimit] = useState<string>(initialDayLimit);
+  const [lockedMonths, setLockedMonths] = useState<string[]>(initialLockedMonths);
+  const [monthToLock, setMonthToLock] = useState<string>(() => {
+    const d = new Date();
+    const prev = new Date(d.getFullYear(), d.getMonth() - 1, 1);
+    return `${prev.getFullYear()}-${String(prev.getMonth() + 1).padStart(2, '0')}`;
+  });
+  const [tripLockSaving, setTripLockSaving] = useState(false);
+  const [tripLockMsg, setTripLockMsg] = useState<string | null>(null);
 
   // Users State
   const [userList, setUserList] = useState(initialUsers);
@@ -518,6 +542,14 @@ export function SettingsHub({
           }`}
         >
           <Sliders className="w-4 h-4" /> Data Display Limits
+        </button>
+        <button
+          onClick={() => setActiveTab('trip_locks')}
+          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap flex items-center gap-2 cursor-pointer ${
+            activeTab === 'trip_locks' ? 'bg-white shadow-xs text-indigo-700' : 'text-gray-600 hover:text-gray-900'
+          }`}
+        >
+          <Lock className="w-4 h-4" /> Trip Locks &amp; Month-End
         </button>
         <button
           onClick={() => setActiveTab('backup')}
@@ -1027,6 +1059,146 @@ export function SettingsHub({
           >
             {limitsSaved ? 'Display Preferences Saved!' : 'Save Display Preferences'}
           </button>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* TAB 5B: TRIP LOCKS & MONTH-END PROTECTION                                 */}
+      {/* ========================================================================= */}
+      {activeTab === 'trip_locks' && (
+        <div className="space-y-6">
+          {tripLockMsg && (
+            <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">
+              {tripLockMsg}
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Reopen Day Limit */}
+            <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-xs space-y-4">
+              <h3 className="text-sm font-extrabold text-gray-900 flex items-center gap-2">
+                <Lock className="w-4 h-4 text-indigo-600" />
+                Completed Trip Reopen Day Limit
+              </h3>
+              <p className="text-xs text-gray-500">
+                After a trip is marked <strong>COMPLETED</strong>, the Reopen button will automatically disappear after this many days (default: 3 days). Set to <code>0</code> to disable the day limit.
+              </p>
+              <div className="flex items-center gap-3">
+                <input
+                  type="number"
+                  min={0}
+                  value={reopenDayLimit}
+                  onChange={(e) => setReopenDayLimit(e.target.value)}
+                  className="w-32 text-sm font-bold border border-gray-300 rounded-xl px-3 py-2"
+                />
+                <span className="text-xs font-semibold text-gray-600">days after completion</span>
+              </div>
+              <button
+                type="button"
+                disabled={tripLockSaving}
+                onClick={async () => {
+                  setTripLockSaving(true);
+                  setTripLockMsg(null);
+                  try {
+                    const res = await fetch('/api/settings/trip-locks', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({ action: 'SAVE_DAY_LIMIT', reopenDayLimit }),
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                      setTripLockMsg(`Reopen day limit updated to ${data.config.reopenDayLimit} day(s).`);
+                      router.refresh();
+                    }
+                  } finally {
+                    setTripLockSaving(false);
+                  }
+                }}
+                className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer"
+              >
+                Save Day Limit
+              </button>
+            </div>
+
+            {/* Manual Month Lock / Unlock */}
+            <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-xs space-y-4">
+              <h3 className="text-sm font-extrabold text-gray-900 flex items-center gap-2">
+                <Lock className="w-4 h-4 text-rose-600" />
+                Month-End Report Protection (Manual Lock / Unlock)
+              </h3>
+              <p className="text-xs text-gray-500">
+                Locking a month prevents any completed trips in that month from being reopened, keeping Final Reports permanently immutable.
+              </p>
+              <div className="flex items-center gap-2">
+                <input
+                  type="month"
+                  value={monthToLock}
+                  onChange={(e) => setMonthToLock(e.target.value)}
+                  className="text-xs font-bold border border-gray-300 rounded-xl px-3 py-2"
+                />
+                <button
+                  type="button"
+                  disabled={tripLockSaving || !monthToLock}
+                  onClick={async () => {
+                    setTripLockSaving(true);
+                    setTripLockMsg(null);
+                    try {
+                      const res = await fetch('/api/settings/trip-locks', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ action: 'LOCK_MONTH', month: monthToLock }),
+                      });
+                      const data = await res.json();
+                      if (data.success) {
+                        setLockedMonths(data.config.lockedMonths);
+                        setTripLockMsg(`Month ${monthToLock} is now LOCKED.`);
+                        router.refresh();
+                      }
+                    } finally {
+                      setTripLockSaving(false);
+                    }
+                  }}
+                  className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer"
+                >
+                  Lock Month
+                </button>
+              </div>
+
+              <div className="space-y-2 pt-2 border-t border-gray-100">
+                <div className="text-[11px] font-bold text-gray-500 uppercase">Locked Months ({lockedMonths.length})</div>
+                {lockedMonths.length === 0 ? (
+                  <div className="text-xs text-gray-400">No months locked yet.</div>
+                ) : (
+                  <div className="flex flex-wrap gap-2">
+                    {lockedMonths.map((m) => (
+                      <div key={m} className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-800">
+                        <span>{m}</span>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const res = await fetch('/api/settings/trip-locks', {
+                              method: 'POST',
+                              headers: { 'Content-Type': 'application/json' },
+                              body: JSON.stringify({ action: 'UNLOCK_MONTH', month: m }),
+                            });
+                            const data = await res.json();
+                            if (data.success) {
+                              setLockedMonths(data.config.lockedMonths);
+                              setTripLockMsg(`Month ${m} unlocked.`);
+                              router.refresh();
+                            }
+                          }}
+                          className="text-[10px] underline text-rose-600 hover:text-rose-900 cursor-pointer"
+                        >
+                          Unlock
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
         </div>
       )}
 

@@ -2,6 +2,7 @@ import React from "react";
 import { notFound, redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
+import { getTripLockConfig } from "@/lib/trip-locks";
 import { isAdmin, can, canAccessPlant } from "@/lib/permissions";
 import { TripManifestView } from "@/components/trips/TripManifestView";
 
@@ -105,6 +106,7 @@ export default async function TripDetailPage({
   }
 
   const canReopenTrip = can(user, "reopen_trips") || isAdmin(user);
+  const tripLockConfig = await getTripLockConfig();
 
   return (
     <TripManifestView
@@ -112,6 +114,7 @@ export default async function TripDetailPage({
       companyName={companyName}
       systemName={systemName}
       canReopenTrip={canReopenTrip}
+      tripLockConfig={tripLockConfig}
     />
   );
 }

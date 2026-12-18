@@ -5,6 +5,7 @@ import { getSession } from "@/lib/auth";
 import { ACTIVE_TRIP_STATUSES } from "@/lib/constants";
 import { CombineWorkbenchClient } from "@/components/allocations/CombineWorkbenchClient";
 import { ensureCurrentMonthFuelRate } from "@/lib/fuel-rate";
+import { getTripLockConfig } from "@/lib/trip-locks";
 
 export default async function CombineWorkbenchPage({
   params,
@@ -213,6 +214,8 @@ export default async function CombineWorkbenchPage({
       : null,
   }));
 
+  const tripLockConfig = await getTripLockConfig();
+
   return (
     <CombineWorkbenchClient
       initialTrip={formattedTrip}
@@ -221,6 +224,7 @@ export default async function CombineWorkbenchPage({
       activeTargetTrips={formattedTargetTrips}
       routes={formattedRoutes}
       dieselRate={dieselRate}
+      tripLockConfig={tripLockConfig}
     />
   );
 }

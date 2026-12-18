@@ -6,14 +6,17 @@ import { Header } from "./Header";
 import { ThemeProvider } from "./ThemeContext";
 import { FirstLoginPasswordModal } from "./FirstLoginPasswordModal";
 import { MonthlyFuelRateAlertModal } from "./MonthlyFuelRateAlertModal";
+import { MonthEndLockAlertModal } from "./MonthEndLockAlertModal";
 import { SessionUser } from "@/lib/auth";
 import type { CurrentFuelRateInfo } from "@/lib/fuel-rate";
+import type { TripLockConfig } from "@/lib/constants";
 
 interface AppShellProps {
   user: SessionUser | null;
   children: React.ReactNode;
   unreadNotifications?: number;
   fuelRateInfo?: CurrentFuelRateInfo | null;
+  tripLockConfig?: TripLockConfig | null;
 }
 
 export const AppShell: React.FC<AppShellProps> = ({
@@ -21,6 +24,7 @@ export const AppShell: React.FC<AppShellProps> = ({
   children,
   unreadNotifications = 0,
   fuelRateInfo = null,
+  tripLockConfig = null,
 }) => {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
@@ -77,6 +81,7 @@ export const AppShell: React.FC<AppShellProps> = ({
         </div>
         <FirstLoginPasswordModal user={user} />
         <MonthlyFuelRateAlertModal user={user} fuelRateInfo={fuelRateInfo} />
+        <MonthEndLockAlertModal user={user} tripLockConfig={tripLockConfig} />
       </div>
     </ThemeProvider>
   );

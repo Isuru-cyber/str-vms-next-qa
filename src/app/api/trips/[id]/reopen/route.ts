@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { authorizeApi, isAdmin, canAccessPlant } from "@/lib/permissions";
+import { getTripLockConfig } from "@/lib/trip-locks";
+import { getTripReopenBlockReason } from "@/lib/constants";
 
 export async function POST(
   request: NextRequest,
@@ -94,12 +96,14 @@ export async function POST(
       );
     }
 
-    // 6. Status check: Only COMPLETED trips can be reopened back to ASSIGNED
-    if (trip.status !== "COMPLETED") {
+    // 6. Status, Month-End Lock & Day-Limit checks
+    const lockConfig = await getTripLockConfig();
+    const blockReason = getTripReopenBlockReason(trip, lockConfig);
+    if (blockReason) {
       return NextResponse.json(
         {
           success: false,
-          message: `Only COMPLETED trips can be stepped back to ASSIGNED. Current trip status is '${trip.status}'.`,
+          message: blockReason,
         },
         { status: 400 }
       );

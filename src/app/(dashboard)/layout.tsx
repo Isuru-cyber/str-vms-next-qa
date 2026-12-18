@@ -4,6 +4,7 @@ import { getSession } from "@/lib/auth";
 import { AppShell } from "@/components/layout/AppShell";
 import { prisma } from "@/lib/prisma";
 import { ensureCurrentMonthFuelRate } from "@/lib/fuel-rate";
+import { getTripLockConfig } from "@/lib/trip-locks";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +19,7 @@ export default async function DashboardLayout({
     redirect("/login");
   }
 
-  const [unreadCount, fuelRateInfo] = await Promise.all([
+  const [unreadCount, fuelRateInfo, tripLockConfig] = await Promise.all([
     prisma.notification
       .count({
         where: {
@@ -28,10 +29,16 @@ export default async function DashboardLayout({
       })
       .catch(() => 0),
     ensureCurrentMonthFuelRate(),
+    getTripLockConfig(),
   ]);
 
   return (
-    <AppShell user={user} unreadNotifications={unreadCount} fuelRateInfo={fuelRateInfo}>
+    <AppShell
+      user={user}
+      unreadNotifications={unreadCount}
+      fuelRateInfo={fuelRateInfo}
+      tripLockConfig={tripLockConfig}
+    >
       {children}
     </AppShell>
   );

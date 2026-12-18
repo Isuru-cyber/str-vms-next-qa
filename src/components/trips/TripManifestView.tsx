@@ -28,12 +28,14 @@ import {
 } from "lucide-react";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { formatNumber, formatCurrency } from "@/lib/utils";
+import { getTripReopenBlockReason, type TripLockConfig } from "@/lib/constants";
 
 interface TripManifestProps {
   trip: any;
   companyName?: string;
   systemName?: string;
   canReopenTrip?: boolean;
+  tripLockConfig?: TripLockConfig | null;
 }
 
 export const TripManifestView: React.FC<TripManifestProps> = ({
@@ -41,6 +43,7 @@ export const TripManifestView: React.FC<TripManifestProps> = ({
   companyName = "STR",
   systemName = "Transport Management System",
   canReopenTrip = false,
+  tripLockConfig = null,
 }) => {
   const router = useRouter();
 
@@ -262,7 +265,7 @@ export const TripManifestView: React.FC<TripManifestProps> = ({
 
           {canReopenTrip &&
             tripState.status === "COMPLETED" &&
-            (!tripState.reconciliations || tripState.reconciliations.length === 0) && (
+            !getTripReopenBlockReason(tripState, tripLockConfig) && (
               <button
                 type="button"
                 onClick={() => {

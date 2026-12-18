@@ -4,6 +4,7 @@ import { getSession } from "@/lib/auth";
 import { isAdmin, can } from "@/lib/permissions";
 import { redirect } from "next/navigation";
 import { TripsRegistry } from "@/components/trips/TripsRegistry";
+import { getTripLockConfig } from "@/lib/trip-locks";
 
 export const dynamic = "force-dynamic";
 
@@ -66,6 +67,7 @@ export default async function TripsPage() {
   const canEnterOdometer = can(user, "enter_odometer") || isAdmin(user);
   const canManageGatePass = can(user, "issue_gate_pass") || can(user, "dispatch_trips") || can(user, "dispatch_audit") || isAdmin(user);
   const canReopenTrip = can(user, "reopen_trips") || isAdmin(user);
+  const tripLockConfig = await getTripLockConfig();
 
   return (
     <TripsRegistry
@@ -73,6 +75,7 @@ export default async function TripsPage() {
       canEnterOdometer={canEnterOdometer}
       canManageGatePass={canManageGatePass}
       canReopenTrip={canReopenTrip}
+      tripLockConfig={tripLockConfig}
     />
   );
 }
