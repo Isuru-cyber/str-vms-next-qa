@@ -428,27 +428,64 @@ export const TripsRegistry: React.FC<TripsRegistryProps> = ({
     }
   };
 
+  // Clear Actual KM (Revert to Route KM)
+  const handleClearKm = async () => {
+    if (!selectedTrip) return;
+    setSavingKm(true);
+    setKmError(null);
+    try {
+      const res = await fetch(`/api/trips/${selectedTrip.id}/odometer`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ actualKm: null }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.message || "Failed to clear actual KM.");
+      }
+      setTrips((prev) =>
+        prev.map((t) =>
+          t.id === selectedTrip.id
+            ? { ...t, actualKm: null, varianceKm: null, varianceReason: null }
+            : t
+        )
+      );
+      setKmModalOpen(false);
+      router.refresh();
+    } catch (err: any) {
+      setKmError(err.message || "An error occurred.");
+    } finally {
+      setSavingKm(false);
+    }
+  };
+
   // Export to Excel
   const handleExportExcel = () => {
     const rows = filteredTrips.map((t) => {
       const planned = Number(t.plannedKm || 0);
+      const actual = Number(t.actualKm || 0);
+      const variance = actual > 0 ? actual - planned : null;
       return {
         "Trip Number": t.tripNo,
-        "Created Date": new Date(t.createdAt).toISOString().slice(0, 10),
+        "Created Date": new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Colombo" }).format(new Date(t.createdAt)),
         "Status": t.status,
         "Vehicle Number": t.vehicle?.vehicleNumber || "-",
         "Driver Name": t.driver?.name || "-",
         "Driver Mobile": t.driver?.mobile || "-",
         "Route Corridor": t.route?.routeName || "-",
         "Cargo Requests": t.tripRequests.length,
-        "Distance (KM)": planned,
+        "Route Distance (KM)": planned,
+        "Actual Distance (KM)": actual > 0 ? actual : "-",
+        "Variance (KM)": variance !== null ? Number(variance.toFixed(1)) : "-",
+        "Variance Reason": t.varianceReason || "-",
       };
     });
 
     const ws = XLSX.utils.json_to_sheet(rows);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "DeliveryTrips");
-    XLSX.writeFile(wb, `STR_Delivery_Trips_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    const todayStr = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Colombo" }).format(new Date());
+    XLSX.writeFile(wb, `STR_Delivery_Trips_${todayStr}.xlsx`);
   };
 
   // Real-time variance calculation in modal
@@ -626,14 +663,15 @@ export const TripsRegistry: React.FC<TripsRegistryProps> = ({
                 <th className="py-2.5 px-3 w-40 whitespace-nowrap">Driver</th>
                 <th className="py-2.5 px-3 min-w-[240px]">Route Corridor</th>
                 <th className="py-2.5 px-3 w-28 text-center whitespace-nowrap">Requests</th>
-                <th className="py-2.5 px-3 w-28 text-right whitespace-nowrap">Distance (KM)</th>
-                <th className="py-2.5 px-3 w-32 text-right pr-4 whitespace-nowrap">Actions</th>
+                <th className="py-2.5 px-3 w-28 text-right whitespace-nowrap">Route (KM)</th>
+                <th className="py-2.5 px-3 w-32 text-right whitespace-nowrap">Actual (KM)</th>
+                <th className="py-2.5 px-3 w-36 text-right pr-4 whitespace-nowrap">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
               {visibleTrips.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="p-8 text-center text-gray-400">
+                  <td colSpan={10} className="p-8 text-center text-gray-400">
                     No trips match the selected criteria.
                   </td>
                 </tr>
@@ -726,9 +764,53 @@ export const TripsRegistry: React.FC<TripsRegistryProps> = ({
                         {formatNumber(plannedKmVal, 1)} KM
                       </td>
 
+                      {/* Actual Distance (KM) */}
+                      <td className="py-2.5 px-3 text-right whitespace-nowrap tabular-nums">
+                        {hasActualKm ? (
+                          <div className="inline-flex items-center gap-1.5 justify-end">
+                            <span className="font-bold text-slate-900 text-xs">
+                              {formatNumber(actualKmVal, 1)} KM
+                            </span>
+                            {varianceVal !== null && (
+                              <span
+                                className={`text-[10px] font-bold px-1.5 py-0.2 rounded ${
+                                  varianceVal > 10
+                                    ? "bg-amber-100 text-amber-800 border border-amber-300"
+                                    : varianceVal >= 0
+                                    ? "bg-emerald-100 text-emerald-800 border border-emerald-300"
+                                    : "bg-blue-100 text-blue-800 border border-blue-300"
+                                }`}
+                                title={t.varianceReason ? `Reason: ${t.varianceReason}` : "Variance (Actual - Route)"}
+                              >
+                                {varianceVal >= 0 ? `+${varianceVal.toFixed(1)}` : varianceVal.toFixed(1)}
+                              </span>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="text-[11px] text-slate-400 font-medium">
+                            — (Route)
+                          </span>
+                        )}
+                      </td>
+
                       {/* Action */}
-                      <td className="py-2.5 px-3 w-32 text-right whitespace-nowrap pr-4">
+                      <td className="py-2.5 px-3 w-36 text-right whitespace-nowrap pr-4">
                         <div className="flex items-center justify-end gap-1.5">
+                          {/* Enter / Edit Actual KM Button */}
+                          {canEnterOdometer && t.status !== "CANCELLED" && (
+                            <button
+                              type="button"
+                              onClick={() => openKmModal(t)}
+                              className={`inline-flex items-center justify-center w-7 h-7 rounded-lg border transition-all shadow-2xs cursor-pointer ${
+                                hasActualKm
+                                  ? "bg-amber-50 hover:bg-amber-100 text-amber-700 border-amber-200"
+                                  : "bg-indigo-50 hover:bg-indigo-100 text-indigo-600 border-indigo-200"
+                              }`}
+                              title={hasActualKm ? "Edit Actual KM" : "Enter Actual KM"}
+                            >
+                              <Gauge className="w-3.5 h-3.5" />
+                            </button>
+                          )}
                           {/* View Trip Details Icon Button */}
                           <Link
                             href={`/trips/${t.id}`}
@@ -771,6 +853,146 @@ export const TripsRegistry: React.FC<TripsRegistryProps> = ({
           </table>
         </div>
       </div>
+
+      {/* Modal: Record Actual KM */}
+      {kmModalOpen && selectedTrip && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 bg-black/50 backdrop-blur-2xs">
+          <div className="bg-white rounded-2xl shadow-2xl border border-gray-200 w-full max-w-md overflow-hidden">
+            <div className="p-4 bg-slate-900 text-white flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Gauge className="w-5 h-5 text-amber-400" />
+                <div>
+                  <h3 className="font-bold text-sm tracking-tight">
+                    Actual Distance (KM) — {selectedTrip.tripNo}
+                  </h3>
+                  <p className="text-[11px] text-slate-300">
+                    Overrides Route KM in Reports &amp; Analytics when entered
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setKmModalOpen(false)}
+                className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveKm} className="p-4 space-y-3.5 text-xs">
+              <div className="p-3 bg-gray-50 rounded-xl border border-gray-200 space-y-1.5">
+                <div className="flex justify-between items-center text-gray-700">
+                  <span className="text-gray-500 font-medium">Vehicle:</span>
+                  <span className="font-bold text-gray-900">{selectedTrip.vehicle?.vehicleNumber || "-"}</span>
+                </div>
+                <div className="flex justify-between items-center text-gray-700">
+                  <span className="text-gray-500 font-medium">Route:</span>
+                  <span className="font-semibold text-gray-800 truncate max-w-[230px]">
+                    {selectedTrip.route?.routeName || "-"}
+                  </span>
+                </div>
+                <div className="flex justify-between items-center text-gray-700 pt-1 border-t border-gray-200">
+                  <span className="text-gray-500 font-medium">Route Planned Distance:</span>
+                  <span className="font-bold text-indigo-700 tabular-nums">
+                    {formatNumber(modalPlannedKm, 1)} KM
+                  </span>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-gray-800 mb-1">
+                  Actual Distance Driven (KM) <span className="text-rose-600">*</span>
+                </label>
+                <input
+                  type="number"
+                  step="0.1"
+                  min="0.1"
+                  required
+                  placeholder="Enter actual KM (e.g. 46.5)"
+                  value={actualKmInput}
+                  onChange={(e) => setActualKmInput(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-gray-300 text-sm font-bold tabular-nums focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none"
+                />
+              </div>
+
+              {modalVariance !== null && (
+                <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50 border border-slate-200">
+                  <span className="font-medium text-slate-600">Variance (Actual − Route):</span>
+                  <span className={`font-bold tabular-nums ${modalVariance > 10 ? "text-amber-700" : modalVariance >= 0 ? "text-emerald-700" : "text-blue-700"}`}>
+                    {modalVariance >= 0 ? `+${modalVariance.toFixed(1)}` : modalVariance.toFixed(1)} KM
+                  </span>
+                </div>
+              )}
+
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 mb-1">
+                  Variance Reason (Optional)
+                </label>
+                <select
+                  value={varianceReasonPreset}
+                  onChange={(e) => setVarianceReasonPreset(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-gray-300 text-xs font-medium bg-white focus:ring-2 focus:ring-indigo-500 outline-none"
+                >
+                  <option value="Within Tolerance / Normal">Within Tolerance / Normal</option>
+                  <option value="Driver Home Travel (Approved)">Driver Home Travel (Approved)</option>
+                  <option value="Fuel Station Detour">Fuel Station Detour</option>
+                  <option value="Traffic / Highway Detour">Traffic / Highway Detour</option>
+                  <option value="Customer Bay Repositioning">Customer Bay Repositioning</option>
+                  <option value="Other">Other (Specify)</option>
+                </select>
+                {varianceReasonPreset === "Other" && (
+                  <input
+                    type="text"
+                    value={varianceReasonCustom}
+                    onChange={(e) => setVarianceReasonCustom(e.target.value)}
+                    placeholder="Enter custom reason..."
+                    className="mt-2 w-full px-3 py-2 rounded-xl border border-gray-300 text-xs focus:ring-2 focus:ring-indigo-500 outline-none"
+                  />
+                )}
+              </div>
+
+              {kmError && (
+                <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-1.5">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  <span>{kmError}</span>
+                </div>
+              )}
+
+              <div className="flex items-center justify-between gap-2 pt-2 border-t border-gray-100">
+                {selectedTrip.actualKm ? (
+                  <button
+                    type="button"
+                    onClick={handleClearKm}
+                    disabled={savingKm}
+                    className="px-3 py-2 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 font-semibold cursor-pointer"
+                  >
+                    Clear (Use Route KM)
+                  </button>
+                ) : (
+                  <span />
+                )}
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setKmModalOpen(false)}
+                    disabled={savingKm}
+                    className="px-3.5 py-2 rounded-xl border border-gray-200 text-gray-600 hover:bg-gray-50 font-semibold cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={savingKm}
+                    className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold shadow-xs cursor-pointer disabled:opacity-50"
+                  >
+                    {savingKm ? "Saving..." : "Save Actual KM"}
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* Modal: Reopen Completed Trip (COMPLETED -> ASSIGNED) */}
       {reopenModalOpen && selectedTripForReopen && (

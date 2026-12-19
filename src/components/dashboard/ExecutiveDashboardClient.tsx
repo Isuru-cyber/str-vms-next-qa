@@ -252,7 +252,7 @@ export function ExecutiveDashboardClient({
 
     const enrichedTrips = filteredTrips.map((t) => {
       const v = t.vehicle || {};
-      const km = Number(t.plannedKm || 0);
+      const km = Number(t.actualKm) > 0 ? Number(t.actualKm) : Number(t.plannedKm || 0);
 
       const isCompleted = ["COMPLETED", "RECONCILED", "FINALIZED", "CLOSED"].includes(t.status);
       if (isCompleted) completedTripsCount++;

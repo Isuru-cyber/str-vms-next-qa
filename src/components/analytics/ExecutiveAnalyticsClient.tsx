@@ -168,7 +168,7 @@ export function ExecutiveAnalyticsClient({
     return filteredTrips.map((trip) => {
       const vehicle = trip.vehicle || {};
       const tripDieselRate = CostCalculator.resolveTripDieselRate(trip, fuelRatesMap, dieselRate);
-      const km = Number(trip.plannedKm || trip.calculatedKm || 0);
+      const km = Number(trip.actualKm) > 0 ? Number(trip.actualKm) : Number(trip.plannedKm || trip.calculatedKm || 0);
       const isAdhoc =
         vehicle.ownershipType === 'ADHOC' ||
         vehicle.ownershipType === 'ADHOC_HIRED' ||

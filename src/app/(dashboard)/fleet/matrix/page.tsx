@@ -111,8 +111,15 @@ export default async function FleetMatrixPage({
         });
 
         const dayPlannedKm = dayTrips.reduce((sum: number, t: any) => sum + (Number(t.plannedKm) || 0), 0);
-        const dayActualKm = dayTrips.length > 0 ? dayPlannedKm : null;
-        const dayVariance = dayActualKm !== null ? 0 : null;
+        const dayActualKm =
+          dayTrips.length > 0
+            ? dayTrips.reduce(
+                (sum: number, t: any) =>
+                  sum + (Number(t.actualKm) > 0 ? Number(t.actualKm) : Number(t.plannedKm) || 0),
+                0
+              )
+            : null;
+        const dayVariance = dayActualKm !== null ? Number((dayActualKm - dayPlannedKm).toFixed(1)) : null;
 
         let status = "OFF";
         if (dayLog) {

@@ -111,6 +111,7 @@ export default async function DashboardPage() {
           createdAt: true,
           completedAt: true,
           plannedKm: true,
+          actualKm: true,
           paymentBasis: true,
           totalTripCost: true,
           actualCost: true,

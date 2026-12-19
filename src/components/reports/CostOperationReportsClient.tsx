@@ -150,7 +150,7 @@ export function CostOperationReportsClient({
       const v = t.vehicle || {};
       const vId = String(t.vehicleId || v.id || "unknown");
       const tripDate = String(t.createdAt || "").substring(0, 10);
-      const km = Number(t.plannedKm || 0);
+      const km = Number(t.actualKm) > 0 ? Number(t.actualKm) : Number(t.plannedKm || 0);
 
       const dayTripsCount = vehicleDayTripCounts[vId]?.[tripDate] || 1;
       const workingDaysShare = dayTripsCount > 0 ? 1.0 / dayTripsCount : 1.0;

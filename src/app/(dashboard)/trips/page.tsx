@@ -61,12 +61,14 @@ export default async function TripsPage() {
     console.error("Error loading delivery trips:", error);
   }
 
+  const canEnterOdometer = can(user, "enter_odometer") || isAdmin(user);
   const canReopenTrip = can(user, "reopen_trips") || isAdmin(user);
   const tripLockConfig = await getTripLockConfig();
 
   return (
     <TripsRegistry
       initialTrips={trips}
+      canEnterOdometer={canEnterOdometer}
       canReopenTrip={canReopenTrip}
       tripLockConfig={tripLockConfig}
     />

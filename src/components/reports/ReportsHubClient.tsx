@@ -121,7 +121,7 @@ export function ReportsHubClient({
       const v = t.vehicle || {};
       const vId = String(t.vehicleId || v.id || 'unknown');
       const tripDate = (t.createdAt || '').substring(0, 10);
-      const km = Number(t.plannedKm || 0);
+      const km = Number(t.actualKm) > 0 ? Number(t.actualKm) : Number(t.plannedKm || 0);
 
       const dayTripsCount = vehicleDayTripCounts[vId]?.[tripDate] || 1;
       const workingDaysShare = dayTripsCount > 0 ? 1.0 / dayTripsCount : 1.0;
@@ -447,13 +447,13 @@ export function ReportsHubClient({
   // 2. FLEET PERFORMANCE DATA (Tab 2)
   // ----------------------------------------------------
   const fleetData = useMemo(() => {
-    const totalKm = monthTrips.reduce((sum, t) => sum + Number(t.plannedKm || 0), 0);
+    const totalKm = monthTrips.reduce((sum, t) => sum + (Number(t.actualKm) > 0 ? Number(t.actualKm) : Number(t.plannedKm || 0)), 0);
     const totalTrips = monthTrips.length;
     const activeVehicles = new Set(monthTrips.map((t) => t.vehicleId).filter(Boolean)).size;
 
     const vehiclesSummary = initialVehicles.map((v) => {
       const vTrips = monthTrips.filter((t) => t.vehicleId === v.id);
-      const vDist = vTrips.reduce((sum, t) => sum + Number(t.plannedKm || 0), 0);
+      const vDist = vTrips.reduce((sum, t) => sum + (Number(t.actualKm) > 0 ? Number(t.actualKm) : Number(t.plannedKm || 0)), 0);
       return {
         vehicle_number: v.vehicleNumber,
         vehicle_type: v.vehicleType,
