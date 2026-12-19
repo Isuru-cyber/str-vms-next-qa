@@ -45,6 +45,7 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { formatNumber, formatCurrency } from "@/lib/utils";
 import { DualExcelExportButton, downloadExcelSheet } from "@/components/ui/DualExcelExportButton";
 import { GridColumnManager } from "@/components/ui/GridColumnManager";
+import { useToast } from "@/components/ui/ToastProvider";
 
 interface MasterOption {
   code: string;
@@ -71,6 +72,7 @@ export function FullTripDetailsClient({
   masterOptions,
 }: FullTripDetailsClientProps) {
   const [activeTab, setActiveTab] = useState<"REGISTRY" | "ANALYTICS">("REGISTRY");
+  const toast = useToast();
   const [trips, setTrips] = useState<any[]>(initialTrips);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -405,7 +407,7 @@ export function FullTripDetailsClient({
         prev && prev.id === tripId ? { ...prev, [field]: value } : prev
       );
     } catch (e: any) {
-      alert(e.message || "Failed to update classification.");
+      toast.error(e.message || "Failed to update classification.");
     } finally {
       setSavingId(null);
     }
@@ -434,9 +436,9 @@ export function FullTripDetailsClient({
       setSelectedTrip((prev: any) =>
         prev ? { ...prev, adminRemarks: drawerRemarksText } : prev
       );
-      alert("Remarks updated successfully!");
+      toast.success("Remarks updated successfully!");
     } catch (e: any) {
-      alert(e.message || "Failed to save remarks.");
+      toast.error(e.message || "Failed to save remarks.");
     } finally {
       setSavingDrawerRemarks(false);
     }
@@ -446,7 +448,7 @@ export function FullTripDetailsClient({
   const handleExportExcel = (mode: "filtered" | "full" = "filtered") => {
     const sourceTrips = mode === "full" ? trips : filteredTrips;
     if (sourceTrips.length === 0) {
-      alert("No trips to export matching the current filters.");
+      toast.warning("No trips to export matching the current filters.");
       return;
     }
 

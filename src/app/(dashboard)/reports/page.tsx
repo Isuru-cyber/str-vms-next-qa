@@ -18,90 +18,76 @@ export default async function ReportsPage() {
   if (!hasFgAccess(user)) redirect(hasShuttleAccess(user) ? "/shuttle/gate" : "/login");
   if (!isAdmin(user) && !can(user, "view_cost_reports")) redirect("/");
 
-  let trips: any[] = [];
-  try {
-    trips = await prisma.deliveryTrip.findMany({
-      orderBy: { createdAt: "desc" },
-      include: {
-        vehicle: true,
-        driver: true,
-        route: true,
-        tripRequests: {
-          include: {
-            request: {
-              include: {
-                plant: true,
-                fromLocation: true,
-                toLocation: true,
+  const [trips, requests, vehicles, plants, routes, fuelRateInfo] = await Promise.all([
+    prisma.deliveryTrip
+      .findMany({
+        take: 1500,
+        orderBy: { createdAt: "desc" },
+        include: {
+          vehicle: true,
+          driver: true,
+          route: true,
+          tripRequests: {
+            include: {
+              request: {
+                include: {
+                  plant: true,
+                  fromLocation: true,
+                  toLocation: true,
+                },
               },
             },
           },
         },
-      },
-    });
-  } catch (err) {
-    trips = [];
-  }
-
-  let requests: any[] = [];
-  try {
-    requests = await prisma.vehicleRequest.findMany({
-      orderBy: { createdAt: "desc" },
-      include: {
-        plant: true,
-        fromLocation: true,
-        toLocation: true,
-        tripRequests: {
-          include: {
-            trip: true,
+      })
+      .catch(() => [] as any[]),
+    prisma.vehicleRequest
+      .findMany({
+        take: 2000,
+        orderBy: { createdAt: "desc" },
+        include: {
+          plant: true,
+          fromLocation: true,
+          toLocation: true,
+          tripRequests: {
+            include: {
+              trip: true,
+            },
           },
         },
-      },
-    });
-  } catch (err) {
-    requests = [];
-  }
-
-  let vehicles: any[] = [];
-  try {
-    vehicles = await prisma.vehicle.findMany({
-      where: { active: 1 },
-      orderBy: { vehicleNumber: "asc" },
-      include: {
-        drivers: true,
-      },
-    });
-  } catch (err) {
-    vehicles = [];
-  }
-
-  let plants: any[] = [];
-  try {
-    plants = await prisma.plant.findMany({
-      orderBy: { sortOrder: "asc" },
-    });
-  } catch (err) {
-    plants = [];
-  }
-
-  let routes: any[] = [];
-  try {
-    routes = await prisma.route.findMany({
-      where: { active: 1 },
-      select: {
-        id: true,
-        originLocationId: true,
-        totalDistanceKm: true,
-        stops: {
-          select: { locationId: true, stopSequence: true, cumulativeDistanceKm: true },
+      })
+      .catch(() => [] as any[]),
+    prisma.vehicle
+      .findMany({
+        where: { active: 1 },
+        orderBy: { vehicleNumber: "asc" },
+        include: {
+          drivers: true,
         },
-      },
-    });
-  } catch (err) {
-    routes = [];
-  }
+      })
+      .catch(() => [] as any[]),
+    prisma.plant
+      .findMany({
+        orderBy: { sortOrder: "asc" },
+      })
+      .catch(() => [] as any[]),
+    prisma.route
+      .findMany({
+        where: { active: 1 },
+        select: {
+          id: true,
+          originLocationId: true,
+          totalDistanceKm: true,
+          stops: {
+            select: { locationId: true, stopSequence: true, cumulativeDistanceKm: true },
+          },
+        },
+      })
+      .catch(() => [] as any[]),
+    getFuelRateMap().catch(() => ({ map: {} as Record<string, number>, currentMonth: "", currentRate: 382 })),
+  ]);
 
-  const { map: fuelRatesMap, currentMonth: currentMonthStr, currentRate: dieselRate } = await getFuelRateMap();
+  const { map: fuelRatesMap, currentMonth: currentMonthStr, currentRate: dieselRate } = fuelRateInfo;
 
   return (
     <div className="w-full px-2 sm:px-3.5 py-2 space-y-2">

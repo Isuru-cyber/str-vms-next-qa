@@ -24,7 +24,7 @@ export default async function ShuttleAnalyticsPage() {
     }),
     prisma.shuttleVisitLog.findMany({
       orderBy: { inTime: "desc" },
-      take: 500,
+      take: 250,
     }),
   ]);
 

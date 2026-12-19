@@ -45,7 +45,7 @@ export default async function AnalyticsPage() {
   try {
     trips = await prisma.deliveryTrip.findMany({
       where: tripWhere,
-      take: 3000,
+      take: 1500,
       orderBy: { createdAt: "desc" },
       include: {
         vehicle: true,

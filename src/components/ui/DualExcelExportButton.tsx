@@ -1,14 +1,14 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from "react";
-import * as XLSX from "xlsx";
 import { FileSpreadsheet, ChevronDown, Download } from "lucide-react";
 
-export function downloadExcelSheet(
+export async function downloadExcelSheet(
   rows: Record<string, any>[],
   filePrefix: string,
   sheetName = "Report"
 ) {
+  const XLSX = await import("xlsx");
   const ws = XLSX.utils.json_to_sheet(rows.length > 0 ? rows : [{ Message: "No records" }]);
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, sheetName.slice(0, 31));

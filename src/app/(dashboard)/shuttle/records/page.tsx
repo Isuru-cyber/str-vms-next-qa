@@ -36,7 +36,7 @@ export default async function ShuttleRecordsPage() {
     }),
     prisma.shuttleVisitLog.findMany({
       orderBy: [{ inTime: "desc" }, { id: "desc" }],
-      take: 500,
+      take: 250,
       include: {
         vehicle: { select: { id: true, vehicleNumber: true, vehicleType: true } },
         location: { select: { id: true, code: true, name: true, expectedTransitMins: true, maxBayMins: true } },
