@@ -40,7 +40,7 @@ export function CombineTripsRegistryClient({
   // Filters State (default to All Statuses and All Dates to display imported trips)
   const [search, setSearch] = useState("");
   const [selectedStatus, setSelectedStatus] = useState("pending");
-  const [selectedDateRange, setSelectedDateRange] = useState("");
+  const [selectedDateRange, setSelectedDateRange] = useState("this_month");
 
   // Active Trips List State (allows instant in-memory updates)
   const [tripsList, setTripsList] = useState(initialTrips);

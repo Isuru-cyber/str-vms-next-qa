@@ -149,9 +149,14 @@ export function SettingsHub({
   });
   const [savingSysRules, setSavingSysRules] = useState(false);
 
-  // Phase 3: Activity Logs Date Range Filter
-  const [logDateFrom, setLogDateFrom] = useState('');
-  const [logDateTo, setLogDateTo] = useState('');
+  // Phase 3: Activity Logs Date Range Filter (default: This Month in Asia/Colombo)
+  const [logDateFrom, setLogDateFrom] = useState(() => {
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Colombo' }).format(new Date());
+    return `${today.slice(0, 7)}-01`;
+  });
+  const [logDateTo, setLogDateTo] = useState(() =>
+    new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Colombo' }).format(new Date())
+  );
 
   useEffect(() => {
     if (!isCurrentSuperAdmin) return;
