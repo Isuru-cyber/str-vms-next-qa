@@ -31,8 +31,41 @@ import {
   Database,
   Fuel,
   Sparkles,
+  SlidersHorizontal,
+  Pin,
+  RotateCcw,
 } from "lucide-react";
 import { useTheme, ThemeMode } from "@/components/layout/ThemeContext";
+import { useToast } from "@/components/ui/ToastProvider";
+
+const PROFILE_SIDEBAR_ITEMS = [
+  { href: "/", label: "Dashboard", group: "Overview", perm: "view_dashboard" },
+  { href: "/requests", label: "All Requests", group: "Transport Requests", perm: "view_requests" },
+  { href: "/requests/create", label: "Create Request", group: "Transport Requests", perm: "create_requests" },
+  { href: "/allocations/fg", label: "Single Allocation", group: "Allocations", perm: "view_allocations" },
+  { href: "/allocations/fg/combine", label: "Combine Workbench", group: "Allocations", perm: "allocate_trips" },
+  { href: "/trips", label: "Delivery Trips", group: "Trips & Reports", perm: "view_trips" },
+  { href: "/trips/full-details", label: "Full Trip Details", group: "Trips & Reports", perm: "view_trips" },
+  { href: "/analytics", label: "Executive Analytics", group: "Trips & Reports", perm: "view_analytics" },
+  { href: "/reports", label: "All Master Reports", group: "Trips & Reports", perm: "view_cost_reports" },
+  { href: "/reports/fixed", label: "Fixed Fleet Costs", group: "Trips & Reports", perm: "view_cost_reports" },
+  { href: "/reports/km-based", label: "KM-Based Fleet", group: "Trips & Reports", perm: "view_cost_reports" },
+  { href: "/reports/adhoc", label: "Outside & Ad-Hoc", group: "Trips & Reports", perm: "view_cost_reports" },
+  { href: "/shuttle", label: "Shuttle Dashboard", group: "Shuttle Operation", perm: "view_shuttle" },
+  { href: "/shuttle/gate", label: "Security Gate UI", group: "Shuttle Operation", perm: "shuttle_gate_capture" },
+  { href: "/shuttle/records", label: "Records & Audit", group: "Shuttle Operation", perm: "view_shuttle" },
+  { href: "/shuttle/analytics", label: "Analytics & Simulator", group: "Shuttle Operation", perm: "view_shuttle" },
+  { href: "/fleet/vehicles", label: "Vehicles", group: "Fleet & Masters", perm: "view_fleet" },
+  { href: "/fleet/adhoc", label: "Outside / Ad-Hoc", group: "Fleet & Masters", perm: "view_fleet" },
+  { href: "/fleet/availability", label: "Fleet Availability", group: "Fleet & Masters", perm: "view_fleet" },
+  { href: "/fleet/matrix", label: "Running Matrix", group: "Fleet & Masters", perm: "view_fleet" },
+  { href: "/fleet/drivers", label: "Drivers", group: "Fleet & Masters", perm: "view_fleet" },
+  { href: "/locations", label: "Location Master", group: "Fleet & Masters", perm: "view_locations" },
+  { href: "/routes", label: "Route Master", group: "Fleet & Masters", perm: "view_locations" },
+  { href: "/master-data", label: "Master Data", group: "Fleet & Masters", perm: "edit_master_data" },
+  { href: "/fuel-rates", label: "Fuel Rate Index", group: "Fleet & Masters", perm: "manage_fuel_rates" },
+  { href: "/settings", label: "Settings", group: "System Admin", perm: "manage_users" },
+];
 
 interface UserScopePlant {
   plant: {
@@ -99,11 +132,31 @@ export const ProfileConsole: React.FC<ProfileConsoleProps> = ({ user }) => {
   const [activeTab, setActiveTab] = useState<string>(initialTab);
 
   const { theme, setTheme } = useTheme();
+  const toast = useToast();
+
+  // Customize Sidebar State
+  const [adminHiddenPages, setAdminHiddenPages] = useState<string[]>([]);
+  const [personalHiddenPages, setPersonalHiddenPages] = useState<string[]>([]);
+  const [pinnedPages, setPinnedPages] = useState<string[]>([]);
+  const [savingSidebar, setSavingSidebar] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/settings/ui-preferences")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.success && d.preferences) {
+          setAdminHiddenPages(d.preferences.adminHiddenPages || []);
+          setPersonalHiddenPages(d.preferences.personalHiddenPages || []);
+          setPinnedPages(d.preferences.pinnedPages || []);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   // Sync tab with query param if it changes
   useEffect(() => {
     const tabParam = searchParams.get("tab");
-    if (tabParam && ["overview", "scopes", "permissions", "password", "activity"].includes(tabParam)) {
+    if (tabParam && ["overview", "scopes", "permissions", "sidebar", "password", "activity"].includes(tabParam)) {
       setActiveTab(tabParam);
     }
   }, [searchParams]);
@@ -214,9 +267,34 @@ export const ProfileConsole: React.FC<ProfileConsoleProps> = ({ user }) => {
     { id: "overview", label: "My Profile & Themes", icon: UserIcon },
     { id: "scopes", label: "Access Scopes", icon: Building2 },
     { id: "permissions", label: "Permissions Matrix", icon: Shield },
+    { id: "sidebar", label: "Customize Sidebar", icon: SlidersHorizontal },
     { id: "password", label: "Change Password", icon: KeyRound },
     { id: "activity", label: "Activity Logs", icon: History },
   ];
+
+  const handleSaveSidebarLayout = async (nextHidden = personalHiddenPages, nextPinned = pinnedPages) => {
+    setSavingSidebar(true);
+    try {
+      const res = await fetch("/api/settings/ui-preferences", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          personalHiddenPages: nextHidden,
+          pinnedPages: nextPinned,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.message || "Failed to save sidebar layout");
+      }
+      window.dispatchEvent(new CustomEvent("str-vms-ui-prefs-updated", { detail: data.preferences }));
+      toast.success("Sidebar layout updated!");
+    } catch (err: any) {
+      toast.error(err.message || "Failed to save sidebar layout");
+    } finally {
+      setSavingSidebar(false);
+    }
+  };
 
   return (
     <div className="max-w-5xl mx-auto space-y-6">
@@ -518,7 +596,131 @@ export const ProfileConsole: React.FC<ProfileConsoleProps> = ({ user }) => {
         </div>
       )}
 
-      {/* TAB 4: CHANGE PASSWORD */}
+      {/* TAB 4: CUSTOMIZE SIDEBAR (DEDICATED PROFILE PAGE TAB) */}
+      {activeTab === "sidebar" && (
+        <div className="space-y-6">
+          <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-xs space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-100 pb-4">
+              <div>
+                <h2 className="text-base font-bold text-gray-900 tracking-tight flex items-center gap-2">
+                  <SlidersHorizontal className="w-4 h-4 text-indigo-600" />
+                  Customize Navigation Sidebar
+                </h2>
+                <p className="text-xs text-gray-500 mt-1">
+                  Hide pages you rarely use or pin your favorite pages to the top of your sidebar.
+                </p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPersonalHiddenPages([]);
+                    setPinnedPages([]);
+                    handleSaveSidebarLayout([], []);
+                  }}
+                  disabled={savingSidebar}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-600 cursor-pointer disabled:opacity-50"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  Reset Default
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleSaveSidebarLayout()}
+                  disabled={savingSidebar}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs cursor-pointer disabled:opacity-50"
+                >
+                  <Check className="w-3.5 h-3.5" />
+                  {savingSidebar ? "Saving..." : "Save Layout"}
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
+              {PROFILE_SIDEBAR_ITEMS.filter((item) => isGranted(item.perm)).map((item) => {
+                const isAdminHidden = adminHiddenPages.includes(item.href);
+                const isHidden = isAdminHidden || personalHiddenPages.includes(item.href);
+                const isPinned = !isHidden && pinnedPages.includes(item.href);
+
+                return (
+                  <div
+                    key={item.href}
+                    className={`p-3.5 rounded-xl border transition-all flex items-center justify-between gap-3 ${
+                      isAdminHidden
+                        ? "bg-amber-50/40 border-amber-200 opacity-75"
+                        : isHidden
+                        ? "bg-gray-50 border-gray-200 opacity-65"
+                        : "bg-white border-gray-200 hover:border-indigo-200 shadow-2xs"
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-bold text-gray-900 truncate">{item.label}</span>
+                        <span className="text-[10px] font-semibold px-2 py-0.2 rounded-md bg-gray-100 text-gray-600 shrink-0">
+                          {item.group}
+                        </span>
+                      </div>
+                      <span className="text-[10px] text-gray-400 font-mono block mt-0.5">{item.href}</span>
+                    </div>
+
+                    {isAdminHidden ? (
+                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-800 bg-amber-100 px-2.5 py-1 rounded-full border border-amber-200 shrink-0">
+                        <Lock className="w-3 h-3" />
+                        Hidden by Admin
+                      </span>
+                    ) : (
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          disabled={isHidden}
+                          onClick={() =>
+                            setPinnedPages((prev) =>
+                              prev.includes(item.href)
+                                ? prev.filter((x) => x !== item.href)
+                                : [...prev, item.href]
+                            )
+                          }
+                          className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-[11px] font-bold transition cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed ${
+                            isPinned
+                              ? "bg-amber-50 text-amber-700 border-amber-300"
+                              : "bg-slate-50 text-slate-500 border-slate-200 hover:text-amber-700"
+                          }`}
+                          title={isPinned ? "Unpin favorite" : "Pin to top of sidebar"}
+                        >
+                          <Pin className="w-3.5 h-3.5" />
+                          <span>{isPinned ? "Pinned" : "Pin"}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPersonalHiddenPages((prev) =>
+                              prev.includes(item.href)
+                                ? prev.filter((x) => x !== item.href)
+                                : [...prev, item.href]
+                            );
+                            setPinnedPages((prev) => prev.filter((x) => x !== item.href));
+                          }}
+                          className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-[11px] font-bold transition cursor-pointer ${
+                            isHidden
+                              ? "bg-rose-50 text-rose-700 border-rose-200"
+                              : "bg-emerald-50 text-emerald-700 border-emerald-200"
+                          }`}
+                          title={isHidden ? "Show in sidebar" : "Hide from sidebar"}
+                        >
+                          {isHidden ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                          <span>{isHidden ? "Hidden" : "Visible"}</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 5: CHANGE PASSWORD */}
       {activeTab === "password" && (
         <div className="max-w-xl mx-auto">
           <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-xs space-y-6">

@@ -74,6 +74,13 @@ export const AppShell: React.FC<AppShellProps> = ({
         }
       })
       .catch(() => {});
+
+    const onPrefsUpdated = (e: Event) => {
+      const detail = (e as CustomEvent<UserUiPreferences>).detail;
+      if (detail) setUiPrefs(detail);
+    };
+    window.addEventListener("str-vms-ui-prefs-updated", onPrefsUpdated);
+    return () => window.removeEventListener("str-vms-ui-prefs-updated", onPrefsUpdated);
   }, [user]);
 
   // Global Ctrl+K / Cmd+K Quick Search shortcut
