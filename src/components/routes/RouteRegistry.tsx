@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import * as XLSX from "xlsx";
 import { formatNumber } from "@/lib/utils";
+import { TablePagination, usePagination } from "@/components/ui/TablePagination";
 
 interface LocationItem {
   id: number;
@@ -167,6 +168,8 @@ export const RouteRegistry: React.FC<RouteRegistryProps> = ({
       );
     return matchesBg && matchesSearch;
   });
+
+  const routePagination = usePagination(filteredRoutes, 50, "routes_master");
 
   // Stats
   const elasticCount = routes.filter((r) => (r.businessGroup || "ELASTIC").toUpperCase() === "ELASTIC").length;
@@ -480,7 +483,7 @@ export const RouteRegistry: React.FC<RouteRegistryProps> = ({
   };
 
   return (
-    <div className="flex flex-col space-y-3 w-full min-h-0">
+    <div data-fullscreen-root="true" className="flex flex-col space-y-2 w-full min-h-0 md:h-[calc(100vh-68px)] md:overflow-hidden">
       {/* Top Filter, Search & Actions Toolbar (Matching PHP Toolbar) */}
       <div className="bg-white rounded-xl shadow-xs border border-slate-200 p-2 sm:p-2.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
         <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 flex-1 min-w-0">
@@ -550,8 +553,8 @@ export const RouteRegistry: React.FC<RouteRegistryProps> = ({
       </div>
 
       {/* Sticky Table Container matching PHP */}
-      <div className="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden flex flex-col min-h-0">
-        <div className="overflow-x-auto overflow-y-auto max-h-[calc(100vh-175px)] scrollbar-thin">
+      <div className="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden flex flex-col flex-1 min-h-0">
+        <div data-table-scroll="true" className="overflow-x-auto overflow-y-auto flex-1 min-h-0 scrollbar-thin">
           <table className="w-full text-left border-collapse min-w-max text-[11px] leading-tight">
             <thead className="sticky top-0 z-20 shadow-xs bg-slate-200 border-b border-slate-300">
               <tr className="text-[10.5px] uppercase tracking-wider text-slate-800 font-bold">
@@ -573,7 +576,7 @@ export const RouteRegistry: React.FC<RouteRegistryProps> = ({
                   </td>
                 </tr>
               ) : (
-                filteredRoutes.map((rt) => {
+                routePagination.paginatedItems.map((rt) => {
                   const deliveryStopCount = (rt.stops || []).filter((s) => s.stopSequence > 0).length;
                   const km = Number(rt.totalDistanceKm) || 0;
 
@@ -669,6 +672,15 @@ export const RouteRegistry: React.FC<RouteRegistryProps> = ({
             </tbody>
           </table>
         </div>
+        <TablePagination
+          currentPage={routePagination.currentPage}
+          totalPages={routePagination.totalPages}
+          totalItems={routePagination.totalItems}
+          pageSize={routePagination.pageSize}
+          onPageChange={routePagination.setCurrentPage}
+          onPageSizeChange={routePagination.setPageSize}
+          itemLabel="routes"
+        />
       </div>
 
       {/* View Route Details Modal */}

@@ -78,6 +78,48 @@ export async function POST(request: NextRequest) {
     const originLocId = parseInt(originLocationId, 10);
     const totalKm = totalDistanceKm ? parseFloat(totalDistanceKm) : 0;
 
+    // Duplicate guard: prevent creating an active route with the same origin + exact stop sequence
+    const incomingStopIds = (Array.isArray(stops) ? stops : [])
+      .filter((s: any) => s && s.locationId)
+      .map((s: any) => parseInt(s.locationId, 10))
+      .filter((n: number) => !isNaN(n) && n > 0);
+
+    if (incomingStopIds.length > 0) {
+      const candidateRoutes = await prisma.route.findMany({
+        where: {
+          originLocationId: originLocId,
+          active: 1,
+        },
+        select: {
+          id: true,
+          routeCode: true,
+          routeName: true,
+          stops: {
+            where: { stopSequence: { gt: 0 } },
+            orderBy: { stopSequence: "asc" },
+            select: { locationId: true },
+          },
+        },
+      });
+
+      const incomingKey = incomingStopIds.join(",");
+      const duplicate = candidateRoutes.find(
+        (r) => r.stops.map((s) => s.locationId).join(",") === incomingKey
+      );
+
+      if (duplicate) {
+        return NextResponse.json(
+          {
+            message: `Duplicate route already exists: ${duplicate.routeCode} (${duplicate.routeName}). Please reuse or edit the existing route instead.`,
+            existingRouteId: duplicate.id,
+            existingRouteCode: duplicate.routeCode,
+            existingRouteName: duplicate.routeName,
+          },
+          { status: 409 }
+        );
+      }
+    }
+
     const createdRoute = await prisma.$transaction(async (tx: any) => {
       const finalRouteCode = (routeCode && routeCode.trim())
         ? routeCode.trim().toUpperCase()
@@ -350,8 +392,8 @@ async function syncDirectRoutes(routeId: number) {
     const destKm = Number(s.cumulativeDistanceKm) || 0;
     if (destLocId <= 0 || destKm <= 0) continue;
 
-    // Check if a direct route already exists
-    const existingDirect = await prisma.route.findFirst({
+    // Check if ANY active exact 1-stop direct route already exists for this origin -> dest
+    const candidateDirectRoutes = await prisma.route.findMany({
       where: {
         originLocationId: originId,
         active: 1,
@@ -359,18 +401,22 @@ async function syncDirectRoutes(routeId: number) {
           some: {
             locationId: destLocId,
             stopSequence: 1,
-            cumulativeDistanceKm: { gt: 0 },
           },
         },
       },
       include: {
         stops: {
           where: { stopSequence: { gt: 0 } },
+          orderBy: { stopSequence: "asc" },
         },
       },
     });
 
-    if (existingDirect && existingDirect.stops.length === 1) {
+    const hasExactDirect = candidateDirectRoutes.some(
+      (r) => r.stops.length === 1 && r.stops[0].locationId === destLocId
+    );
+
+    if (hasExactDirect) {
       continue;
     }
 
