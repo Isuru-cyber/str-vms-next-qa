@@ -93,7 +93,9 @@ export function TablePagination({
   const [isFullscreen, setIsFullscreen] = useState(false);
 
   useEffect(() => {
-    const parent = barRef.current?.parentElement;
+    const parent =
+      (barRef.current?.closest('[data-fullscreen-root="true"]') as HTMLElement | null) ||
+      barRef.current?.parentElement;
     if (!parent) return;
     if (isFullscreen) {
       parent.classList.add("vms-table-fullscreen");

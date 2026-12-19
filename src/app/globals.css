@@ -357,6 +357,16 @@ table tbody td:last-child {
   overflow: hidden !important;
 }
 
+.vms-table-fullscreen[data-fullscreen-root="true"] {
+  padding: 8px !important;
+  background-color: #f8fafc !important;
+}
+
+[data-theme="dark"] .vms-table-fullscreen[data-fullscreen-root="true"],
+.dark .vms-table-fullscreen[data-fullscreen-root="true"] {
+  background-color: #0b0f19 !important;
+}
+
 .vms-table-fullscreen > div:has(> table),
 .vms-table-fullscreen > [data-table-scroll="true"] {
   flex: 1 1 0% !important;

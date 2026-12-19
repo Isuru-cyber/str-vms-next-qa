@@ -785,7 +785,7 @@ export function SettingsHub({
   };
 
   return (
-    <div className="space-y-2 flex flex-col min-h-0 md:h-[calc(100vh-68px)] md:overflow-hidden">
+    <div data-fullscreen-root="true" className="space-y-2 flex flex-col min-h-0 md:h-[calc(100vh-68px)] md:overflow-hidden">
 
       {/* Settings Tabs Navigation */}
       <div className="flex items-center flex-nowrap gap-1 bg-gray-100 p-1.5 rounded-2xl overflow-x-auto select-none no-scrollbar shrink-0">

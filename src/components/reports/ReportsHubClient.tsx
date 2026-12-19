@@ -833,7 +833,7 @@ export function ReportsHubClient({
   };
 
   return (
-    <div className="space-y-2 flex flex-col min-h-0 md:h-[calc(100vh-68px)] md:overflow-hidden">
+    <div data-fullscreen-root="true" className="space-y-2 flex flex-col min-h-0 md:h-[calc(100vh-68px)] md:overflow-hidden">
       {/* ---------------------------------------------------- */}
       {/* TOP FILTER AND NAVIGATION BAR                        */}
       {/* ---------------------------------------------------- */}

@@ -536,7 +536,7 @@ export function CostOperationReportsClient({
   };
 
   return (
-    <div className="w-full space-y-2 flex flex-col min-h-0 md:h-[calc(100vh-68px)] md:overflow-hidden">
+    <div data-fullscreen-root="true" className="w-full space-y-2 flex flex-col min-h-0 md:h-[calc(100vh-68px)] md:overflow-hidden">
       {/* 1. TOP HEADER & TOOLBAR */}
       <div className="bg-white rounded-xl border border-slate-200 shadow-2xs p-2.5 sm:p-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 shrink-0">
         <div className="flex items-center gap-2.5">

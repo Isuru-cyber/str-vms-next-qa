@@ -596,7 +596,14 @@ export function FullTripDetailsClient({
   }, [filteredTrips]);
 
   return (
-    <div className="w-full h-[calc(100vh-68px)] flex flex-col space-y-2 overflow-hidden bg-slate-50 relative">
+    <div
+      data-fullscreen-root="true"
+      className={
+        isTableFullscreen
+          ? "vms-table-fullscreen w-full flex flex-col space-y-2 overflow-hidden bg-slate-50"
+          : "w-full h-[calc(100vh-68px)] flex flex-col space-y-2 overflow-hidden bg-slate-50 relative"
+      }
+    >
       {/* COMPACT TOP TOOLBAR: Minimal height, full horizontal space */}
       <div className="bg-white rounded-xl border border-slate-200 px-3 py-2 shadow-xs shrink-0 flex flex-wrap items-center justify-between gap-2">
         {/* Left: Brand Badge + Date Filter (Always Visible) + Filters Toggle */}
@@ -925,13 +932,7 @@ export function FullTripDetailsClient({
 
       {/* TAB CONTENT 1: FULL DATA GRID (Fills Remaining Screen Height) */}
       {activeTab === "REGISTRY" && (
-        <div
-          className={
-            isTableFullscreen
-              ? "vms-table-fullscreen"
-              : "flex-1 min-h-0 flex flex-col bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden"
-          }
-        >
+        <div className="flex-1 min-h-0 flex flex-col bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
           {/* Scrollable Table Area: Clear grid lines, NO line merge, NO line wrap */}
           <div className="flex-1 overflow-auto">
             <table className="w-full border-separate border-spacing-0 text-left text-xs min-w-[3400px]">

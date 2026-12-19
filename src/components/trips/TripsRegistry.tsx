@@ -518,7 +518,7 @@ export const TripsRegistry: React.FC<TripsRegistryProps> = ({
   const modalVariance = !isNaN(modalActualKm) ? modalActualKm - modalPlannedKm : null;
 
   return (
-    <div className="space-y-2 w-full min-w-0 flex flex-col min-h-0 md:h-[calc(100vh-68px)] md:overflow-hidden">
+    <div data-fullscreen-root="true" className="space-y-2 w-full min-w-0 flex flex-col min-h-0 md:h-[calc(100vh-68px)] md:overflow-hidden">
       {/* Slim Top Bar: KPI Summary & Action Buttons in a Single Line */}
       <div className="flex flex-wrap items-center justify-between gap-2 bg-white px-3 py-2 rounded-xl border border-gray-200 shadow-2xs shrink-0">
         {/* Slim KPI Cards in one line */}
