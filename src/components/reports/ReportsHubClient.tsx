@@ -75,7 +75,7 @@ export function ReportsHubClient({
   const [customFrom, setCustomFrom] = useState('');
   const [customTo, setCustomTo] = useState('');
   const [standardRange, setStandardRange] = useState('this_month');
-  const [showKpiCards, setShowKpiCards] = useState(true);
+  const [showKpiCards, setShowKpiCards] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
 
   // Modals
@@ -83,10 +83,8 @@ export function ReportsHubClient({
   const [selectedPlantReport, setSelectedPlantReport] = useState<any | null>(null);
   const [selectedRequestCost, setSelectedRequestCost] = useState<any | null>(null);
 
-  // Table container height responsiveness
-  const tableContainerClass = showKpiCards
-    ? 'overflow-x-auto border-t border-slate-200 max-h-[calc(100vh-235px)] min-h-[480px]'
-    : 'overflow-x-auto border-t border-slate-200 max-h-[calc(100vh-140px)] min-h-[620px]';
+  // Table container height responsiveness (fills remaining flex space without page scroll)
+  const tableContainerClass = 'overflow-auto border-t border-slate-200 flex-1 min-h-0';
 
   // ----------------------------------------------------
   // 1. DATA PROCESSING FOR COST ANALYSIS TAB
@@ -835,57 +833,54 @@ export function ReportsHubClient({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-2 flex flex-col min-h-0 md:h-[calc(100vh-80px)] md:overflow-hidden">
       {/* ---------------------------------------------------- */}
       {/* TOP FILTER AND NAVIGATION BAR                        */}
       {/* ---------------------------------------------------- */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 bg-white p-3 rounded-xl border border-slate-200 shadow-xs">
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2 bg-white p-2 rounded-xl border border-slate-200 shadow-xs shrink-0">
         {/* Main Tabs */}
-        <div className="inline-flex flex-nowrap overflow-x-auto no-scrollbar bg-slate-100 p-1 rounded-lg gap-1 max-w-full">
+        <div className="inline-flex flex-nowrap overflow-x-auto no-scrollbar bg-slate-100 p-1 rounded-lg gap-1 shrink-0">
           <button
             onClick={() => setActiveTab('cost')}
             title="Cost Analysis & Reports"
-            className={`px-3 py-1.5 text-xs font-bold rounded-md transition flex items-center whitespace-nowrap shrink-0 ${
+            className={`px-2.5 py-1.5 text-xs font-bold rounded-md transition flex items-center whitespace-nowrap shrink-0 cursor-pointer ${
               activeTab === 'cost' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
             }`}
           >
-            <DollarSign className="w-4 h-4 mr-1.5 shrink-0" />
-            <span className="hidden xl:inline">Cost Analysis &amp; Reports</span>
-            <span className="xl:hidden">Costs</span>
+            <DollarSign className="w-3.5 h-3.5 mr-1 shrink-0" />
+            <span>Costs</span>
           </button>
           <button
             onClick={() => setActiveTab('fleet')}
             title="Fleet Performance"
-            className={`px-3 py-1.5 text-xs font-bold rounded-md transition flex items-center whitespace-nowrap shrink-0 ${
+            className={`px-2.5 py-1.5 text-xs font-bold rounded-md transition flex items-center whitespace-nowrap shrink-0 cursor-pointer ${
               activeTab === 'fleet' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
             }`}
           >
-            <Truck className="w-4 h-4 mr-1.5 shrink-0" />
-            <span className="hidden xl:inline">Fleet Performance</span>
-            <span className="xl:hidden">Fleet</span>
+            <Truck className="w-3.5 h-3.5 mr-1 shrink-0" />
+            <span>Fleet</span>
           </button>
           <button
             onClick={() => setActiveTab('demand')}
             title="Request & Demand"
-            className={`px-3 py-1.5 text-xs font-bold rounded-md transition flex items-center whitespace-nowrap shrink-0 ${
+            className={`px-2.5 py-1.5 text-xs font-bold rounded-md transition flex items-center whitespace-nowrap shrink-0 cursor-pointer ${
               activeTab === 'demand' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
             }`}
           >
-            <Package className="w-4 h-4 mr-1.5 shrink-0" />
-            <span className="hidden xl:inline">Request &amp; Demand</span>
-            <span className="xl:hidden">Demand</span>
+            <Package className="w-3.5 h-3.5 mr-1 shrink-0" />
+            <span>Demand</span>
           </button>
         </div>
 
         {/* Filter Controls */}
-        <div className="flex items-center space-x-3 flex-wrap gap-y-2">
+        <div className="flex items-center gap-1.5 flex-nowrap overflow-x-auto no-scrollbar shrink-0">
           {activeTab === 'cost' ? (
-            <div className="flex flex-wrap items-center gap-2">
-              <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Period:</label>
+            <div className="flex flex-nowrap items-center gap-1.5 shrink-0">
+              <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider hidden 2xl:inline">Period:</label>
               <select
                 value={dateRangeMode}
                 onChange={(e) => setDateRangeMode(e.target.value as ReportDateRangeMode)}
-                className="px-2.5 py-1.5 text-xs border border-slate-300 rounded-md bg-white font-semibold text-slate-800"
+                className="h-8 px-2 text-xs border border-slate-300 rounded-md bg-white font-semibold text-slate-800 shrink-0"
               >
                 <option value="by_month">By Month</option>
                 <option value="all">All Dates</option>
@@ -900,44 +895,44 @@ export function ReportsHubClient({
                   type="month"
                   value={selectedMonth}
                   onChange={(e) => setSelectedMonth(e.target.value)}
-                  className="px-3 py-1.5 text-xs border border-slate-300 rounded-md focus:ring-2 focus:ring-blue-500 outline-none shadow-xs font-semibold text-slate-800 bg-white"
+                  className="h-8 px-2 text-xs border border-slate-300 rounded-md focus:ring-2 focus:ring-blue-500 outline-none shadow-xs font-semibold text-slate-800 bg-white shrink-0"
                 />
               )}
               {dateRangeMode === 'custom' && (
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-1 shrink-0">
                   <input
                     type="date"
                     value={customFrom}
                     onChange={(e) => setCustomFrom(e.target.value)}
-                    className="px-2.5 py-1.5 text-xs border border-slate-300 rounded-md bg-white font-semibold text-slate-800"
+                    className="h-8 px-2 text-xs border border-slate-300 rounded-md bg-white font-semibold text-slate-800"
                   />
                   <span className="text-xs text-slate-400">–</span>
                   <input
                     type="date"
                     value={customTo}
                     onChange={(e) => setCustomTo(e.target.value)}
-                    className="px-2.5 py-1.5 text-xs border border-slate-300 rounded-md bg-white font-semibold text-slate-800"
+                    className="h-8 px-2 text-xs border border-slate-300 rounded-md bg-white font-semibold text-slate-800"
                   />
                 </div>
               )}
-              <span className="inline-flex items-center px-2.5 py-1.5 rounded-md text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap">
-                <Fuel className="w-3.5 h-3.5 mr-1.5 text-amber-600" /> Diesel: Rs. {dieselRate.toFixed(2)}
+              <span className="h-8 inline-flex items-center px-2 rounded-md text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap shrink-0">
+                <Fuel className="w-3.5 h-3.5 mr-1 text-amber-600 shrink-0" /> Rs. {dieselRate.toFixed(0)}
               </span>
               <Link
                 href="/fuel-rates"
-                className="p-2 text-slate-500 hover:text-blue-600 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-md transition shadow-xs"
+                className="h-8 w-8 inline-flex items-center justify-center text-slate-500 hover:text-blue-600 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-md transition shadow-xs shrink-0"
                 title="Manage Monthly Fuel Rates"
               >
-                <SlidersHorizontal className="w-4 h-4" />
+                <SlidersHorizontal className="w-3.5 h-3.5" />
               </Link>
             </div>
           ) : (
-            <div className="flex items-center space-x-2">
-              <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Period:</label>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider hidden 2xl:inline">Period:</label>
               <select
                 value={standardRange}
                 onChange={(e) => setStandardRange(e.target.value)}
-                className="px-3 py-1.5 text-xs border border-slate-300 rounded-md focus:ring-2 focus:ring-blue-500 outline-none min-w-[130px] shadow-xs font-semibold text-slate-700 bg-white"
+                className="h-8 px-2 text-xs border border-slate-300 rounded-md focus:ring-2 focus:ring-blue-500 outline-none shadow-xs font-semibold text-slate-700 bg-white"
               >
                 <option value="today">Today</option>
                 <option value="this_week">This Week</option>
@@ -955,10 +950,10 @@ export function ReportsHubClient({
           <button
             type="button"
             onClick={() => setShowKpiCards((prev) => !prev)}
-            className="p-2 text-slate-500 hover:text-blue-600 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-md transition shadow-xs"
-            title="Hide/Unhide Summary Cards"
+            className="h-8 w-8 inline-flex items-center justify-center text-slate-500 hover:text-blue-600 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-md transition shadow-xs shrink-0 cursor-pointer"
+            title={showKpiCards ? "Hide Summary Cards" : "Show Summary Cards"}
           >
-            {showKpiCards ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+            {showKpiCards ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
           </button>
         </div>
       </div>
@@ -967,7 +962,7 @@ export function ReportsHubClient({
       {/* TAB 1: FINANCIAL & COST ANALYSIS                     */}
       {/* ---------------------------------------------------- */}
       {activeTab === 'cost' && (
-        <div className="space-y-6">
+        <div className="space-y-2 flex-1 min-h-0 flex flex-col">
           {/* Cost KPI Cards (5 Cards matching PHP) */}
           {showKpiCards && (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5 transition-all duration-300">
@@ -1060,7 +1055,7 @@ export function ReportsHubClient({
           )}
 
           {/* Main Sub Navigation & Tables Container */}
-          <div className="bg-white rounded-xl shadow-xs border border-slate-200 overflow-hidden">
+          <div className="bg-white rounded-xl shadow-xs border border-slate-200 overflow-hidden flex-1 min-h-0 flex flex-col">
             {/* 6 Sub Tabs Bar */}
             <div className="p-3 border-b border-slate-200 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-2.5 bg-white">
               <div className="inline-flex flex-nowrap overflow-x-auto no-scrollbar bg-slate-100 p-1 rounded-lg gap-1 max-w-full">
@@ -1194,7 +1189,7 @@ export function ReportsHubClient({
             {/* SUB-TAB 1: TRIP-WISE COST BREAKDOWN (15 Columns)  */}
             {/* -------------------------------------------------- */}
             {costSubTab === 'trips' && (
-              <div>
+              <div className="flex-1 min-h-0 flex flex-col">
               <div className={tableContainerClass}>
                 <table className="min-w-[1550px] w-full divide-y divide-slate-200">
                   <thead className="sticky top-0 z-10 bg-slate-50 border-b border-slate-200 text-slate-600 text-[11px] uppercase tracking-wider font-bold shadow-xs">
@@ -1336,7 +1331,7 @@ export function ReportsHubClient({
             )}
             {/* -------------------------------------------------- */}
             {costSubTab === 'requests' && (
-              <div>
+              <div className="flex-1 min-h-0 flex flex-col">
               <div className={tableContainerClass}>
                 <table className="min-w-[1250px] w-full divide-y divide-slate-200">
                   <thead className="sticky top-0 z-10 bg-slate-50 border-b border-slate-200 text-slate-600 text-xs uppercase tracking-wider font-bold shadow-xs">

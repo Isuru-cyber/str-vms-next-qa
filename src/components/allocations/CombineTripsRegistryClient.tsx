@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import * as XLSX from "xlsx";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { TablePagination, usePagination } from "@/components/ui/TablePagination";
 
 interface CombineTripsRegistryClientProps {
   initialTrips?: any[];
@@ -170,6 +171,9 @@ export function CombineTripsRegistryClient({
     setSelectedStatus("pending");
     setSelectedDateRange("");
   };
+
+  const pagination = usePagination(filteredTrips, 100, "combine_allocations");
+  const visibleTrips = filteredTrips.length > 500 ? pagination.paginatedItems : filteredTrips;
 
   // Excel Export
   const handleExportExcel = () => {
@@ -461,7 +465,7 @@ export function CombineTripsRegistryClient({
                   </td>
                 </tr>
               ) : (
-                filteredTrips.map((trip) => {
+                visibleTrips.map((trip) => {
                   const reqCount = trip.tripRequests?.length || 0;
                   const totalBoxes = trip.tripRequests?.reduce(
                     (s: number, tr: any) => s + (tr.request?.boxCount || 0),
@@ -646,6 +650,17 @@ export function CombineTripsRegistryClient({
             </tbody>
           </table>
         </div>
+        {filteredTrips.length > 500 && (
+          <TablePagination
+            currentPage={pagination.currentPage}
+            totalPages={pagination.totalPages}
+            totalItems={pagination.totalItems}
+            pageSize={pagination.pageSize}
+            onPageChange={pagination.setCurrentPage}
+            onPageSizeChange={pagination.setPageSize}
+            itemLabel="trips"
+          />
+        )}
       </div>
 
       {/* Create Combine Trip Modal */}

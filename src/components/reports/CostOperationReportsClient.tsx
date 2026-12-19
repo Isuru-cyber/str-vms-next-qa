@@ -81,7 +81,7 @@ export function CostOperationReportsClient({
   const [customTo, setCustomTo] = useState("");
   const [selectedPlant, setSelectedPlant] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
-  const [showKpiCards, setShowKpiCards] = useState(true);
+  const [showKpiCards, setShowKpiCards] = useState(false);
 
   // 1. FILTER VEHICLES BELONGING TO THIS OPERATION TYPE
   const operationVehicles = useMemo(() => {
@@ -791,6 +791,7 @@ export function CostOperationReportsClient({
                   <th className="py-2.5 px-3 whitespace-nowrap">Trip Number</th>
                   <th className="py-2.5 px-3 whitespace-nowrap">Date</th>
                   <th className="py-2.5 px-3 whitespace-nowrap">Vehicle</th>
+                  <th className="py-2.5 px-3 whitespace-nowrap">Category</th>
                   <th className="py-2.5 px-3 whitespace-nowrap">Driver</th>
                   <th className="py-2.5 px-3 min-w-[200px]">Route Corridor</th>
                   <th className="py-2.5 px-3 text-right whitespace-nowrap">Distance (KM)</th>
@@ -830,7 +831,9 @@ export function CostOperationReportsClient({
                       </td>
                       <td className="py-2.5 px-3 font-semibold text-slate-800 whitespace-nowrap">
                         {t.vehicleNumber}
-                        <span className="text-[10px] font-normal text-slate-400 block">{t.vehicleCategory}</span>
+                      </td>
+                      <td className="py-2.5 px-3 text-slate-600 whitespace-nowrap">
+                        {t.vehicleCategory}
                       </td>
                       <td className="py-2.5 px-3 text-slate-700 whitespace-nowrap">
                         {t.driverName}

@@ -38,6 +38,8 @@ import {
   DollarSign,
   Gauge,
   Phone,
+  Maximize2,
+  Minimize2,
 } from "lucide-react";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { formatNumber, formatCurrency } from "@/lib/utils";
@@ -99,6 +101,7 @@ export function FullTripDetailsClient({
 
   // Pagination State
   const [currentPage, setCurrentPage] = useState(1);
+  const [isTableFullscreen, setIsTableFullscreen] = useState(false);
 
   // Quick Inline Edit State
   const [savingId, setSavingId] = useState<number | null>(null);
@@ -119,11 +122,12 @@ export function FullTripDetailsClient({
     }
   }, []);
 
-  // Keyboard shortcut: close drawer on Escape
+  // Keyboard shortcut: close drawer or exit fullscreen on Escape
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setSelectedTrip(null);
+        setIsTableFullscreen(false);
       }
     };
     window.addEventListener("keydown", handleKeyDown);
@@ -742,6 +746,22 @@ export function FullTripDetailsClient({
             label="Export Excel"
             variant="solid"
           />
+
+          {/* Fullscreen Table Toggle */}
+          {activeTab === "REGISTRY" && (
+            <button
+              type="button"
+              onClick={() => setIsTableFullscreen((v) => !v)}
+              className={`h-8 w-8 inline-flex items-center justify-center rounded-lg border text-xs transition cursor-pointer shrink-0 ${
+                isTableFullscreen
+                  ? "bg-indigo-600 text-white border-indigo-600"
+                  : "border-slate-300 bg-white hover:bg-slate-100 text-slate-700"
+              }`}
+              title={isTableFullscreen ? "Exit Fullscreen (ESC)" : "Fullscreen Table"}
+            >
+              {isTableFullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
+            </button>
+          )}
         </div>
       </div>
 
@@ -903,7 +923,13 @@ export function FullTripDetailsClient({
 
       {/* TAB CONTENT 1: FULL DATA GRID (Fills Remaining Screen Height) */}
       {activeTab === "REGISTRY" && (
-        <div className="flex-1 min-h-0 flex flex-col bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+        <div
+          className={
+            isTableFullscreen
+              ? "vms-table-fullscreen"
+              : "flex-1 min-h-0 flex flex-col bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden"
+          }
+        >
           {/* Scrollable Table Area: Clear grid lines, NO line merge, NO line wrap */}
           <div className="flex-1 overflow-auto">
             <table className="w-full border-separate border-spacing-0 text-left text-xs min-w-[3400px]">

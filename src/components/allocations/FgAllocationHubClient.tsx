@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import * as XLSX from "xlsx";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { TablePagination, usePagination } from "@/components/ui/TablePagination";
 
 interface FgAllocationHubClientProps {
   initialRequests: any[];
@@ -241,6 +242,9 @@ export function FgAllocationHubClient({
     setSelectedStatus("SUBMITTED");
     setSelectedDateRange("");
   };
+
+  const pagination = usePagination(filteredRequests, 100, "fg_allocations");
+  const visibleRequests = filteredRequests.length > 500 ? pagination.paginatedItems : filteredRequests;
 
   // Checkbox handlers
   const handleSelectAll = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -803,7 +807,7 @@ export function FgAllocationHubClient({
                   </td>
                 </tr>
               ) : (
-                filteredRequests.map((req) => {
+                visibleRequests.map((req) => {
                   const isAllocated = req.status === "ALLOCATED" || req.status === "COMPLETED";
                   const assignedTrip = req.tripRequests?.[0]?.trip;
                   const tripId = req.tripRequests?.[0]?.tripId;
@@ -1053,6 +1057,17 @@ export function FgAllocationHubClient({
             </tbody>
           </table>
         </div>
+        {filteredRequests.length > 500 && (
+          <TablePagination
+            currentPage={pagination.currentPage}
+            totalPages={pagination.totalPages}
+            totalItems={pagination.totalItems}
+            pageSize={pagination.pageSize}
+            onPageChange={pagination.setCurrentPage}
+            onPageSizeChange={pagination.setPageSize}
+            itemLabel="requests"
+          />
+        )}
       </div>
 
       {/* Single Allocation Modal */}
