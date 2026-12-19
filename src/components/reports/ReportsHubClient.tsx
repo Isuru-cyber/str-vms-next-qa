@@ -833,7 +833,7 @@ export function ReportsHubClient({
   };
 
   return (
-    <div className="space-y-2 flex flex-col min-h-0 md:h-[calc(100vh-80px)] md:overflow-hidden">
+    <div className="space-y-2 flex flex-col min-h-0 md:h-[calc(100vh-68px)] md:overflow-hidden">
       {/* ---------------------------------------------------- */}
       {/* TOP FILTER AND NAVIGATION BAR                        */}
       {/* ---------------------------------------------------- */}
@@ -1723,9 +1723,10 @@ export function ReportsHubClient({
             {/* SUB-TAB 7: OUTSIDE / AD-HOC HIRES (NEW)           */}
             {/* -------------------------------------------------- */}
             {costSubTab === 'adhoc' && (
-              <div className="space-y-4">
+              <div className="flex-1 min-h-0 flex flex-col space-y-2">
                 {/* Mini Summary Cards for Ad-Hoc */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-slate-50/70 p-3.5 rounded-xl border border-slate-200">
+                {showKpiCards && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-slate-50/70 p-3 rounded-xl border border-slate-200 shrink-0">
                   <div className="bg-white p-3 rounded-lg border border-slate-200 shadow-xs">
                     <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-0.5">Total Outside Spend</p>
                     <p className="text-lg font-bold text-emerald-700">Rs. {formatNumber(adhocHireData.totalSpend, 2)}</p>
@@ -1753,6 +1754,7 @@ export function ReportsHubClient({
                     </div>
                   </div>
                 </div>
+                )}
 
                 {/* Ad-Hoc Table */}
                 <div className={tableContainerClass}>
@@ -1856,10 +1858,10 @@ export function ReportsHubClient({
       {/* TAB 2: FLEET PERFORMANCE VIEW                        */}
       {/* ---------------------------------------------------- */}
       {activeTab === 'fleet' && (
-        <div className="space-y-4">
+        <div className="space-y-2 flex-1 min-h-0 flex flex-col">
           {/* Fleet KPI Cards */}
           {showKpiCards && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 transition-all duration-300">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 transition-all duration-300 shrink-0">
               <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex items-center justify-between min-h-[105px]">
                 <div className="min-w-0 flex-1 pr-2">
                   <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Total Distance</p>
@@ -1913,7 +1915,7 @@ export function ReportsHubClient({
           )}
 
           {/* Vehicle Utilization Table */}
-          <div className="bg-white rounded-2xl shadow-xs border border-slate-200 overflow-hidden">
+          <div className="bg-white rounded-2xl shadow-xs border border-slate-200 overflow-hidden flex-1 min-h-0 flex flex-col">
             <div className="p-4 border-b border-slate-200 flex flex-col md:flex-row md:items-center md:justify-between gap-3 bg-white">
               <div>
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800">Vehicle Utilization & Fleet Activity</h3>
@@ -1995,10 +1997,10 @@ export function ReportsHubClient({
       {/* TAB 3: REQUEST & DEMAND VIEW                         */}
       {/* ---------------------------------------------------- */}
       {activeTab === 'demand' && (
-        <div className="space-y-4">
+        <div className="space-y-2 flex-1 min-h-0 flex flex-col">
           {/* Demand KPI Cards */}
           {showKpiCards && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 transition-all duration-300">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 transition-all duration-300 shrink-0">
               <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex items-center justify-between min-h-[105px]">
                 <div className="min-w-0 flex-1 pr-2">
                   <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Total Requests</p>
@@ -2050,7 +2052,7 @@ export function ReportsHubClient({
           )}
 
           {/* Plant Demand Summary Table */}
-          <div className="bg-white rounded-2xl shadow-xs border border-slate-200 overflow-hidden">
+          <div className="bg-white rounded-2xl shadow-xs border border-slate-200 overflow-hidden flex-1 min-h-0 flex flex-col">
             <div className="p-4 border-b border-slate-200 flex flex-col md:flex-row md:items-center md:justify-between gap-3 bg-white">
               <div>
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800">Plant-wise Transport Demand Summary</h3>

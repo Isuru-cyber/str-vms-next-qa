@@ -252,7 +252,7 @@ export function RequestsRegistryClient({
   };
 
   return (
-    <div className="flex flex-col space-y-2 w-full min-h-0 md:h-[calc(100vh-80px)] md:overflow-hidden">
+    <div className="flex flex-col space-y-2 w-full min-h-0 md:h-[calc(100vh-68px)] md:overflow-hidden">
       {/* Top Filter Toolbar */}
       <div className="bg-white rounded-xl shadow-2xs border border-slate-200 p-2 sm:p-2.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
         <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 flex-1 min-w-0">

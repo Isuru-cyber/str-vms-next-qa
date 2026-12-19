@@ -18,7 +18,7 @@ export function usePagination<T>(items: T[], initialPageSize = 50, storageKey?: 
         if (PAGE_SIZE_OPTIONS.includes(parsed)) {
           setPageSize(parsed);
         }
-      } else {
+      } else if (initialPageSize === 50) {
         // Check global default fetched once into sessionStorage
         const globalDefault = sessionStorage.getItem("vms_default_max_rows");
         if (globalDefault) {
@@ -119,7 +119,7 @@ export function TablePagination({
   return (
     <div
       ref={barRef}
-      className="px-2.5 py-1 bg-slate-50/90 border-t border-slate-200 flex items-center justify-between gap-2 text-[11px] print:hidden shrink-0"
+      className="px-2.5 py-[2px] bg-slate-50/95 border-t border-slate-200 flex items-center justify-between gap-2 text-[11px] print:hidden shrink-0"
     >
       <div className="flex items-center gap-2 text-slate-600 min-w-0">
         <span className="tabular-nums font-medium whitespace-nowrap">
@@ -132,7 +132,7 @@ export function TablePagination({
           <select
             value={pageSize}
             onChange={(e) => onPageSizeChange(Number(e.target.value))}
-            className="h-6 px-1.5 rounded border border-slate-200 bg-white text-slate-700 font-semibold text-[11px] focus:outline-none focus:ring-1 focus:ring-indigo-500 cursor-pointer"
+            className="h-5 px-1 rounded border border-slate-200 bg-white text-slate-700 font-semibold text-[11px] focus:outline-none focus:ring-1 focus:ring-indigo-500 cursor-pointer"
           >
             {PAGE_SIZE_OPTIONS.map((opt) => (
               <option key={opt} value={opt}>
@@ -148,7 +148,7 @@ export function TablePagination({
           type="button"
           onClick={() => onPageChange(1)}
           disabled={currentPage <= 1}
-          className="h-6 w-6 inline-flex items-center justify-center rounded border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+          className="h-5 w-5 inline-flex items-center justify-center rounded border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
           title="First Page"
         >
           <ChevronsLeft className="w-3 h-3" />
@@ -157,7 +157,7 @@ export function TablePagination({
           type="button"
           onClick={() => onPageChange(Math.max(1, currentPage - 1))}
           disabled={currentPage <= 1}
-          className="h-6 px-1.5 inline-flex items-center gap-0.5 rounded border border-slate-200 bg-white text-slate-700 font-semibold hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+          className="h-5 px-1.5 inline-flex items-center gap-0.5 rounded border border-slate-200 bg-white text-slate-700 font-semibold hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
         >
           <ChevronLeft className="w-3 h-3" />
           <span className="hidden sm:inline">Prev</span>
@@ -171,7 +171,7 @@ export function TablePagination({
           type="button"
           onClick={() => onPageChange(Math.min(totalPages, currentPage + 1))}
           disabled={currentPage >= totalPages}
-          className="h-6 px-1.5 inline-flex items-center gap-0.5 rounded border border-slate-200 bg-white text-slate-700 font-semibold hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+          className="h-5 px-1.5 inline-flex items-center gap-0.5 rounded border border-slate-200 bg-white text-slate-700 font-semibold hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
         >
           <span className="hidden sm:inline">Next</span>
           <ChevronRight className="w-3 h-3" />
@@ -180,7 +180,7 @@ export function TablePagination({
           type="button"
           onClick={() => onPageChange(totalPages)}
           disabled={currentPage >= totalPages}
-          className="h-6 w-6 inline-flex items-center justify-center rounded border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+          className="h-5 w-5 inline-flex items-center justify-center rounded border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
           title="Last Page"
         >
           <ChevronsRight className="w-3 h-3" />
@@ -188,7 +188,7 @@ export function TablePagination({
         <button
           type="button"
           onClick={() => setIsFullscreen((v) => !v)}
-          className={`h-6 w-6 inline-flex items-center justify-center rounded border transition cursor-pointer ml-1 ${
+          className={`h-5 w-5 inline-flex items-center justify-center rounded border transition cursor-pointer ml-1 ${
             isFullscreen
               ? "bg-indigo-600 text-white border-indigo-600"
               : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"

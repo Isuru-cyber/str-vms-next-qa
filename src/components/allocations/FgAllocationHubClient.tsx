@@ -243,8 +243,8 @@ export function FgAllocationHubClient({
     setSelectedDateRange("");
   };
 
-  const pagination = usePagination(filteredRequests, 100, "fg_allocations");
-  const visibleRequests = filteredRequests.length > 500 ? pagination.paginatedItems : filteredRequests;
+  const pagination = usePagination(filteredRequests, 200, "fg_allocations");
+  const visibleRequests = pagination.paginatedItems;
 
   // Checkbox handlers
   const handleSelectAll = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -1057,17 +1057,15 @@ export function FgAllocationHubClient({
             </tbody>
           </table>
         </div>
-        {filteredRequests.length > 500 && (
-          <TablePagination
-            currentPage={pagination.currentPage}
-            totalPages={pagination.totalPages}
-            totalItems={pagination.totalItems}
-            pageSize={pagination.pageSize}
-            onPageChange={pagination.setCurrentPage}
-            onPageSizeChange={pagination.setPageSize}
-            itemLabel="requests"
-          />
-        )}
+        <TablePagination
+          currentPage={pagination.currentPage}
+          totalPages={pagination.totalPages}
+          totalItems={pagination.totalItems}
+          pageSize={pagination.pageSize}
+          onPageChange={pagination.setCurrentPage}
+          onPageSizeChange={pagination.setPageSize}
+          itemLabel="requests"
+        />
       </div>
 
       {/* Single Allocation Modal */}

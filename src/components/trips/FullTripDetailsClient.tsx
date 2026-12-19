@@ -594,7 +594,7 @@ export function FullTripDetailsClient({
   }, [filteredTrips]);
 
   return (
-    <div className="w-full h-[calc(100vh-80px)] flex flex-col space-y-2 overflow-hidden bg-slate-50 relative">
+    <div className="w-full h-[calc(100vh-68px)] flex flex-col space-y-2 overflow-hidden bg-slate-50 relative">
       {/* COMPACT TOP TOOLBAR: Minimal height, full horizontal space */}
       <div className="bg-white rounded-xl border border-slate-200 px-3 py-2 shadow-xs shrink-0 flex flex-wrap items-center justify-between gap-2">
         {/* Left: Brand Badge + Date Filter (Always Visible) + Filters Toggle */}

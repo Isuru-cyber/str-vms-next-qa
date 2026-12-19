@@ -172,8 +172,8 @@ export function CombineTripsRegistryClient({
     setSelectedDateRange("");
   };
 
-  const pagination = usePagination(filteredTrips, 100, "combine_allocations");
-  const visibleTrips = filteredTrips.length > 500 ? pagination.paginatedItems : filteredTrips;
+  const pagination = usePagination(filteredTrips, 200, "combine_allocations");
+  const visibleTrips = pagination.paginatedItems;
 
   // Excel Export
   const handleExportExcel = () => {
@@ -650,17 +650,15 @@ export function CombineTripsRegistryClient({
             </tbody>
           </table>
         </div>
-        {filteredTrips.length > 500 && (
-          <TablePagination
-            currentPage={pagination.currentPage}
-            totalPages={pagination.totalPages}
-            totalItems={pagination.totalItems}
-            pageSize={pagination.pageSize}
-            onPageChange={pagination.setCurrentPage}
-            onPageSizeChange={pagination.setPageSize}
-            itemLabel="trips"
-          />
-        )}
+        <TablePagination
+          currentPage={pagination.currentPage}
+          totalPages={pagination.totalPages}
+          totalItems={pagination.totalItems}
+          pageSize={pagination.pageSize}
+          onPageChange={pagination.setCurrentPage}
+          onPageSizeChange={pagination.setPageSize}
+          itemLabel="trips"
+        />
       </div>
 
       {/* Create Combine Trip Modal */}

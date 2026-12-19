@@ -164,8 +164,8 @@ export const AppShell: React.FC<AppShellProps> = ({
             tableDensity={uiPrefs.tableDensity}
             onToggleDensity={handleToggleDensity}
           />
-          <main className="flex-1 overflow-y-auto p-2 sm:p-3 scrollbar-thin print:overflow-visible print:h-auto print:p-0">
-            <div className="w-full space-y-3">
+          <main className="flex-1 overflow-y-auto px-2 pt-2 pb-[2px] sm:px-3 sm:pt-2 sm:pb-[2px] scrollbar-thin print:overflow-visible print:h-auto print:p-0">
+            <div className="w-full space-y-2">
               {children}
             </div>
           </main>

@@ -785,10 +785,10 @@ export function SettingsHub({
   };
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2 flex flex-col min-h-0 md:h-[calc(100vh-68px)] md:overflow-hidden">
 
       {/* Settings Tabs Navigation */}
-      <div className="flex items-center flex-nowrap gap-1 bg-gray-100 p-1.5 rounded-2xl overflow-x-auto select-none no-scrollbar">
+      <div className="flex items-center flex-nowrap gap-1 bg-gray-100 p-1.5 rounded-2xl overflow-x-auto select-none no-scrollbar shrink-0">
         <button
           onClick={() => setActiveTab('users')}
           title="User Accounts"
@@ -878,9 +878,9 @@ export function SettingsHub({
       {/* TAB 1: USER ACCOUNTS                                                      */}
       {/* ========================================================================= */}
       {activeTab === 'users' && (
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-xs overflow-hidden space-y-3">
+        <div className="bg-white rounded-2xl border border-gray-200 shadow-xs overflow-hidden flex-1 min-h-0 flex flex-col">
           {/* Users KPI Strip + Filters */}
-          <div className="p-4 border-b border-gray-100 space-y-3">
+          <div className="p-3 border-b border-gray-100 space-y-2 shrink-0">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2 text-[11px]">
                 <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-bold">
@@ -987,41 +987,42 @@ export function SettingsHub({
             </div>
           </div>
 
-          <div className="overflow-x-auto overflow-y-auto max-h-[calc(100vh-270px)] scrollbar-thin">
+          <div className="overflow-auto flex-1 min-h-0 scrollbar-thin">
             <table className="w-full text-left text-xs whitespace-nowrap">
               <thead className="bg-slate-100 text-gray-700 font-bold uppercase text-[10px] tracking-wider border-b border-gray-200 sticky top-0 z-20 shadow-xs">
                 <tr>
-                  <th className="py-3 px-4">User Code</th>
-                  <th className="py-3 px-4">Full Name</th>
-                  <th className="py-3 px-4">Email Address</th>
-                  <th className="py-3 px-4">Role Designation</th>
-                  <th className="py-3 px-4">Plant Scopes</th>
-                  <th className="py-3 px-4">Status</th>
-                  <th className="py-3 px-4 text-right">Actions</th>
+                  <th className="py-2.5 px-3">User Code</th>
+                  <th className="py-2.5 px-3">Full Name</th>
+                  <th className="py-2.5 px-3">Email Address</th>
+                  <th className="py-2.5 px-3">Role Designation</th>
+                  <th className="py-2.5 px-3">Privileges</th>
+                  <th className="py-2.5 px-3">Plant Scopes</th>
+                  <th className="py-2.5 px-3">Status</th>
+                  <th className="py-2.5 px-3 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
                 {usersPagination.paginatedItems.map((u) => (
                   <tr key={u.id} className="hover:bg-gray-50/70 transition-colors">
-                    <td className="py-3.5 px-4 font-bold text-gray-900 tracking-tight">{u.userCode}</td>
-                    <td className="py-3.5 px-4 font-semibold text-gray-900">{u.name}</td>
-                    <td className="py-3.5 px-4 text-gray-600 font-medium">{u.email}</td>
-                    <td className="py-3.5 px-4">
-                      <div className="flex flex-col gap-1 items-start">
-                        <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200/60">
-                          {u.role?.name || 'User'}
-                        </span>
-                        {u.permissions && u.permissions.length > 0 ? (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-medium text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">
-                            <ShieldCheck className="w-2.5 h-2.5 text-emerald-600" />
-                            {u.permissions.length} Custom Privileges
-                          </span>
-                        ) : (
-                          <span className="text-[10px] text-gray-400 font-medium">Standard Role Defaults</span>
-                        )}
-                      </div>
+                    <td className="py-2.5 px-3 font-bold text-gray-900 tracking-tight">{u.userCode}</td>
+                    <td className="py-2.5 px-3 font-semibold text-gray-900">{u.name}</td>
+                    <td className="py-2.5 px-3 text-gray-600 font-medium">{u.email}</td>
+                    <td className="py-2.5 px-3">
+                      <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200/60">
+                        {u.role?.name || 'User'}
+                      </span>
                     </td>
-                    <td className="py-3.5 px-4">
+                    <td className="py-2.5 px-3">
+                      {u.permissions && u.permissions.length > 0 ? (
+                        <span className="inline-flex items-center gap-1 text-[10px] font-medium text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">
+                          <ShieldCheck className="w-2.5 h-2.5 text-emerald-600" />
+                          {u.permissions.length} Custom
+                        </span>
+                      ) : (
+                        <span className="text-[11px] text-gray-400 font-medium">Role Default</span>
+                      )}
+                    </td>
+                    <td className="py-2.5 px-3">
                       <div className="flex flex-wrap gap-1">
                         {u.plants && u.plants.length > 0 ? (
                           u.plants.map((p: any, i: number) => (
@@ -1325,8 +1326,8 @@ export function SettingsHub({
       {/* TAB 2: SYSTEM ACTIVITY LOGS                                               */}
       {/* ========================================================================= */}
       {activeTab === 'activity_logs' && (
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-xs overflow-hidden space-y-4">
-          <div className="p-4 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="bg-white rounded-2xl border border-gray-200 shadow-xs overflow-hidden flex-1 min-h-0 flex flex-col">
+          <div className="p-3 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shrink-0">
             <div className="flex items-center gap-2">
               <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Module:</span>
               <select
@@ -1411,46 +1412,45 @@ export function SettingsHub({
             </div>
           </div>
 
-          <div className="overflow-x-auto overflow-y-auto max-h-[calc(100vh-270px)] scrollbar-thin">
+          <div className="overflow-auto flex-1 min-h-0 scrollbar-thin">
             <table className="w-full text-left text-xs whitespace-nowrap">
               <thead className="bg-slate-100 text-gray-700 font-bold uppercase text-[10px] tracking-wider border-b border-gray-200 sticky top-0 z-20 shadow-xs">
                 <tr>
-                  <th className="py-3 px-4">Timestamp</th>
-                  <th className="py-3 px-4">User</th>
-                  <th className="py-3 px-4">Module</th>
-                  <th className="py-3 px-4">Action Summary</th>
-                  <th className="py-3 px-4">Record ID</th>
-                  <th className="py-3 px-4">IP Address</th>
+                  <th className="py-2.5 px-3">Timestamp</th>
+                  <th className="py-2.5 px-3">User</th>
+                  <th className="py-2.5 px-3">Module</th>
+                  <th className="py-2.5 px-3">Action</th>
+                  <th className="py-2.5 px-3">Details</th>
+                  <th className="py-2.5 px-3">Record ID</th>
+                  <th className="py-2.5 px-3">IP Address</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
                 {filteredLogs.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="py-8 text-center text-gray-400">
+                    <td colSpan={7} className="py-8 text-center text-gray-400">
                       No system activity logs recorded for this criteria.
                     </td>
                   </tr>
                 ) : (
                   logsPagination.paginatedItems.map((log) => (
                     <tr key={log.id} className="hover:bg-gray-50/70 transition-colors">
-                      <td className="py-3 px-4 tabular-nums text-gray-500">
+                      <td className="py-2.5 px-3 tabular-nums text-gray-500">
                         {new Date(log.createdAt).toLocaleString()}
                       </td>
-                      <td className="py-3 px-4 font-semibold text-gray-900">
+                      <td className="py-2.5 px-3 font-semibold text-gray-900">
                         {log.user?.name || `User #${log.userId}`}
                       </td>
-                      <td className="py-3 px-4">
+                      <td className="py-2.5 px-3">
                         <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-50 text-indigo-700">
                           {log.module}
                         </span>
                       </td>
-                      <td className="py-3 px-4 text-gray-800 font-medium">
-                        <div>{log.action}</div>
-                        {log.details && (
-                          <div className="text-[10px] text-gray-400 font-normal truncate max-w-[340px]" title={log.details}>
-                            {log.details}
-                          </div>
-                        )}
+                      <td className="py-2.5 px-3 text-gray-800 font-semibold">
+                        {log.action}
+                      </td>
+                      <td className="py-2.5 px-3 text-gray-500 max-w-[320px] truncate" title={log.details || ''}>
+                        {log.details || '-'}
                       </td>
                       <td className="py-3 px-4 tabular-nums text-gray-500">
                         {log.recordId || '-'}

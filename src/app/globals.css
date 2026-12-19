@@ -292,19 +292,19 @@ table {
 }
 
 table thead {
-  background-color: #e2e8f0 !important;
-  border-bottom: 1.5px solid #cbd5e1 !important;
-  box-shadow: 0 1px 2px 0 rgba(15, 23, 42, 0.06);
+  background-color: #cbd5e1 !important;
+  border-bottom: 1.5px solid #94a3b8 !important;
+  box-shadow: 0 1px 2px 0 rgba(15, 23, 42, 0.08);
 }
 
 table thead th {
-  background-color: #e2e8f0 !important;
-  color: #1e293b !important;
+  background-color: #cbd5e1 !important;
+  color: #0f172a !important;
   font-size: 10px !important;
   font-weight: 700 !important;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  border-right: 1px solid #cbd5e1;
+  border-right: 1px solid #94a3b8;
 }
 
 table thead th:last-child {
