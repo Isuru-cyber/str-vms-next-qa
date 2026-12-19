@@ -285,6 +285,87 @@ body {
 }
 
 /* =========================================================
+   GLOBAL COMBINE WORKBENCH TABLE HEADER & GRID STYLE
+   ========================================================= */
+table {
+  border-collapse: collapse;
+}
+
+table thead {
+  background-color: #ffffff !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+  box-shadow: 0 1px 2px 0 rgba(15, 23, 42, 0.04);
+}
+
+table thead th {
+  background-color: #ffffff !important;
+  color: #64748b !important;
+  font-size: 10px !important;
+  font-weight: 600 !important;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  border-right: 1px solid #f1f5f9;
+}
+
+table thead th:last-child {
+  border-right: none;
+}
+
+table tbody tr {
+  border-bottom: 1px solid #f1f5f9;
+}
+
+table tbody td {
+  border-right: 1px solid #f8fafc;
+}
+
+table tbody td:last-child {
+  border-right: none;
+}
+
+[data-theme="dark"] table thead,
+[data-theme="dark"] table thead th,
+.dark table thead,
+.dark table thead th {
+  background-color: #111827 !important;
+  color: #94a3b8 !important;
+  border-color: #1e293b !important;
+}
+
+[data-theme="dark"] table tbody tr,
+[data-theme="dark"] table tbody td,
+.dark table tbody tr,
+.dark table tbody td {
+  border-color: #1e293b !important;
+}
+
+/* =========================================================
+   UNIVERSAL TABLE FULLSCREEN MODE
+   ========================================================= */
+.vms-table-fullscreen {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 75 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  max-height: 100vh !important;
+  margin: 0 !important;
+  border-radius: 0 !important;
+  background-color: #ffffff !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+}
+
+.vms-table-fullscreen > div:first-child {
+  flex: 1 1 0% !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  height: auto !important;
+  overflow: auto !important;
+}
+
+/* =========================================================
    TABLE DENSITY TOGGLE (COMPACT VS COMFORTABLE)
    ========================================================= */
 html[data-density="compact"] table td,

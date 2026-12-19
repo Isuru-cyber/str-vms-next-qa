@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useState, useMemo, useEffect } from "react";
-import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react";
+import React, { useState, useMemo, useEffect, useRef } from "react";
+import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Maximize2, Minimize2 } from "lucide-react";
 
 const PAGE_SIZE_OPTIONS = [25, 50, 100, 200];
 
@@ -88,11 +88,39 @@ export function TablePagination({
   onPageSizeChange,
   itemLabel = "records",
 }: TablePaginationProps) {
+  const barRef = useRef<HTMLDivElement>(null);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+
+  useEffect(() => {
+    const parent = barRef.current?.parentElement;
+    if (!parent) return;
+    if (isFullscreen) {
+      parent.classList.add("vms-table-fullscreen");
+    } else {
+      parent.classList.remove("vms-table-fullscreen");
+    }
+    return () => {
+      parent.classList.remove("vms-table-fullscreen");
+    };
+  }, [isFullscreen]);
+
+  useEffect(() => {
+    if (!isFullscreen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsFullscreen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isFullscreen]);
+
   const startIdx = totalItems === 0 ? 0 : (currentPage - 1) * pageSize + 1;
   const endIdx = Math.min(currentPage * pageSize, totalItems);
 
   return (
-    <div className="px-2.5 py-1 bg-slate-50/90 border-t border-slate-200 flex items-center justify-between gap-2 text-[11px] print:hidden shrink-0">
+    <div
+      ref={barRef}
+      className="px-2.5 py-1 bg-slate-50/90 border-t border-slate-200 flex items-center justify-between gap-2 text-[11px] print:hidden shrink-0"
+    >
       <div className="flex items-center gap-2 text-slate-600 min-w-0">
         <span className="tabular-nums font-medium whitespace-nowrap">
           <strong className="text-slate-900">{startIdx}–{endIdx}</strong> /{" "}
@@ -156,6 +184,18 @@ export function TablePagination({
           title="Last Page"
         >
           <ChevronsRight className="w-3 h-3" />
+        </button>
+        <button
+          type="button"
+          onClick={() => setIsFullscreen((v) => !v)}
+          className={`h-6 w-6 inline-flex items-center justify-center rounded border transition cursor-pointer ml-1 ${
+            isFullscreen
+              ? "bg-indigo-600 text-white border-indigo-600"
+              : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
+          }`}
+          title={isFullscreen ? "Exit Fullscreen (ESC)" : "Fullscreen Table"}
+        >
+          {isFullscreen ? <Minimize2 className="w-3 h-3" /> : <Maximize2 className="w-3 h-3" />}
         </button>
       </div>
     </div>

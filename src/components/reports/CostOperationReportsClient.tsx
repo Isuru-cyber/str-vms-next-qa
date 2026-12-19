@@ -16,6 +16,7 @@ import {
   Layers,
   MapPin,
   Eye,
+  EyeOff,
   CheckCircle2,
   SlidersHorizontal,
   ChevronRight,
@@ -80,6 +81,7 @@ export function CostOperationReportsClient({
   const [customTo, setCustomTo] = useState("");
   const [selectedPlant, setSelectedPlant] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
+  const [showKpiCards, setShowKpiCards] = useState(true);
 
   // 1. FILTER VEHICLES BELONGING TO THIS OPERATION TYPE
   const operationVehicles = useMemo(() => {
@@ -534,9 +536,9 @@ export function CostOperationReportsClient({
   };
 
   return (
-    <div className="w-full space-y-3 p-2 sm:p-4">
+    <div className="w-full space-y-2 flex flex-col min-h-0 md:h-[calc(100vh-80px)] md:overflow-hidden">
       {/* 1. TOP HEADER & TOOLBAR */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-2xs p-3.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+      <div className="bg-white rounded-xl border border-slate-200 shadow-2xs p-2.5 sm:p-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 shrink-0">
         <div className="flex items-center gap-2.5">
           <div className="w-9 h-9 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 font-bold shrink-0">
             {operationType === "FIXED" ? (
@@ -644,11 +646,22 @@ export function CostOperationReportsClient({
             }
             label="Export Excel"
           />
+
+          {/* Toggle KPI Cards Visibility */}
+          <button
+            type="button"
+            onClick={() => setShowKpiCards((prev) => !prev)}
+            className="h-8 w-8 inline-flex items-center justify-center text-slate-500 hover:text-indigo-600 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg transition cursor-pointer shrink-0"
+            title={showKpiCards ? "Hide Summary Cards" : "Show Summary Cards"}
+          >
+            {showKpiCards ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+          </button>
         </div>
       </div>
 
       {/* 2. KPI SUMMARY CARDS */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+      {showKpiCards && (
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 shrink-0">
         <div className="bg-white rounded-xl border border-slate-200 p-3 shadow-2xs">
           <span className="text-[11px] font-semibold text-slate-400 block uppercase">Total Period Spend</span>
           <span className="text-lg font-bold text-slate-900 block mt-0.5">{formatCurrency(kpiTotalSpend)}</span>
@@ -673,9 +686,10 @@ export function CostOperationReportsClient({
           <span className="text-[10px] text-slate-500 font-medium">Fleet efficiency rate</span>
         </div>
       </div>
+      )}
 
       {/* 3. FOUR SUB-PAGES / TABS BAR */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-2xs p-2 flex flex-col sm:flex-row items-center justify-between gap-2.5">
+      <div className="bg-white rounded-xl border border-slate-200 shadow-2xs p-2 flex flex-col sm:flex-row items-center justify-between gap-2 shrink-0">
         <div className="flex items-center flex-nowrap gap-1.5 overflow-x-auto no-scrollbar w-full sm:w-auto">
           <button
             type="button"
@@ -764,13 +778,13 @@ export function CostOperationReportsClient({
       </div>
 
       {/* 4. SUB-TAB TABLES CONTAINER */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
+      <div className="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden flex-1 flex flex-col min-h-0">
         {/* ======================================================== */}
         {/* SUB-TAB 1: TRIP COSTS TABLE */}
         {/* ======================================================== */}
         {activeSubTab === "trips" && (
-          <div>
-          <div className="overflow-x-auto max-h-[calc(100vh-320px)] min-h-[400px]">
+          <div className="flex-1 flex flex-col min-h-0">
+          <div className="overflow-auto flex-1 min-h-0">
             <table className="w-full text-left border-collapse text-xs">
               <thead className="bg-slate-100 text-gray-700 font-bold uppercase text-[10px] tracking-wider border-b border-gray-200 sticky top-0 z-20 shadow-xs">
                 <tr>
@@ -877,8 +891,8 @@ export function CostOperationReportsClient({
         {/* SUB-TAB 2: COST SHARE (REQUEST-WISE) TABLE */}
         {/* ======================================================== */}
         {activeSubTab === "cost_share" && (
-          <div>
-          <div className="overflow-x-auto max-h-[calc(100vh-320px)] min-h-[400px]">
+          <div className="flex-1 flex flex-col min-h-0">
+          <div className="overflow-auto flex-1 min-h-0">
             <table className="w-full text-left border-collapse text-xs">
               <thead className="bg-slate-100 text-gray-700 font-bold uppercase text-[10px] tracking-wider border-b border-gray-200 sticky top-0 z-20 shadow-xs">
                 <tr>
@@ -962,7 +976,7 @@ export function CostOperationReportsClient({
         {/* SUB-TAB 3: VEHICLE / TRANSPORTER STATEMENT */}
         {/* ======================================================== */}
         {activeSubTab === "statements" && (
-          <div className="overflow-x-auto max-h-[calc(100vh-320px)] min-h-[400px]">
+          <div className="overflow-auto flex-1 min-h-0">
             <table className="w-full text-left border-collapse text-xs">
               <thead className="bg-slate-100 text-gray-700 font-bold uppercase text-[10px] tracking-wider border-b border-gray-200 sticky top-0 z-20 shadow-xs">
                 <tr>
@@ -1084,7 +1098,7 @@ export function CostOperationReportsClient({
         {/* SUB-TAB 4: PLANT ALLOCATION TABLE */}
         {/* ======================================================== */}
         {activeSubTab === "plants" && (
-          <div className="overflow-x-auto max-h-[calc(100vh-320px)] min-h-[400px]">
+          <div className="overflow-auto flex-1 min-h-0">
             <table className="w-full text-left border-collapse text-xs">
               <thead className="bg-slate-100 text-gray-700 font-bold uppercase text-[10px] tracking-wider border-b border-gray-200 sticky top-0 z-20 shadow-xs">
                 <tr>

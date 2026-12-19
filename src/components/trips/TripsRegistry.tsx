@@ -579,27 +579,72 @@ export const TripsRegistry: React.FC<TripsRegistryProps> = ({
         </div>
       </div>
 
-      {/* Filter Toolbar */}
-      <div className="bg-white p-2.5 sm:p-3 rounded-xl border border-gray-200 shadow-xs space-y-2.5 shrink-0">
-        {/* Top Filter Row: Search & Status Tabs */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5">
-          <div className="relative flex-1 max-w-md">
-            <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              placeholder="Search trip no, vehicle, driver, route, request..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full h-8 pl-9 pr-3 text-xs rounded-lg border border-gray-200 focus:outline-hidden focus:border-indigo-600 bg-gray-50/50"
-            />
+      {/* Filter Toolbar (Single Line) */}
+      <div className="bg-white px-2.5 py-2 rounded-xl border border-gray-200 shadow-xs shrink-0">
+        <div className="flex flex-wrap lg:flex-nowrap items-center justify-between gap-2">
+          {/* Left: Search + Date + Plant + Reset */}
+          <div className="flex flex-wrap lg:flex-nowrap items-center gap-1.5 flex-1 min-w-0">
+            <div className="relative flex-1 min-w-[180px] max-w-xs">
+              <Search className="w-3.5 h-3.5 text-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                placeholder="Search trip, vehicle, driver, route..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full h-8 pl-8 pr-2.5 text-xs rounded-lg border border-gray-200 focus:outline-hidden focus:border-indigo-600 bg-gray-50/50"
+              />
+            </div>
+
+            <div className="flex items-center gap-1 shrink-0">
+              <Calendar className="w-3.5 h-3.5 text-gray-400 shrink-0 hidden xl:block" />
+              <select
+                value={dateRangeFilter}
+                onChange={(e) => setDateRangeFilter(e.target.value)}
+                className="h-8 text-xs bg-slate-50 border border-slate-200 rounded-lg px-2 text-slate-700 font-medium focus:outline-hidden focus:ring-1 focus:ring-indigo-500 cursor-pointer"
+              >
+                <option value="">All Dates</option>
+                <option value="today">Today</option>
+                <option value="this_week">This Week</option>
+                <option value="last_week">Last Week</option>
+                <option value="this_month">This Month</option>
+                <option value="last_month">Last Month</option>
+              </select>
+            </div>
+
+            {availablePlants.length > 0 && (
+              <select
+                value={plantFilter}
+                onChange={(e) => setPlantFilter(e.target.value)}
+                className="h-8 text-xs bg-slate-50 border border-slate-200 rounded-lg px-2 text-slate-700 font-medium focus:outline-hidden focus:ring-1 focus:ring-indigo-500 cursor-pointer shrink-0"
+              >
+                <option value="">All Plants</option>
+                {availablePlants.map((code) => (
+                  <option key={code} value={code}>
+                    Plant {code}
+                  </option>
+                ))}
+              </select>
+            )}
+
+            {hasActiveFilters && (
+              <button
+                onClick={resetFilters}
+                className="h-8 text-rose-600 hover:text-rose-700 text-xs font-bold px-2 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 flex items-center gap-1 transition-colors cursor-pointer shrink-0"
+                title="Reset all filters"
+              >
+                <RotateCcw className="w-3 h-3" />
+                <span className="hidden xl:inline">Reset</span>
+              </button>
+            )}
           </div>
 
-          <div className="flex items-center gap-1 overflow-x-auto pb-1 md:pb-0">
+          {/* Right: Status Tabs + Count */}
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0">
             {filterTabs.map((tab) => (
               <button
                 key={tab.id}
                 onClick={() => setStatusFilter(tab.id)}
-                className={`h-8 px-2.5 sm:px-3 rounded-lg text-xs font-semibold transition-colors shrink-0 cursor-pointer inline-flex items-center gap-1.5 ${
+                className={`h-8 px-2.5 rounded-lg text-xs font-semibold transition-colors shrink-0 cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap ${
                   statusFilter === tab.id
                     ? "bg-indigo-600 text-white"
                     : "bg-gray-100 text-gray-600 hover:bg-gray-200"
@@ -617,60 +662,8 @@ export const TripsRegistry: React.FC<TripsRegistryProps> = ({
                 </span>
               </button>
             ))}
-          </div>
-        </div>
-
-        {/* Bottom Filter Row: Date Filter, Row Limiter */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-gray-100 text-xs">
-          <div className="flex flex-wrap items-center gap-2">
-            {/* Date Range Filter */}
-            <div className="flex items-center gap-1">
-              <Calendar className="w-3.5 h-3.5 text-gray-400 shrink-0" />
-              <select
-                value={dateRangeFilter}
-                onChange={(e) => setDateRangeFilter(e.target.value)}
-                className="h-8 text-xs bg-slate-50 border border-slate-200 rounded-lg px-2 text-slate-700 font-medium focus:outline-hidden focus:ring-1 focus:ring-indigo-500 cursor-pointer"
-              >
-                <option value="">All Dates</option>
-                <option value="today">Today</option>
-                <option value="this_week">This Week</option>
-                <option value="last_week">Last Week</option>
-                <option value="this_month">This Month</option>
-                <option value="last_month">Last Month</option>
-              </select>
-            </div>
-
-            {/* Plant Filter */}
-            {availablePlants.length > 0 && (
-              <select
-                value={plantFilter}
-                onChange={(e) => setPlantFilter(e.target.value)}
-                className="h-8 text-xs bg-slate-50 border border-slate-200 rounded-lg px-2 text-slate-700 font-medium focus:outline-hidden focus:ring-1 focus:ring-indigo-500 cursor-pointer"
-              >
-                <option value="">All Plants</option>
-                {availablePlants.map((code) => (
-                  <option key={code} value={code}>
-                    Plant {code}
-                  </option>
-                ))}
-              </select>
-            )}
-
-            {hasActiveFilters && (
-              <button
-                onClick={resetFilters}
-                className="h-8 text-rose-600 hover:text-rose-700 text-xs font-bold px-2 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 flex items-center gap-1 transition-colors cursor-pointer"
-                title="Reset all filters"
-              >
-                <RotateCcw className="w-3 h-3" />
-                <span>Reset</span>
-              </button>
-            )}
-          </div>
-
-          <div className="flex items-center gap-2">
-            <span className="h-8 inline-flex items-center text-[11px] font-semibold text-slate-600 bg-slate-100 px-2 rounded-lg border border-slate-200 whitespace-nowrap">
-              {filteredTrips.length} of {trips.length} trips
+            <span className="h-8 hidden xl:inline-flex items-center text-[11px] font-semibold text-slate-600 bg-slate-100 px-2 rounded-lg border border-slate-200 whitespace-nowrap shrink-0">
+              {filteredTrips.length}/{trips.length}
             </span>
           </div>
         </div>
