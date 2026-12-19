@@ -433,7 +433,7 @@ export function FleetRunningMatrix({ initialData }: FleetRunningMatrixProps) {
     <div
       className={
         isFullscreen
-          ? "fixed inset-0 z-50 bg-slate-100 p-2.5 sm:p-3.5 flex flex-col space-y-2 overflow-hidden w-screen h-screen animate-in fade-in duration-150"
+          ? "fixed inset-0 !mt-0 z-50 bg-slate-100 p-2.5 sm:p-3.5 flex flex-col space-y-2 overflow-hidden w-screen h-screen animate-in fade-in duration-150"
           : "space-y-2 w-full min-w-0 text-slate-800 flex flex-col min-h-0"
       }
     >
@@ -912,7 +912,7 @@ ${dayData.remarks ? `Remark: "${dayData.remarks}"` : "Click to edit status or ad
 
       {/* Edit Status & Comment Modal */}
       {modalOpen && selectedVehicle && selectedDay && (
-        <div className="fixed inset-0 z-60 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150">
+        <div className="fixed inset-0 !mt-0 z-[60] flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150">
           <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-xl sm:max-w-2xl max-h-[92vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-150">
             {/* Modal Header */}
             <div className="px-6 py-4 bg-slate-900 text-white flex items-center justify-between shrink-0">
@@ -1104,7 +1104,7 @@ ${dayData.remarks ? `Remark: "${dayData.remarks}"` : "Click to edit status or ad
 
       {/* Trip Conflict Warning Modal */}
       {conflictWarning.open && (
-        <div className="fixed inset-0 z-70 flex items-center justify-center p-3 bg-black/60 backdrop-blur-2xs animate-in fade-in duration-150">
+        <div className="fixed inset-0 !mt-0 z-[70] flex items-center justify-center p-3 bg-black/60 backdrop-blur-2xs animate-in fade-in duration-150">
           <div className="bg-white rounded-2xl shadow-2xl border border-rose-200 w-full max-w-md overflow-hidden animate-in zoom-in-95 duration-150">
             <div className="p-4 bg-rose-600 text-white flex items-center justify-between">
               <div className="flex items-center gap-2">

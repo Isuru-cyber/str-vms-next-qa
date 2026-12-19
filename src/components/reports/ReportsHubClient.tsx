@@ -2055,7 +2055,7 @@ export function ReportsHubClient({
       {/* MODAL 1: REQUEST COST DETAILS MODAL                  */}
       {/* ---------------------------------------------------- */}
       {selectedRequestCost && (
-        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0 !mt-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-xl shadow-xl border border-slate-200 w-full max-w-md overflow-hidden animate-in fade-in zoom-in duration-150">
             <div className="px-6 py-4 border-b border-slate-200 flex justify-between items-center bg-slate-50">
               <h3 className="font-bold text-slate-800 flex items-center gap-2">
@@ -2132,7 +2132,7 @@ export function ReportsHubClient({
       {/* MODAL 2: VEHICLE MONTHLY REPORT MODAL                */}
       {/* ---------------------------------------------------- */}
       {selectedVehicleReport && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center z-50 p-3 sm:p-5">
+        <div className="fixed inset-0 !mt-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center z-50 p-3 sm:p-5">
           <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-[94vw] max-w-[1250px] overflow-hidden animate-in fade-in zoom-in duration-150">
             <div className="px-6 py-4 border-b border-slate-200 flex justify-between items-center bg-slate-50">
               <div className="flex items-center gap-2">
@@ -2365,7 +2365,7 @@ export function ReportsHubClient({
       {/* MODAL 3: PLANT MONTHLY REPORT MODAL                  */}
       {/* ---------------------------------------------------- */}
       {selectedPlantReport && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center z-50 p-3 sm:p-5">
+        <div className="fixed inset-0 !mt-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center z-50 p-3 sm:p-5">
           <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-[94vw] max-w-[1250px] overflow-hidden animate-in fade-in zoom-in duration-150">
             <div className="px-6 py-4 border-b border-slate-200 flex justify-between items-center bg-slate-50">
               <div className="flex items-center gap-2">

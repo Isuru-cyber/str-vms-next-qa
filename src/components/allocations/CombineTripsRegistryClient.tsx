@@ -650,7 +650,7 @@ export function CombineTripsRegistryClient({
 
       {/* Create Combine Trip Modal */}
       {createModalOpen && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-3 sm:p-5">
+        <div className="fixed inset-0 !mt-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-3 sm:p-5">
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-xl max-h-[90vh] overflow-y-auto border border-slate-200 animate-in fade-in zoom-in-95 duration-150">
             <div className="px-6 py-4 border-b border-slate-100 bg-indigo-50/60 flex justify-between items-center">
               <div className="flex items-center gap-3">
@@ -849,7 +849,7 @@ export function CombineTripsRegistryClient({
 
       {/* Quick Complete Confirmation Modal */}
       {completeModalTrip && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-3 sm:p-5">
+        <div className="fixed inset-0 !mt-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-3 sm:p-5">
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-md border border-slate-200 animate-in fade-in zoom-in-95 duration-150 overflow-hidden">
             <div className="px-5 py-4 bg-emerald-50/80 border-b border-emerald-100 flex items-center gap-3">
               <div className="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold shadow-xs">

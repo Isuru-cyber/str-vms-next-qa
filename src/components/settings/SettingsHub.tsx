@@ -1508,7 +1508,7 @@ export function SettingsHub({
       {/* MODAL: ADD / EDIT USER                                                    */}
       {/* ========================================================================= */}
       {(isAddUserModal || editingUser) && (
-        <div className="fixed inset-0 z-50 !m-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 !mt-0 z-50 !m-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl shadow-2xl border border-gray-200 w-full max-w-2xl max-h-[90vh] overflow-y-auto animate-in fade-in zoom-in-95 duration-150">
             <div className="px-6 py-4 border-b border-gray-100 bg-gray-50/80 flex items-center justify-between">
               <div>
@@ -1750,7 +1750,7 @@ export function SettingsHub({
       {/* MODAL: RESET PASSWORD                                                     */}
       {/* ========================================================================= */}
       {passwordResetUser && (
-        <div className="fixed inset-0 z-50 !m-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 !mt-0 z-50 !m-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl shadow-2xl border border-gray-200 w-full max-w-lg max-h-[90vh] overflow-y-auto animate-in fade-in zoom-in-95 duration-150">
             <div className="px-6 py-4 border-b border-gray-100 bg-gray-50/80 flex items-center justify-between">
               <div>
@@ -1851,7 +1851,7 @@ export function SettingsHub({
       {/* MODAL: ACCESS CONTROL MATRIX & GRANULAR PERMISSION MANAGEMENT             */}
       {/* ========================================================================= */}
       {accessModalUser && mounted && createPortal(
-        <div className="fixed inset-0 top-0 left-0 right-0 bottom-0 z-[9999] m-0 !m-0 p-0 bg-white flex flex-col w-screen h-screen overflow-hidden">
+        <div className="fixed inset-0 !mt-0 top-0 left-0 right-0 bottom-0 z-[9999] m-0 !m-0 p-0 bg-white flex flex-col w-screen h-screen overflow-hidden">
           <div className="bg-white w-full h-full flex flex-col overflow-hidden rounded-none border-0 m-0 p-0">
             {/* Modal Header */}
             <div className="px-6 py-4 border-b border-gray-100 bg-gray-50/90 flex items-center justify-between shrink-0">

@@ -1266,7 +1266,7 @@ export function ExecutiveDashboardClient({
       {/* 6. FULLSCREEN CHART MODAL */}
       {fullscreenChart && (
         <div
-          className="fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6"
+          className="fixed inset-0 !mt-0 z-50 bg-slate-900/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6"
           onClick={() => setFullscreenChart(null)}
         >
           <div

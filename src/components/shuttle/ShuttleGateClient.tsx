@@ -666,7 +666,7 @@ export function ShuttleGateClient({
 
       {/* Large Date/Time Picker Modal */}
       {confirmOutVisit && (
-        <div className="fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 !mt-0 z-50 bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl shadow-2xl border-2 border-rose-200 max-w-sm w-full p-5 space-y-4 text-center">
             <div className="text-lg font-extrabold text-slate-900">
               {confirmOutVisit.vehicle?.vehicleNumber}
@@ -699,7 +699,7 @@ export function ShuttleGateClient({
       )}
 
       {showInPicker && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 !mt-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
           <LargeDateTimePicker
             value={customInTime}
             lang="si"
@@ -711,7 +711,7 @@ export function ShuttleGateClient({
 
       {/* 15-Minute Edit Modal */}
       {editingVisit && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+        <div className="fixed inset-0 !mt-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
           <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-5 space-y-4">
             <h3 className="text-base font-extrabold text-slate-900">
               වෙලාව නිවැරදි කිරීම — {editingVisit.vehicle?.vehicleNumber}
@@ -787,7 +787,7 @@ export function ShuttleGateClient({
       )}
 
       {activePickerField && editingVisit && (
-        <div className="fixed inset-0 z-[60] bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 !mt-0 z-[60] bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4">
           <LargeDateTimePicker
             value={editForm[activePickerField]}
             lang="si"

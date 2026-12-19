@@ -1057,7 +1057,7 @@ export function FgAllocationHubClient({
 
       {/* Single Allocation Modal */}
       {singleAllocModalOpen && currentAllocReq && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-3 sm:p-5">
+        <div className="fixed inset-0 !mt-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-3 sm:p-5">
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-3xl lg:max-w-4xl overflow-hidden border border-slate-200 flex flex-col max-h-[92vh]">
             <div className="px-6 py-4 border-b border-slate-100 bg-white flex justify-between items-center shrink-0">
               <div className="flex items-center gap-3">
@@ -1375,7 +1375,7 @@ export function FgAllocationHubClient({
 
       {/* New Combine Trip Modal */}
       {newCombineModalOpen && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-3 sm:p-5">
+        <div className="fixed inset-0 !mt-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-3 sm:p-5">
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto border border-slate-200 animate-in fade-in zoom-in-95 duration-150">
             <div className="px-6 py-4 border-b border-slate-100 bg-indigo-50/60 flex justify-between items-center">
               <div className="flex items-center gap-2.5">

@@ -1613,7 +1613,7 @@ export function FullTripDetailsClient({
           {/* Backdrop (Clicking outside auto-closes drawer) */}
           <div
             onClick={() => setSelectedTrip(null)}
-            className="fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-2xs transition-opacity animate-in fade-in duration-150"
+            className="fixed inset-0 !mt-0 z-40 bg-slate-900/40 backdrop-blur-2xs transition-opacity animate-in fade-in duration-150"
           />
 
           {/* Side Drawer Panel */}

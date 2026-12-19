@@ -856,7 +856,7 @@ export const TripsRegistry: React.FC<TripsRegistryProps> = ({
 
       {/* Modal: Record Actual KM */}
       {kmModalOpen && selectedTrip && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 bg-black/50 backdrop-blur-2xs">
+        <div className="fixed inset-0 !mt-0 z-50 flex items-center justify-center p-3 bg-black/50 backdrop-blur-2xs">
           <div className="bg-white rounded-2xl shadow-2xl border border-gray-200 w-full max-w-md overflow-hidden">
             <div className="p-4 bg-slate-900 text-white flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -996,7 +996,7 @@ export const TripsRegistry: React.FC<TripsRegistryProps> = ({
 
       {/* Modal: Reopen Completed Trip (COMPLETED -> ASSIGNED) */}
       {reopenModalOpen && selectedTripForReopen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 bg-black/50 backdrop-blur-2xs animate-in fade-in duration-150">
+        <div className="fixed inset-0 !mt-0 z-50 flex items-center justify-center p-3 bg-black/50 backdrop-blur-2xs animate-in fade-in duration-150">
           <div className="bg-white rounded-2xl shadow-2xl border border-gray-200 w-full max-w-lg overflow-hidden animate-in zoom-in-95 duration-150">
             {/* Modal Header */}
             <div className="p-4 bg-gradient-to-r from-rose-900 to-slate-900 text-white flex items-center justify-between">
