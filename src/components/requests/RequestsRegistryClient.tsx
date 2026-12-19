@@ -342,13 +342,13 @@ export function RequestsRegistryClient({
 
         {/* Right Actions */}
         <div className="flex items-center gap-1.5 shrink-0 justify-end w-full sm:w-auto pt-1 sm:pt-0">
-          <span className="h-8 inline-flex items-center text-[11px] font-semibold text-slate-600 bg-slate-100 px-2 rounded-lg border border-slate-200 whitespace-nowrap">
-            {currentUser && (currentUser.roleCode === "SUPER_ADMIN" || currentUser.roleCode === "ADMIN" || currentUser.permissions?.includes("allocate_trips") || currentUser.permissions?.includes("allocate_trips")) ? (
-              <span className="text-slate-500 mr-1 hidden sm:inline">[All Management]</span>
+          <span className="h-8 inline-flex items-center text-[11px] font-semibold text-slate-600 bg-slate-100 px-2 rounded-lg border border-slate-200 whitespace-nowrap shrink-0">
+            {currentUser && (currentUser.roleCode === "SUPER_ADMIN" || currentUser.roleCode === "ADMIN" || currentUser.permissions?.includes("allocate_trips")) ? (
+              <span className="text-slate-500 mr-1 hidden xl:inline">[All Management]</span>
             ) : (
-              <span className="text-indigo-600 mr-1 hidden sm:inline font-bold">[My Requests]</span>
+              <span className="text-indigo-600 mr-1 hidden xl:inline font-bold">[My Requests]</span>
             )}
-            <span className="hidden xs:inline">Total:&nbsp;</span>{filteredRequests.length}<span className="hidden xs:inline">&nbsp;Requests</span><span className="xs:hidden">&nbsp;Reqs</span>
+            <span className="hidden xl:inline">Total:&nbsp;</span>{filteredRequests.length}<span className="hidden xl:inline">&nbsp;Requests</span><span className="xl:hidden">&nbsp;Reqs</span>
           </span>
 
           <DualExcelExportButton
@@ -361,11 +361,12 @@ export function RequestsRegistryClient({
 
           <Link
             href="/requests/create"
-            className="h-8 inline-flex items-center gap-1 px-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-2xs transition-colors cursor-pointer"
+            title="New Request"
+            className="h-8 inline-flex items-center gap-1 px-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-2xs transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
             <PlusCircle className="w-3.5 h-3.5 shrink-0" />
-            <span className="hidden xs:inline">New Request</span>
-            <span className="xs:hidden">New</span>
+            <span className="hidden xl:inline">New Request</span>
+            <span className="hidden sm:inline xl:hidden">New</span>
           </Link>
         </div>
       </div>

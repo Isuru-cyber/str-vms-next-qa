@@ -676,18 +676,20 @@ export function CostOperationReportsClient({
 
       {/* 3. FOUR SUB-PAGES / TABS BAR */}
       <div className="bg-white rounded-xl border border-slate-200 shadow-2xs p-2 flex flex-col sm:flex-row items-center justify-between gap-2.5">
-        <div className="flex items-center gap-1.5 overflow-x-auto w-full sm:w-auto">
+        <div className="flex items-center flex-nowrap gap-1.5 overflow-x-auto no-scrollbar w-full sm:w-auto">
           <button
             type="button"
             onClick={() => setActiveSubTab("trips")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
+            title="Trip Costs"
+            className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${
               activeSubTab === "trips"
                 ? "bg-indigo-600 text-white shadow-2xs"
                 : "bg-slate-50 hover:bg-slate-100 text-slate-600"
             }`}
           >
-            <Truck className="w-3.5 h-3.5" />
-            <span>1. Trip Costs</span>
+            <Truck className="w-3.5 h-3.5 shrink-0" />
+            <span className="hidden xl:inline">1. Trip Costs</span>
+            <span className="xl:hidden">Trips</span>
             <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-white/20">
               {processedTripCosts.length}
             </span>
@@ -696,14 +698,16 @@ export function CostOperationReportsClient({
           <button
             type="button"
             onClick={() => setActiveSubTab("cost_share")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
+            title="Cost Share"
+            className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${
               activeSubTab === "cost_share"
                 ? "bg-indigo-600 text-white shadow-2xs"
                 : "bg-slate-50 hover:bg-slate-100 text-slate-600"
             }`}
           >
-            <Layers className="w-3.5 h-3.5" />
-            <span>2. Cost Share</span>
+            <Layers className="w-3.5 h-3.5 shrink-0" />
+            <span className="hidden xl:inline">2. Cost Share</span>
+            <span className="xl:hidden">Share</span>
             <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-white/20">
               {flattenedRequestCosts.length}
             </span>
@@ -712,14 +716,16 @@ export function CostOperationReportsClient({
           <button
             type="button"
             onClick={() => setActiveSubTab("statements")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
+            title="Vehicle Statement"
+            className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${
               activeSubTab === "statements"
                 ? "bg-indigo-600 text-white shadow-2xs"
                 : "bg-slate-50 hover:bg-slate-100 text-slate-600"
             }`}
           >
-            <Building2 className="w-3.5 h-3.5" />
-            <span>3. Vehicle Statement</span>
+            <Building2 className="w-3.5 h-3.5 shrink-0" />
+            <span className="hidden xl:inline">3. Vehicle Statement</span>
+            <span className="xl:hidden">Vehicles</span>
             <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-white/20">
               {(vehicleStatements as any[]).length}
             </span>
@@ -728,14 +734,16 @@ export function CostOperationReportsClient({
           <button
             type="button"
             onClick={() => setActiveSubTab("plants")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
+            title="Plant Allocation"
+            className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${
               activeSubTab === "plants"
                 ? "bg-indigo-600 text-white shadow-2xs"
                 : "bg-slate-50 hover:bg-slate-100 text-slate-600"
             }`}
           >
-            <MapPin className="w-3.5 h-3.5" />
-            <span>4. Plant Allocation</span>
+            <MapPin className="w-3.5 h-3.5 shrink-0" />
+            <span className="hidden xl:inline">4. Plant Allocation</span>
+            <span className="xl:hidden">Plants</span>
             <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-white/20">
               {plantAllocations.length}
             </span>

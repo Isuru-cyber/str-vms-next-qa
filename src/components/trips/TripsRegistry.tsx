@@ -521,11 +521,11 @@ export const TripsRegistry: React.FC<TripsRegistryProps> = ({
     <div className="space-y-2 w-full min-w-0 flex flex-col min-h-0 md:h-[calc(100vh-82px)] md:overflow-hidden">
       {/* Slim Top Bar: KPI Summary & Action Buttons in a Single Line */}
       <div className="flex flex-wrap items-center justify-between gap-2 bg-white px-3 py-2 rounded-xl border border-gray-200 shadow-2xs shrink-0">
-        {/* Slim KPI Cards in one line - Equal Widths */}
-        <div className="flex flex-wrap items-center gap-2">
+        {/* Slim KPI Cards in one line */}
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
           {/* Total Trips */}
-          <div className="w-[185px] flex items-center justify-between px-3 py-1.5 rounded-lg bg-gray-50 border border-gray-200 shrink-0">
-            <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">
+          <div className="min-w-[130px] xl:w-[185px] flex items-center justify-between gap-2 px-2.5 xl:px-3 py-1.5 rounded-lg bg-gray-50 border border-gray-200 shrink-0">
+            <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider whitespace-nowrap">
               Total Trips
             </span>
             <span className="text-sm font-bold text-gray-900 tabular-nums">
@@ -534,9 +534,10 @@ export const TripsRegistry: React.FC<TripsRegistryProps> = ({
           </div>
 
           {/* Allocated / Planning */}
-          <div className="w-[185px] flex items-center justify-between px-3 py-1.5 rounded-lg bg-indigo-50/70 border border-indigo-200/80 shrink-0">
-            <span className="text-[10px] font-bold text-indigo-700 uppercase tracking-wider">
-              Allocated / Planning
+          <div className="min-w-[140px] xl:w-[185px] flex items-center justify-between gap-2 px-2.5 xl:px-3 py-1.5 rounded-lg bg-indigo-50/70 border border-indigo-200/80 shrink-0">
+            <span className="text-[10px] font-bold text-indigo-700 uppercase tracking-wider whitespace-nowrap">
+              <span className="hidden xl:inline">Allocated / Planning</span>
+              <span className="xl:hidden">Allocated</span>
             </span>
             <span className="text-sm font-bold text-indigo-700 tabular-nums">
               {countAllocated}
@@ -544,7 +545,7 @@ export const TripsRegistry: React.FC<TripsRegistryProps> = ({
           </div>
 
           {/* Completed Trips */}
-          <div className="w-[185px] flex items-center justify-between px-3 py-1.5 rounded-lg bg-emerald-50/70 border border-emerald-200/80 shrink-0">
+          <div className="min-w-[125px] xl:w-[185px] flex items-center justify-between gap-2 px-2.5 xl:px-3 py-1.5 rounded-lg bg-emerald-50/70 border border-emerald-200/80 shrink-0">
             <div className="flex items-center gap-1 min-w-0">
               <span className="text-[10px] font-bold text-emerald-700 uppercase tracking-wider truncate">
                 Completed
@@ -568,10 +569,12 @@ export const TripsRegistry: React.FC<TripsRegistryProps> = ({
 
           <Link
             href="/allocations/fg/combine"
-            className="h-8 inline-flex items-center gap-1.5 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition-colors shrink-0"
+            title="Combine Workbench"
+            className="h-8 inline-flex items-center gap-1.5 px-2.5 xl:px-3 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition-colors whitespace-nowrap shrink-0"
           >
             <Layers className="w-3.5 h-3.5 shrink-0" />
-            <span>Combine Workbench</span>
+            <span className="hidden xl:inline">Combine Workbench</span>
+            <span className="hidden sm:inline xl:hidden">Combine</span>
           </Link>
         </div>
       </div>

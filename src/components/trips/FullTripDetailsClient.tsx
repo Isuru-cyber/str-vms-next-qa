@@ -691,30 +691,34 @@ export function FullTripDetailsClient({
         {/* Right: Tab Controls (Registry vs Analytics), Export Excel, Refresh */}
         <div className="flex items-center gap-2">
           {/* Tab Switcher */}
-          <div className="bg-slate-100 p-0.5 rounded-lg border border-slate-200 flex items-center">
+          <div className="bg-slate-100 p-0.5 rounded-lg border border-slate-200 flex items-center shrink-0">
             <button
               type="button"
               onClick={() => setActiveTab("REGISTRY")}
-              className={`px-2.5 py-1 rounded-md text-xs font-bold transition flex items-center gap-1 cursor-pointer ${
+              title="Grid Table"
+              className={`px-2.5 py-1 rounded-md text-xs font-bold transition flex items-center gap-1 cursor-pointer whitespace-nowrap ${
                 activeTab === "REGISTRY"
                   ? "bg-white text-indigo-700 shadow-2xs"
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
-              <FileSpreadsheet className="w-3 h-3" />
-              <span>Grid Table</span>
+              <FileSpreadsheet className="w-3 h-3 shrink-0" />
+              <span className="hidden xl:inline">Grid Table</span>
+              <span className="hidden sm:inline xl:hidden">Grid</span>
             </button>
             <button
               type="button"
               onClick={() => setActiveTab("ANALYTICS")}
-              className={`px-2.5 py-1 rounded-md text-xs font-bold transition flex items-center gap-1 cursor-pointer ${
+              title="Analytics"
+              className={`px-2.5 py-1 rounded-md text-xs font-bold transition flex items-center gap-1 cursor-pointer whitespace-nowrap ${
                 activeTab === "ANALYTICS"
                   ? "bg-white text-indigo-700 shadow-2xs"
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
-              <BarChart3 className="w-3 h-3" />
-              <span>Analytics</span>
+              <BarChart3 className="w-3 h-3 shrink-0" />
+              <span className="hidden xl:inline">Analytics</span>
+              <span className="hidden sm:inline xl:hidden">Stats</span>
             </button>
           </div>
 

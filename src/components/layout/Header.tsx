@@ -237,9 +237,9 @@ export const Header: React.FC<HeaderProps> = ({
           <Menu className="w-5 h-5 text-gray-700" />
         </button>
 
-        {/* Dynamic Page Title: Hidden on mobile (< md), visible on desktop (>= md) */}
-        <div className="hidden md:flex items-center gap-1.5 bg-indigo-50 border border-indigo-200/80 px-2.5 py-1 rounded-lg shrink-0">
-          <span className="text-xs font-bold text-indigo-900 tracking-tight whitespace-nowrap">
+        {/* Dynamic Page Title: Hidden on mobile (< md), truncated on compact viewports */}
+        <div className="hidden md:flex items-center gap-1.5 bg-indigo-50 border border-indigo-200/80 px-2.5 py-1 rounded-lg min-w-0 max-w-[200px] lg:max-w-[280px] xl:max-w-none">
+          <span className="text-xs font-bold text-indigo-900 tracking-tight truncate">
             {getPageTitle(pathname)}
           </span>
         </div>

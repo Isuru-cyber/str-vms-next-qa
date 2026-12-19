@@ -841,30 +841,39 @@ export function ReportsHubClient({
       {/* ---------------------------------------------------- */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 bg-white p-3 rounded-xl border border-slate-200 shadow-xs">
         {/* Main Tabs */}
-        <div className="inline-flex bg-slate-100 p-1 rounded-lg space-x-1">
+        <div className="inline-flex flex-nowrap overflow-x-auto no-scrollbar bg-slate-100 p-1 rounded-lg gap-1 max-w-full">
           <button
             onClick={() => setActiveTab('cost')}
-            className={`px-4 py-2 text-xs font-bold rounded-md transition flex items-center ${
+            title="Cost Analysis & Reports"
+            className={`px-3 py-1.5 text-xs font-bold rounded-md transition flex items-center whitespace-nowrap shrink-0 ${
               activeTab === 'cost' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
             }`}
           >
-            <DollarSign className="w-4 h-4 mr-1.5" /> Cost Analysis & Reports
+            <DollarSign className="w-4 h-4 mr-1.5 shrink-0" />
+            <span className="hidden xl:inline">Cost Analysis &amp; Reports</span>
+            <span className="xl:hidden">Costs</span>
           </button>
           <button
             onClick={() => setActiveTab('fleet')}
-            className={`px-4 py-2 text-xs font-bold rounded-md transition flex items-center ${
+            title="Fleet Performance"
+            className={`px-3 py-1.5 text-xs font-bold rounded-md transition flex items-center whitespace-nowrap shrink-0 ${
               activeTab === 'fleet' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
             }`}
           >
-            <Truck className="w-4 h-4 mr-1.5" /> Fleet Performance
+            <Truck className="w-4 h-4 mr-1.5 shrink-0" />
+            <span className="hidden xl:inline">Fleet Performance</span>
+            <span className="xl:hidden">Fleet</span>
           </button>
           <button
             onClick={() => setActiveTab('demand')}
-            className={`px-4 py-2 text-xs font-bold rounded-md transition flex items-center ${
+            title="Request & Demand"
+            className={`px-3 py-1.5 text-xs font-bold rounded-md transition flex items-center whitespace-nowrap shrink-0 ${
               activeTab === 'demand' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
             }`}
           >
-            <Package className="w-4 h-4 mr-1.5" /> Request & Demand
+            <Package className="w-4 h-4 mr-1.5 shrink-0" />
+            <span className="hidden xl:inline">Request &amp; Demand</span>
+            <span className="xl:hidden">Demand</span>
           </button>
         </div>
 
@@ -1053,77 +1062,98 @@ export function ReportsHubClient({
           {/* Main Sub Navigation & Tables Container */}
           <div className="bg-white rounded-xl shadow-xs border border-slate-200 overflow-hidden">
             {/* 6 Sub Tabs Bar */}
-            <div className="p-4 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 bg-white">
-              <div className="inline-flex bg-slate-100 p-1 rounded-lg space-x-1 flex-wrap gap-y-1">
+            <div className="p-3 border-b border-slate-200 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-2.5 bg-white">
+              <div className="inline-flex flex-nowrap overflow-x-auto no-scrollbar bg-slate-100 p-1 rounded-lg gap-1 max-w-full">
                 <button
                   onClick={() => setCostSubTab('trips')}
-                  className={`px-3 py-1.5 text-xs font-bold rounded-md transition flex items-center whitespace-nowrap ${
+                  title="Trip Costs"
+                  className={`px-2.5 py-1.5 text-xs font-bold rounded-md transition flex items-center whitespace-nowrap shrink-0 ${
                     costSubTab === 'trips'
                       ? 'bg-blue-600 text-white shadow-xs'
                       : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
                   }`}
                 >
-                  <Truck className="w-3.5 h-3.5 mr-1.5" /> Trip Costs
+                  <Truck className="w-3.5 h-3.5 mr-1.5 shrink-0" />
+                  <span className="hidden 2xl:inline">Trip Costs</span>
+                  <span className="2xl:hidden">Trips</span>
                 </button>
                 <button
                   onClick={() => setCostSubTab('requests')}
-                  className={`px-3 py-1.5 text-xs font-bold rounded-md transition flex items-center whitespace-nowrap ${
+                  title="Cost Share"
+                  className={`px-2.5 py-1.5 text-xs font-bold rounded-md transition flex items-center whitespace-nowrap shrink-0 ${
                     costSubTab === 'requests'
                       ? 'bg-blue-600 text-white shadow-xs'
                       : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
                   }`}
                 >
-                  <Package className="w-3.5 h-3.5 mr-1.5" /> Cost Share
+                  <Package className="w-3.5 h-3.5 mr-1.5 shrink-0" />
+                  <span className="hidden 2xl:inline">Cost Share</span>
+                  <span className="2xl:hidden">Share</span>
                 </button>
                 <button
                   onClick={() => setCostSubTab('statements')}
-                  className={`px-3 py-1.5 text-xs font-bold rounded-md transition flex items-center whitespace-nowrap ${
+                  title="Vehicle Statement"
+                  className={`px-2.5 py-1.5 text-xs font-bold rounded-md transition flex items-center whitespace-nowrap shrink-0 ${
                     costSubTab === 'statements'
                       ? 'bg-blue-600 text-white shadow-xs'
                       : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
                   }`}
                 >
-                  <FileText className="w-3.5 h-3.5 mr-1.5" /> Vehicle Statement
+                  <FileText className="w-3.5 h-3.5 mr-1.5 shrink-0" />
+                  <span className="hidden 2xl:inline">Vehicle Statement</span>
+                  <span className="2xl:hidden">Vehicles</span>
                 </button>
                 <button
                   onClick={() => setCostSubTab('plants')}
-                  className={`px-3 py-1.5 text-xs font-bold rounded-md transition flex items-center whitespace-nowrap ${
+                  title="Plant Allocation"
+                  className={`px-2.5 py-1.5 text-xs font-bold rounded-md transition flex items-center whitespace-nowrap shrink-0 ${
                     costSubTab === 'plants'
                       ? 'bg-blue-600 text-white shadow-xs'
                       : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
                   }`}
                 >
-                  <Building2 className="w-3.5 h-3.5 mr-1.5" /> Plant Allocation
+                  <Building2 className="w-3.5 h-3.5 mr-1.5 shrink-0" />
+                  <span className="hidden 2xl:inline">Plant Allocation</span>
+                  <span className="2xl:hidden">Plants</span>
                 </button>
                 <button
                   onClick={() => setCostSubTab('fixed')}
-                  className={`px-3 py-1.5 text-xs font-bold rounded-md transition flex items-center whitespace-nowrap ${
+                  title="Fixed Fleet"
+                  className={`px-2.5 py-1.5 text-xs font-bold rounded-md transition flex items-center whitespace-nowrap shrink-0 ${
                     costSubTab === 'fixed'
                       ? 'bg-blue-600 text-white shadow-xs'
                       : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
                   }`}
                 >
-                  <Calendar className="w-3.5 h-3.5 mr-1.5" /> Fixed Fleet
+                  <Calendar className="w-3.5 h-3.5 mr-1.5 shrink-0" />
+                  <span className="hidden 2xl:inline">Fixed Fleet</span>
+                  <span className="2xl:hidden">Fixed</span>
                 </button>
                 <button
                   onClick={() => setCostSubTab('km_based')}
-                  className={`px-3 py-1.5 text-xs font-bold rounded-md transition flex items-center whitespace-nowrap ${
+                  title="KM Based"
+                  className={`px-2.5 py-1.5 text-xs font-bold rounded-md transition flex items-center whitespace-nowrap shrink-0 ${
                     costSubTab === 'km_based'
                       ? 'bg-blue-600 text-white shadow-xs'
                       : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
                   }`}
                 >
-                  <Gauge className="w-3.5 h-3.5 mr-1.5" /> KM Based
+                  <Gauge className="w-3.5 h-3.5 mr-1.5 shrink-0" />
+                  <span className="hidden 2xl:inline">KM Based</span>
+                  <span className="2xl:hidden">KM</span>
                 </button>
                 <button
                   onClick={() => setCostSubTab('adhoc')}
-                  className={`px-3 py-1.5 text-xs font-bold rounded-md transition flex items-center whitespace-nowrap ${
+                  title="Outside / Ad-Hoc Hires"
+                  className={`px-2.5 py-1.5 text-xs font-bold rounded-md transition flex items-center whitespace-nowrap shrink-0 ${
                     costSubTab === 'adhoc'
                       ? 'bg-amber-600 text-white shadow-xs'
                       : 'text-amber-800 hover:text-amber-950 hover:bg-amber-50'
                   }`}
                 >
-                  <Combine className="w-3.5 h-3.5 mr-1.5" /> Outside / Ad-Hoc Hires
+                  <Combine className="w-3.5 h-3.5 mr-1.5 shrink-0" />
+                  <span className="hidden 2xl:inline">Outside / Ad-Hoc Hires</span>
+                  <span className="2xl:hidden">Ad-Hoc</span>
                 </button>
               </div>
 

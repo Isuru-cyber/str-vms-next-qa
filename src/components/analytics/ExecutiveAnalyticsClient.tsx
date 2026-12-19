@@ -892,66 +892,84 @@ export function ExecutiveAnalyticsClient({
       {/* ---------------------------------------------------- */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-white p-2.5 sm:p-3 rounded-xl border border-slate-200 shadow-xs">
         {/* 5 Strategic Perspective Tabs */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 scrollbar-none">
+        <div className="flex items-center flex-nowrap gap-1 overflow-x-auto pb-1 sm:pb-0 no-scrollbar">
           <button
             onClick={() => setSubTab('financial')}
-            className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition flex items-center whitespace-nowrap ${
+            title="Financial & Costs"
+            className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg transition flex items-center whitespace-nowrap shrink-0 ${
               subTab === 'financial'
                 ? 'bg-blue-600 text-white shadow-xs'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
             }`}
           >
-            <DollarSign className="w-3.5 h-3.5 mr-1.5" /> Financial & Costs
+            <DollarSign className="w-3.5 h-3.5 mr-1.5 shrink-0" />
+            <span className="hidden 2xl:inline">Financial &amp; Costs</span>
+            <span className="2xl:hidden">Financial</span>
           </button>
           <button
             onClick={() => setSubTab('rates')}
-            className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition flex items-center whitespace-nowrap ${
+            title="Unit Rates (KG / CBM / Trip)"
+            className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg transition flex items-center whitespace-nowrap shrink-0 ${
               subTab === 'rates'
                 ? 'bg-blue-600 text-white shadow-xs'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
             }`}
           >
-            <Scale className="w-3.5 h-3.5 mr-1.5" /> Unit Rates (KG / CBM / Trip)
+            <Scale className="w-3.5 h-3.5 mr-1.5 shrink-0" />
+            <span className="hidden 2xl:inline">Unit Rates (KG / CBM / Trip)</span>
+            <span className="2xl:hidden">Rates</span>
           </button>
           <button
             onClick={() => setSubTab('fleet')}
-            className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition flex items-center whitespace-nowrap ${
+            title="Fleet & Contracts"
+            className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg transition flex items-center whitespace-nowrap shrink-0 ${
               subTab === 'fleet'
                 ? 'bg-blue-600 text-white shadow-xs'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
             }`}
           >
-            <Truck className="w-3.5 h-3.5 mr-1.5" /> Fleet & Contracts
+            <Truck className="w-3.5 h-3.5 mr-1.5 shrink-0" />
+            <span className="hidden 2xl:inline">Fleet &amp; Contracts</span>
+            <span className="2xl:hidden">Fleet</span>
           </button>
           <button
             onClick={() => setSubTab('plants')}
-            className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition flex items-center whitespace-nowrap ${
+            title="Plant Logistics"
+            className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg transition flex items-center whitespace-nowrap shrink-0 ${
               subTab === 'plants'
                 ? 'bg-blue-600 text-white shadow-xs'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
             }`}
           >
-            <Building2 className="w-3.5 h-3.5 mr-1.5" /> Plant Logistics
+            <Building2 className="w-3.5 h-3.5 mr-1.5 shrink-0" />
+            <span className="hidden 2xl:inline">Plant Logistics</span>
+            <span className="2xl:hidden">Plants</span>
           </button>
           <button
             onClick={() => setSubTab('routes')}
-            className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition flex items-center whitespace-nowrap ${
+            title="Routes & Network"
+            className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg transition flex items-center whitespace-nowrap shrink-0 ${
               subTab === 'routes'
                 ? 'bg-blue-600 text-white shadow-xs'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
             }`}
           >
-            <RouteIcon className="w-3.5 h-3.5 mr-1.5" /> Routes & Network
+            <RouteIcon className="w-3.5 h-3.5 mr-1.5 shrink-0" />
+            <span className="hidden 2xl:inline">Routes &amp; Network</span>
+            <span className="2xl:hidden">Routes</span>
           </button>
           <button
             onClick={() => setSubTab('demand')}
-            className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition flex items-center whitespace-nowrap ${
+            title="Demand & SLAs"
+            className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg transition flex items-center whitespace-nowrap shrink-0 ${
               subTab === 'demand'
                 ? 'bg-blue-600 text-white shadow-xs'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
             }`}
           >
-            <Package className="w-3.5 h-3.5 mr-1.5" /> Demand & SLAs
+            <Package className="w-3.5 h-3.5 mr-1.5 shrink-0" />
+            <span className="hidden 2xl:inline">Demand &amp; SLAs</span>
+            <span className="2xl:hidden">Demand</span>
           </button>
         </div>
 
@@ -1054,10 +1072,12 @@ export function ExecutiveAnalyticsClient({
 
           <Link
             href="/reports"
-            className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition"
+            className="h-8 inline-flex items-center px-2.5 rounded-md text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition whitespace-nowrap shrink-0"
             title="View Raw Data Tables & Export Excel"
           >
-            <Layers className="w-3.5 h-3.5 mr-1 text-blue-600" /> Full Data Reports
+            <Layers className="w-3.5 h-3.5 mr-1 text-blue-600 shrink-0" />
+            <span className="hidden xl:inline">Full Data Reports</span>
+            <span className="xl:hidden">Reports</span>
           </Link>
         </div>
       </div>

@@ -54,24 +54,26 @@ export function DualExcelExportButton({
       <button
         type="button"
         onClick={onExportFiltered}
-        className="h-8 inline-flex items-center gap-1.5 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-2xs transition cursor-pointer print:hidden"
+        title={label}
+        className="h-8 inline-flex items-center gap-1.5 px-2.5 xl:px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-2xs transition cursor-pointer whitespace-nowrap shrink-0 print:hidden"
       >
-        <FileSpreadsheet className="w-3.5 h-3.5" />
-        <span>{label}</span>
+        <FileSpreadsheet className="w-3.5 h-3.5 shrink-0" />
+        <span className="hidden xl:inline">{label}</span>
       </button>
     );
   }
 
   return (
-    <div ref={ref} className="relative inline-block print:hidden">
+    <div ref={ref} className="relative inline-block shrink-0 print:hidden">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="h-8 inline-flex items-center gap-1.5 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-2xs transition cursor-pointer"
+        title={label}
+        className="h-8 inline-flex items-center gap-1.5 px-2.5 xl:px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-2xs transition cursor-pointer whitespace-nowrap shrink-0"
       >
-        <FileSpreadsheet className="w-3.5 h-3.5" />
-        <span>{label}</span>
-        <ChevronDown className="w-3.5 h-3.5 opacity-80" />
+        <FileSpreadsheet className="w-3.5 h-3.5 shrink-0" />
+        <span className="hidden xl:inline">{label}</span>
+        <ChevronDown className="w-3.5 h-3.5 opacity-80 shrink-0" />
       </button>
 
       {open && (

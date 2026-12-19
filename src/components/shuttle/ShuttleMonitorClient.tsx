@@ -295,32 +295,35 @@ export function ShuttleMonitorClient({
     <div className="w-full space-y-4 pb-8">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
-        <div>
-          <h1 className="text-lg font-extrabold text-slate-900">
-            Shuttle Operation — Monitor, Record Sheet & Analytics
+        <div className="min-w-0 flex-1">
+          <h1 className="text-base xl:text-lg font-extrabold text-slate-900 truncate">
+            Shuttle Operation — Monitor, Record Sheet &amp; Analytics
           </h1>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-slate-500 truncate">
             Real-time internal shuttle tracking, road transit delay detection, and security audit trail
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={handleRefresh}
             disabled={refreshing}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700"
+            title="Refresh"
+            className="h-8 inline-flex items-center gap-1.5 px-2.5 xl:px-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`} />
-            Refresh
+            <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${refreshing ? "animate-spin" : ""}`} />
+            <span className="hidden xl:inline">Refresh</span>
           </button>
           {canCaptureGate && (
             <Link
               href="/shuttle/gate"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-xs font-bold text-white shadow-xs"
+              title="Open Security Gate UI"
+              className="h-8 inline-flex items-center gap-1.5 px-2.5 xl:px-3 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-xs font-bold text-white shadow-xs whitespace-nowrap shrink-0"
             >
-              <ShieldCheck className="w-4 h-4" />
-              Open Security Gate UI
+              <ShieldCheck className="w-4 h-4 shrink-0" />
+              <span className="hidden xl:inline">Open Security Gate UI</span>
+              <span className="hidden sm:inline xl:hidden">Gate UI</span>
             </Link>
           )}
         </div>
@@ -351,31 +354,36 @@ export function ShuttleMonitorClient({
       </div>
 
       {/* Sub-Tabs */}
-      <div className="flex items-center gap-2 bg-white p-1.5 rounded-xl border border-slate-200 w-fit">
+      <div className="flex items-center flex-nowrap overflow-x-auto no-scrollbar gap-1.5 bg-white p-1.5 rounded-xl border border-slate-200 w-fit max-w-full">
         <button
           type="button"
           onClick={() => setActiveTab("monitor")}
-          className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold transition-all ${
+          title={`Live Monitor (${initialVehicles.length})`}
+          className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold transition-all whitespace-nowrap shrink-0 ${
             activeTab === "monitor" ? "bg-indigo-600 text-white shadow-xs" : "text-slate-600 hover:bg-slate-100"
           }`}
         >
-          <Activity className="w-4 h-4" />
-          Live Monitor ({initialVehicles.length})
+          <Activity className="w-4 h-4 shrink-0" />
+          <span className="hidden xl:inline">Live Monitor ({initialVehicles.length})</span>
+          <span className="xl:hidden">Monitor ({initialVehicles.length})</span>
         </button>
         <button
           type="button"
           onClick={() => setActiveTab("sheet")}
-          className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold transition-all ${
+          title={`Record Sheet (${filteredRows.length})`}
+          className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold transition-all whitespace-nowrap shrink-0 ${
             activeTab === "sheet" ? "bg-indigo-600 text-white shadow-xs" : "text-slate-600 hover:bg-slate-100"
           }`}
         >
-          <Table2 className="w-4 h-4" />
-          Record Sheet ({filteredRows.length})
+          <Table2 className="w-4 h-4 shrink-0" />
+          <span className="hidden xl:inline">Record Sheet ({filteredRows.length})</span>
+          <span className="xl:hidden">Sheet ({filteredRows.length})</span>
         </button>
         <button
           type="button"
           onClick={() => setActiveTab("analytics")}
-          className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold transition-all ${
+          title="Analytics"
+          className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold transition-all whitespace-nowrap shrink-0 ${
             activeTab === "analytics" ? "bg-indigo-600 text-white shadow-xs" : "text-slate-600 hover:bg-slate-100"
           }`}
         >

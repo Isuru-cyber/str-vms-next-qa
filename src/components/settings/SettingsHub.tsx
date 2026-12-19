@@ -788,67 +788,88 @@ export function SettingsHub({
     <div className="space-y-3">
 
       {/* Settings Tabs Navigation */}
-      <div className="flex items-center gap-1.5 bg-gray-100 p-1.5 rounded-2xl overflow-x-auto select-none no-scrollbar">
+      <div className="flex items-center flex-nowrap gap-1 bg-gray-100 p-1.5 rounded-2xl overflow-x-auto select-none no-scrollbar">
         <button
           onClick={() => setActiveTab('users')}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap flex items-center gap-2 cursor-pointer ${
+          title="User Accounts"
+          className={`px-3 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer ${
             activeTab === 'users' ? 'bg-white shadow-xs text-indigo-700' : 'text-gray-600 hover:text-gray-900'
           }`}
         >
-          <Users className="w-4 h-4" /> User Accounts
+          <Users className="w-4 h-4 shrink-0" />
+          <span className="hidden 2xl:inline">User Accounts</span>
+          <span className="hidden sm:inline 2xl:hidden">Users</span>
         </button>
         {isCurrentSuperAdmin && (
           <button
             onClick={() => setActiveTab('roles_templates')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap flex items-center gap-2 cursor-pointer ${
+            title="Roles & Templates"
+            className={`px-3 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer ${
               activeTab === 'roles_templates' ? 'bg-white shadow-xs text-indigo-700' : 'text-gray-600 hover:text-gray-900'
             }`}
           >
-            <Shield className="w-4 h-4" /> Roles &amp; Templates
+            <Shield className="w-4 h-4 shrink-0" />
+            <span className="hidden 2xl:inline">Roles &amp; Templates</span>
+            <span className="hidden sm:inline 2xl:hidden">Roles</span>
           </button>
         )}
         {isCurrentSuperAdmin && (
           <button
             onClick={() => setActiveTab('system_rules')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap flex items-center gap-2 cursor-pointer ${
+            title="System Rules"
+            className={`px-3 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer ${
               activeTab === 'system_rules' ? 'bg-white shadow-xs text-indigo-700' : 'text-gray-600 hover:text-gray-900'
             }`}
           >
-            <Sliders className="w-4 h-4" /> System Rules
+            <Sliders className="w-4 h-4 shrink-0" />
+            <span className="hidden 2xl:inline">System Rules</span>
+            <span className="hidden sm:inline 2xl:hidden">Rules</span>
           </button>
         )}
         <button
           onClick={() => setActiveTab('activity_logs')}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap flex items-center gap-2 cursor-pointer ${
+          title="System Activity Logs"
+          className={`px-3 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer ${
             activeTab === 'activity_logs' ? 'bg-white shadow-xs text-indigo-700' : 'text-gray-600 hover:text-gray-900'
           }`}
         >
-          <Clock className="w-4 h-4" /> System Activity Logs
+          <Clock className="w-4 h-4 shrink-0" />
+          <span className="hidden 2xl:inline">System Activity Logs</span>
+          <span className="hidden sm:inline 2xl:hidden">Logs</span>
         </button>
         <button
           onClick={() => setActiveTab('mail_template')}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap flex items-center gap-2 cursor-pointer ${
+          title="Email Templates"
+          className={`px-3 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer ${
             activeTab === 'mail_template' ? 'bg-white shadow-xs text-indigo-700' : 'text-gray-600 hover:text-gray-900'
           }`}
         >
-          <Mail className="w-4 h-4" /> Email Templates
+          <Mail className="w-4 h-4 shrink-0" />
+          <span className="hidden 2xl:inline">Email Templates</span>
+          <span className="hidden sm:inline 2xl:hidden">Emails</span>
         </button>
         <button
           onClick={() => setActiveTab('trip_locks')}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap flex items-center gap-2 cursor-pointer ${
+          title="Trip Locks & Month-End"
+          className={`px-3 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer ${
             activeTab === 'trip_locks' ? 'bg-white shadow-xs text-indigo-700' : 'text-gray-600 hover:text-gray-900'
           }`}
         >
-          <Lock className="w-4 h-4" /> Trip Locks &amp; Month-End
+          <Lock className="w-4 h-4 shrink-0" />
+          <span className="hidden 2xl:inline">Trip Locks &amp; Month-End</span>
+          <span className="hidden sm:inline 2xl:hidden">Locks</span>
         </button>
         {isCurrentSuperAdmin && (
           <button
             onClick={() => setActiveTab('backup')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap flex items-center gap-2 cursor-pointer ${
+            title="Backup & Restore"
+            className={`px-3 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer ${
               activeTab === 'backup' ? 'bg-white shadow-xs text-indigo-700' : 'text-gray-600 hover:text-gray-900'
             }`}
           >
-            <Database className="w-4 h-4" /> Backup &amp; Restore
+            <Database className="w-4 h-4 shrink-0" />
+            <span className="hidden 2xl:inline">Backup &amp; Restore</span>
+            <span className="hidden sm:inline 2xl:hidden">Backup</span>
           </button>
         )}
       </div>
@@ -912,9 +933,12 @@ export function SettingsHub({
                 <button
                   type="button"
                   onClick={openAddUser}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-xs cursor-pointer"
+                  title="Add New User"
+                  className="h-8 inline-flex items-center gap-1.5 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-xs cursor-pointer whitespace-nowrap shrink-0"
                 >
-                  <Plus className="w-4 h-4" /> Add New User
+                  <Plus className="w-4 h-4 shrink-0" />
+                  <span className="hidden xl:inline">Add New User</span>
+                  <span className="hidden sm:inline xl:hidden">Add User</span>
                 </button>
               </div>
             </div>

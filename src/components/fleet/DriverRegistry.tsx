@@ -204,11 +204,12 @@ export function DriverRegistry({
           <button
             type="button"
             onClick={openAdd}
-            className="h-8 inline-flex items-center gap-1 px-2.5 sm:px-3 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition cursor-pointer"
+            title="Add Driver"
+            className="h-8 inline-flex items-center gap-1 px-2.5 sm:px-3 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition cursor-pointer whitespace-nowrap shrink-0"
           >
             <Plus className="w-3.5 h-3.5 shrink-0" />
-            <span className="hidden xs:inline">Add Driver</span>
-            <span className="xs:hidden">Add</span>
+            <span className="hidden xl:inline">Add Driver</span>
+            <span className="hidden sm:inline xl:hidden">Add</span>
           </button>
         </div>
       </div>
