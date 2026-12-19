@@ -357,12 +357,22 @@ table tbody td:last-child {
   overflow: hidden !important;
 }
 
-.vms-table-fullscreen > div:first-child {
+.vms-table-fullscreen > div:has(> table),
+.vms-table-fullscreen > [data-table-scroll="true"] {
   flex: 1 1 0% !important;
   min-height: 0 !important;
   max-height: none !important;
   height: auto !important;
   overflow: auto !important;
+}
+
+.vms-table-fullscreen > div:not(:has(> table)):not([data-table-scroll="true"]) {
+  flex-shrink: 0 !important;
+}
+
+[data-theme="dark"] .vms-table-fullscreen,
+.dark .vms-table-fullscreen {
+  background-color: #111827 !important;
 }
 
 /* =========================================================

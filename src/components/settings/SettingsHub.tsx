@@ -987,7 +987,7 @@ export function SettingsHub({
             </div>
           </div>
 
-          <div className="overflow-auto flex-1 min-h-0 scrollbar-thin">
+          <div data-table-scroll="true" className="overflow-auto flex-1 min-h-0 scrollbar-thin">
             <table className="w-full text-left text-xs whitespace-nowrap">
               <thead className="bg-slate-100 text-gray-700 font-bold uppercase text-[10px] tracking-wider border-b border-gray-200 sticky top-0 z-20 shadow-xs">
                 <tr>
@@ -1412,7 +1412,7 @@ export function SettingsHub({
             </div>
           </div>
 
-          <div className="overflow-auto flex-1 min-h-0 scrollbar-thin">
+          <div data-table-scroll="true" className="overflow-auto flex-1 min-h-0 scrollbar-thin">
             <table className="w-full text-left text-xs whitespace-nowrap">
               <thead className="bg-slate-100 text-gray-700 font-bold uppercase text-[10px] tracking-wider border-b border-gray-200 sticky top-0 z-20 shadow-xs">
                 <tr>
