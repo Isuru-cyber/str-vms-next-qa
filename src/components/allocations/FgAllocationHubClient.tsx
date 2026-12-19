@@ -51,7 +51,7 @@ export function FgAllocationHubClient({
   const [selectedOperation, setSelectedOperation] = useState("");
   const [selectedSubOp, setSelectedSubOp] = useState("");
   const [selectedStatus, setSelectedStatus] = useState("SUBMITTED");
-  const [selectedDateRange, setSelectedDateRange] = useState("this_month");
+  const [selectedDateRange, setSelectedDateRange] = useState("");
 
   // Combine Mode & Selection
   const [combineMode, setCombineMode] = useState(false);
