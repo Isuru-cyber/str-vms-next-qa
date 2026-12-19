@@ -604,7 +604,7 @@ export function ReportsHubClient({
     const suffix = mode === 'full' ? 'FULL' : 'FILTERED';
     if (activeTab === 'cost') {
       if (costSubTab === 'trips') {
-        const source = mode === 'full' ? costData.tripCosts : filteredTripCosts;
+        const source = mode === 'full' ? tripCostDetails : filteredTripCosts;
         const headers = [
           'Trip No',
           'Date',
@@ -652,7 +652,7 @@ export function ReportsHubClient({
         });
         exportToCsv(`Trip_Costs_${suffix}_${selectedMonth}`, headers, rows);
       } else if (costSubTab === 'requests') {
-        const source = mode === 'full' ? costData.requestCostAllocations : filteredRequestCosts;
+        const source = mode === 'full' ? requestCostDetails : filteredRequestCosts;
         const headers = [
           'Request Code',
           'Required Date',
@@ -1180,9 +1180,9 @@ export function ReportsHubClient({
                   }
                   fullCount={
                     costSubTab === 'trips'
-                      ? costData.tripCosts.length
+                      ? tripCostDetails.length
                       : costSubTab === 'requests'
-                      ? costData.requestCostAllocations.length
+                      ? requestCostDetails.length
                       : undefined
                   }
                   label="Export Excel"
