@@ -592,7 +592,7 @@ export function FgAllocationHubClient({
   };
 
   return (
-    <div className="flex flex-col space-y-2.5 w-full">
+    <div className="flex flex-col space-y-2 w-full min-h-0 md:h-[calc(100vh-68px)] md:overflow-hidden">
       {/* Filters Toolbar */}
       <div className="bg-white rounded-xl shadow-2xs border border-slate-200 p-2 sm:p-2.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
         <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 flex-1 min-w-0">
@@ -749,8 +749,8 @@ export function FgAllocationHubClient({
       </div>
 
       {/* Sticky Table Container */}
-      <div className="bg-white border border-slate-200 rounded-xl shadow-2xs overflow-hidden flex flex-col min-h-0">
-        <div className="overflow-x-auto overflow-y-auto max-h-[calc(100vh-170px)] scrollbar-thin">
+      <div className="bg-white border border-slate-200 rounded-xl shadow-2xs overflow-hidden flex flex-col flex-1 min-h-0">
+        <div className="overflow-auto flex-1 min-h-0 scrollbar-thin">
           <table className="w-full text-left border-collapse min-w-max">
             <thead className="sticky top-0 z-20 shadow-xs bg-slate-200 border-b border-slate-300">
               <tr className="text-[10.5px] uppercase tracking-wider text-slate-800 font-bold">

@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo, useEffect, useRef } from "react";
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Maximize2, Minimize2 } from "lucide-react";
+import { GridColumnManager } from "@/components/ui/GridColumnManager";
 
 const PAGE_SIZE_OPTIONS = [25, 50, 100, 200];
 
@@ -121,7 +122,7 @@ export function TablePagination({
       ref={barRef}
       className="px-2.5 py-[2px] bg-slate-50/95 border-t border-slate-200 flex items-center justify-between gap-2 text-[11px] print:hidden shrink-0"
     >
-      <div className="flex items-center gap-2 text-slate-600 min-w-0">
+      <div className="flex items-center gap-1.5 text-slate-600 min-w-0">
         <span className="tabular-nums font-medium whitespace-nowrap">
           <strong className="text-slate-900">{startIdx}–{endIdx}</strong> /{" "}
           <strong className="text-slate-900">{totalItems.toLocaleString()}</strong>
@@ -141,6 +142,7 @@ export function TablePagination({
             ))}
           </select>
         </div>
+        <GridColumnManager containerRef={barRef} tableId={itemLabel} />
       </div>
 
       <div className="flex items-center gap-1 shrink-0">

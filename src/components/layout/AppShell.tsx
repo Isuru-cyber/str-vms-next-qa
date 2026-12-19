@@ -46,7 +46,7 @@ export const AppShell: React.FC<AppShellProps> = ({
       setSidebarCollapsed(saved === "true");
     }
     const savedDensity = localStorage.getItem("str_vms_table_density");
-    if (savedDensity === "compact" || savedDensity === "comfortable") {
+    if (savedDensity === "compact" || savedDensity === "comfortable" || savedDensity === "spacious") {
       document.documentElement.setAttribute("data-density", savedDensity);
       setUiPrefs((prev) => ({ ...prev, tableDensity: savedDensity }));
     }
@@ -95,17 +95,17 @@ export const AppShell: React.FC<AppShellProps> = ({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  const handleToggleDensity = async () => {
-    const next: "comfortable" | "compact" =
-      uiPrefs.tableDensity === "compact" ? "comfortable" : "compact";
-    setUiPrefs((prev) => ({ ...prev, tableDensity: next }));
-    document.documentElement.setAttribute("data-density", next);
-    localStorage.setItem("str_vms_table_density", next);
+  const handleToggleDensity = async (next?: "spacious" | "comfortable" | "compact") => {
+    const target: "spacious" | "comfortable" | "compact" =
+      next ?? (uiPrefs.tableDensity === "compact" ? "comfortable" : "compact");
+    setUiPrefs((prev) => ({ ...prev, tableDensity: target }));
+    document.documentElement.setAttribute("data-density", target);
+    localStorage.setItem("str_vms_table_density", target);
     try {
       await fetch("/api/settings/ui-preferences", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ tableDensity: next }),
+        body: JSON.stringify({ tableDensity: target }),
       });
     } catch {}
   };

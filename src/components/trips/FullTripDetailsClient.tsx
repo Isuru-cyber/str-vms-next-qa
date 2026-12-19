@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo, useEffect, useRef } from "react";
 import Link from "next/link";
 import {
   FileSpreadsheet,
@@ -44,6 +44,7 @@ import {
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { formatNumber, formatCurrency } from "@/lib/utils";
 import { DualExcelExportButton, downloadExcelSheet } from "@/components/ui/DualExcelExportButton";
+import { GridColumnManager } from "@/components/ui/GridColumnManager";
 
 interface MasterOption {
   code: string;
@@ -102,6 +103,7 @@ export function FullTripDetailsClient({
   // Pagination State
   const [currentPage, setCurrentPage] = useState(1);
   const [isTableFullscreen, setIsTableFullscreen] = useState(false);
+  const gridBarRef = useRef<HTMLDivElement>(null);
 
   // Quick Inline Edit State
   const [savingId, setSavingId] = useState<number | null>(null);
@@ -1367,21 +1369,21 @@ export function FullTripDetailsClient({
             </table>
           </div>
 
-          {/* PINNED PAGINATION CONTROLS BAR: Exactly 200 items per page */}
-          <div className="bg-slate-50 text-slate-700 px-4 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0 text-xs border-t border-slate-200">
-            {/* Record Summary */}
-            <div className="text-slate-600 text-[11px]">
-              Showing{" "}
-              <span className="font-bold text-slate-900">
-                {filteredTrips.length === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1}
-              </span>{" "}
-              to{" "}
-              <span className="font-bold text-slate-900">
-                {Math.min(currentPage * PAGE_SIZE, filteredTrips.length)}
-              </span>{" "}
-              of{" "}
-              <span className="font-bold text-slate-900">{filteredTrips.length}</span> trips
-              <span className="text-slate-400 ml-2">({PAGE_SIZE} per page)</span>
+          {/* PINNED PAGINATION CONTROLS BAR: Ultra-slim with Grid Tools */}
+          <div
+            ref={gridBarRef}
+            className="bg-slate-50 text-slate-700 px-2.5 py-[2px] flex items-center justify-between gap-2 shrink-0 text-[11px] border-t border-slate-200"
+          >
+            {/* Record Summary + Grid Tools */}
+            <div className="flex items-center gap-2 text-slate-600 text-[11px] min-w-0">
+              <span className="tabular-nums whitespace-nowrap">
+                <strong className="text-slate-900">
+                  {filteredTrips.length === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1}–{Math.min(currentPage * PAGE_SIZE, filteredTrips.length)}
+                </strong>{" "}
+                / <strong className="text-slate-900">{filteredTrips.length}</strong>
+                <span className="hidden sm:inline"> trips</span>
+              </span>
+              <GridColumnManager containerRef={gridBarRef} tableId="full_trip_details" />
             </div>
 
             {/* Pagination Navigation */}

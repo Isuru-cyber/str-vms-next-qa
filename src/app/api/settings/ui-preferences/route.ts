@@ -8,7 +8,7 @@ export interface UserUiPreferences {
   personalHiddenPages: string[];
   pinnedPages: string[];
   defaultLandingPage: string;
-  tableDensity: "comfortable" | "compact";
+  tableDensity: "spacious" | "comfortable" | "compact";
 }
 
 export const DEFAULT_UI_PREFS: UserUiPreferences = {
@@ -30,7 +30,12 @@ function parsePrefs(raw?: string | null): UserUiPreferences {
       defaultLandingPage: typeof parsed.defaultLandingPage === "string" && parsed.defaultLandingPage.startsWith("/")
         ? parsed.defaultLandingPage
         : "/",
-      tableDensity: parsed.tableDensity === "compact" ? "compact" : "comfortable",
+      tableDensity:
+        parsed.tableDensity === "compact"
+          ? "compact"
+          : parsed.tableDensity === "spacious"
+          ? "spacious"
+          : "comfortable",
     };
   } catch {
     return { ...DEFAULT_UI_PREFS };
@@ -133,7 +138,11 @@ export async function POST(request: Request) {
       if (Array.isArray(body.pinnedPages)) {
         updated.pinnedPages = body.pinnedPages.map(String);
       }
-      if (body.tableDensity === "compact" || body.tableDensity === "comfortable") {
+      if (
+        body.tableDensity === "compact" ||
+        body.tableDensity === "comfortable" ||
+        body.tableDensity === "spacious"
+      ) {
         updated.tableDensity = body.tableDensity;
       }
     }
