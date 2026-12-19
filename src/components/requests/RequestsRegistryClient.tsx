@@ -11,8 +11,9 @@ import {
   ArrowUpRight,
   Truck,
 } from "lucide-react";
-import * as XLSX from "xlsx";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { TablePagination, usePagination } from "@/components/ui/TablePagination";
+import { DualExcelExportButton, downloadExcelSheet } from "@/components/ui/DualExcelExportButton";
 
 interface RequestsRegistryClientProps {
   initialRequests: any[];
@@ -205,14 +206,11 @@ export function RequestsRegistryClient({
     );
   };
 
-  // Excel Export
-  const handleExportExcel = () => {
-    const targetData =
-      selectedIds.length > 0
-        ? filteredRequests.filter((r) => selectedIds.includes(r.id))
-        : filteredRequests;
+  const pagination = usePagination(filteredRequests, 50, "requests");
 
-    const rows = targetData.map((r) => ({
+  // Excel Export
+  const buildRequestRows = (source: any[]) =>
+    source.map((r) => ({
       "Request ID": r.requestCode,
       "Urgency": r.urgency || "Normal",
       "Plant": r.plant?.code || "",
@@ -223,7 +221,7 @@ export function RequestsRegistryClient({
       "Customer Code": r.toLocation?.code || "-",
       "Item Description": r.itemDescription,
       "Quantity (KG)": Number(r.requiredKg) || 0,
-      "Volume (CBM)": Number(r.requiredCbm) || 0,
+      "Volume (CBM)": Number((Number(r.requiredCbm) || 0).toFixed(3)),
       "Box Count": r.boxCount || 0,
       "Invoice Numbers": r.invoiceNumbers || "-",
       "Required Date": r.requiredDate ? new Date(r.requiredDate).toISOString().slice(0, 10) : "",
@@ -238,10 +236,19 @@ export function RequestsRegistryClient({
       "Status": r.status,
     }));
 
-    const ws = XLSX.utils.json_to_sheet(rows);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "VehicleRequests");
-    XLSX.writeFile(wb, `STR_Vehicle_Requests_${new Date().toISOString().slice(0, 10)}.xlsx`);
+  const handleExportExcel = (mode: "filtered" | "full") => {
+    const targetData =
+      mode === "full"
+        ? initialRequests
+        : selectedIds.length > 0
+        ? filteredRequests.filter((r) => selectedIds.includes(r.id))
+        : filteredRequests;
+
+    downloadExcelSheet(
+      buildRequestRows(targetData),
+      "VehicleRequests",
+      `STR_Vehicle_Requests_${mode === "full" ? "FULL" : "FILTERED"}_${new Date().toISOString().slice(0, 10)}.xlsx`
+    );
   };
 
   return (
@@ -344,15 +351,13 @@ export function RequestsRegistryClient({
             <span className="hidden xs:inline">Total:&nbsp;</span>{filteredRequests.length}<span className="hidden xs:inline">&nbsp;Requests</span><span className="xs:hidden">&nbsp;Reqs</span>
           </span>
 
-          <button
-            type="button"
-            onClick={handleExportExcel}
-            className="h-8 inline-flex items-center gap-1 px-2 sm:px-2.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
-            title="Export to Excel"
-          >
-            <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-            <span>Excel</span>
-          </button>
+          <DualExcelExportButton
+            onExportFiltered={() => handleExportExcel("filtered")}
+            onExportFull={() => handleExportExcel("full")}
+            filteredCount={selectedIds.length > 0 ? selectedIds.length : filteredRequests.length}
+            fullCount={initialRequests.length}
+            label="Excel"
+          />
 
           <Link
             href="/requests/create"
@@ -399,7 +404,7 @@ export function RequestsRegistryClient({
                   </td>
                 </tr>
               ) : (
-                filteredRequests.map((req) => {
+                pagination.paginatedItems.map((req) => {
                   const urgencyLower = (req.urgency || "normal").toLowerCase();
                   const urgencyBadgeClass =
                     urgencyLower === "critical"
@@ -577,6 +582,15 @@ export function RequestsRegistryClient({
             </tbody>
           </table>
         </div>
+        <TablePagination
+          currentPage={pagination.currentPage}
+          totalPages={pagination.totalPages}
+          totalItems={pagination.totalItems}
+          pageSize={pagination.pageSize}
+          onPageChange={pagination.setCurrentPage}
+          onPageSizeChange={pagination.setPageSize}
+          itemLabel="requests"
+        />
       </div>
     </div>
   );

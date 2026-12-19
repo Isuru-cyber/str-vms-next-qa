@@ -41,7 +41,7 @@ import {
 } from "lucide-react";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { formatNumber, formatCurrency } from "@/lib/utils";
-import * as XLSX from "xlsx";
+import { DualExcelExportButton, downloadExcelSheet } from "@/components/ui/DualExcelExportButton";
 
 interface MasterOption {
   code: string;
@@ -77,10 +77,17 @@ export function FullTripDetailsClient({
   // Filter Toggle state: By default, advanced filters are hidden
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
 
-  // Filters State
-  const [dateRangePreset, setDateRangePreset] = useState("ALL");
-  const [startDate, setStartDate] = useState("");
-  const [endDate, setEndDate] = useState("");
+  // Filters State (Default to This Month to keep initial view fast & focused)
+  const [dateRangePreset, setDateRangePreset] = useState("THIS_MONTH");
+  const [startDate, setStartDate] = useState(() => {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-01`;
+  });
+  const [endDate, setEndDate] = useState(() => {
+    const now = new Date();
+    const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(lastDay).padStart(2, "0")}`;
+  });
   const [search, setSearch] = useState("");
   const [selectedPlant, setSelectedPlant] = useState("ALL");
   const [selectedVehicle, setSelectedVehicle] = useState("ALL");
@@ -429,14 +436,15 @@ export function FullTripDetailsClient({
     }
   };
 
-  // Export to Excel (Comprehensive 360° Data Grid)
-  const handleExportExcel = () => {
-    if (filteredTrips.length === 0) {
+  // Export to Excel (Comprehensive 360° Data Grid - Filtered vs Full)
+  const handleExportExcel = (mode: "filtered" | "full" = "filtered") => {
+    const sourceTrips = mode === "full" ? trips : filteredTrips;
+    if (sourceTrips.length === 0) {
       alert("No trips to export matching the current filters.");
       return;
     }
 
-    const rows = filteredTrips.map((t, idx) => {
+    const rows = sourceTrips.map((t, idx) => {
       const reqList = (t.tripRequests || []).map((tr: any) => tr.request).filter(Boolean);
       const reqCodes = reqList.map((r: any) => r.requestCode).join(", ");
       const requesters = Array.from(new Set(reqList.map((r: any) => r.requester?.name).filter(Boolean))).join(", ");
@@ -447,8 +455,10 @@ export function FullTripDetailsClient({
       const totalBoxes = reqList.reduce((sum: number, r: any) => sum + (Number(r.boxCount) || 0), 0);
       const totalKg = reqList.reduce((sum: number, r: any) => sum + (Number(r.requiredKg) || 0), 0);
       const totalCbm = reqList.reduce((sum: number, r: any) => sum + (Number(r.requiredCbm) || 0), 0);
-      const gatePasses = (t.gatePasses || []).map((gp: any) => gp.gatePassNo).join(", ");
-      const lastRec = t.reconciliations?.[0];
+      const plannedKm = Number(t.plannedKm || 0);
+      const actualKm = Number(t.actualKm || 0);
+      const effectiveKm = actualKm > 0 ? actualKm : plannedKm;
+      const varianceKm = actualKm > 0 ? Number((actualKm - plannedKm).toFixed(1)) : "-";
 
       const isAdhoc =
         t.paymentBasis === "ADHOC" ||
@@ -476,7 +486,11 @@ export function FullTripDetailsClient({
         "Driver NIC": t.driver?.nic || "",
         "Departure Time": t.actualStart ? new Date(t.actualStart).toLocaleString() : "",
         "Completion Time": t.actualEnd ? new Date(t.actualEnd).toLocaleString() : "",
-        "Distance (KM)": Number(t.plannedKm || 0),
+        "Route Distance (KM)": plannedKm,
+        "Actual Distance (KM)": actualKm > 0 ? actualKm : "-",
+        "Effective Distance (KM)": effectiveKm,
+        "Variance (KM)": varianceKm,
+        "Variance Reason": t.varianceReason || "-",
         "Diesel Rate (Rs)": Number(t.dieselRateApplied || 0),
         "Fuel Cost (Rs)": Number(t.fuelCost || 0),
         "Running Cost (Rs)": Number(t.runningCost || 0),
@@ -493,11 +507,8 @@ export function FullTripDetailsClient({
       };
     });
 
-    const worksheet = XLSX.utils.json_to_sheet(rows);
-    const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, "Full Trip Details");
-    const fileName = `STR_Full_Trip_Details_Report_${new Date().toISOString().split("T")[0]}.xlsx`;
-    XLSX.writeFile(workbook, fileName);
+    const fileName = `STR_Full_Trip_Details_${mode === "full" ? "FULL" : "FILTERED"}_${new Date().toISOString().split("T")[0]}.xlsx`;
+    downloadExcelSheet(rows, "Full Trip Details", fileName);
   };
 
   // Analytics Computations
@@ -718,16 +729,15 @@ export function FullTripDetailsClient({
             <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin text-indigo-600" : ""}`} />
           </button>
 
-          {/* Export to Excel Button */}
-          <button
-            type="button"
-            onClick={handleExportExcel}
-            className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition flex items-center gap-1.5 cursor-pointer shrink-0"
-            title="Download full 360° report as Excel spreadsheet"
-          >
-            <Download className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Export Excel</span>
-          </button>
+          {/* Dual Export to Excel Button (Filtered Range vs Full Dataset) */}
+          <DualExcelExportButton
+            onExportFiltered={() => handleExportExcel("filtered")}
+            onExportFull={() => handleExportExcel("full")}
+            filteredCount={filteredTrips.length}
+            fullCount={trips.length}
+            label="Export Excel"
+            variant="solid"
+          />
         </div>
       </div>
 

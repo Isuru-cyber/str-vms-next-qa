@@ -14,6 +14,8 @@ import {
   Truck,
 } from 'lucide-react';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { TablePagination, usePagination } from '@/components/ui/TablePagination';
+import { DualExcelExportButton, downloadExcelSheet } from '@/components/ui/DualExcelExportButton';
 
 interface DriverRegistryProps {
   initialDrivers: any[];
@@ -146,6 +148,27 @@ export function DriverRegistry({
       d.mobile?.toLowerCase().includes(search.toLowerCase())
   );
 
+  const pagination = usePagination(filteredDrivers, 50, 'fleet_drivers');
+
+  const handleExportDrivers = (mode: 'filtered' | 'full') => {
+    const src = mode === 'full' ? drivers : filteredDrivers;
+    const rows = src.map((d: any) => ({
+      'Driver Name': d.name,
+      'NIC Number': d.nic || '-',
+      'Mobile': d.mobile || '-',
+      'License Number': d.licenseNumber || '-',
+      'License Expiry': d.licenseExpiry ? new Date(d.licenseExpiry).toISOString().slice(0, 10) : '-',
+      'Primary Vehicle': d.linkedVehicle?.vehicleNumber || '-',
+      'Home Plant': d.linkedPlant?.name || '-',
+      'Status': d.status || '-',
+    }));
+    downloadExcelSheet(
+      rows,
+      'Drivers',
+      `STR_Fleet_Drivers_${mode === 'full' ? 'FULL' : 'FILTERED'}_${new Date().toISOString().slice(0, 10)}.xlsx`
+    );
+  };
+
   return (
     <div className="flex flex-col space-y-2.5 w-full min-h-0">
       {/* Slim Header & Action Toolbar (No bulky card, no subtitle) */}
@@ -171,6 +194,13 @@ export function DriverRegistry({
               className="w-full h-8 text-xs border border-slate-200 rounded-lg pl-8 pr-2.5 bg-slate-50 focus:bg-white focus:outline-none focus:ring-1 focus:ring-indigo-500 font-medium text-slate-800"
             />
           </div>
+          <DualExcelExportButton
+            onExportFiltered={() => handleExportDrivers('filtered')}
+            onExportFull={() => handleExportDrivers('full')}
+            filteredCount={filteredDrivers.length}
+            fullCount={drivers.length}
+            label="Excel"
+          />
           <button
             type="button"
             onClick={openAdd}
@@ -200,7 +230,7 @@ export function DriverRegistry({
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
-              {filteredDrivers.map((d) => (
+              {pagination.paginatedItems.map((d) => (
                 <tr key={d.id} className="hover:bg-gray-50/70 transition-colors">
                   <td className="py-3.5 px-4 font-bold text-gray-900">{d.name}</td>
                   <td className="py-3.5 px-4 font-medium text-gray-700 tabular-nums">{d.nic}</td>
@@ -240,6 +270,15 @@ export function DriverRegistry({
             </tbody>
           </table>
         </div>
+        <TablePagination
+          currentPage={pagination.currentPage}
+          totalPages={pagination.totalPages}
+          totalItems={pagination.totalItems}
+          pageSize={pagination.pageSize}
+          onPageChange={pagination.setCurrentPage}
+          onPageSizeChange={pagination.setPageSize}
+          itemLabel="drivers"
+        />
       </div>
 
       {/* Add / Edit Driver Modal */}

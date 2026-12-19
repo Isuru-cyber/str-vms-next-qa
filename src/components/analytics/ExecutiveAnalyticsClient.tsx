@@ -33,6 +33,7 @@ import Chart from 'chart.js/auto';
 import { formatNumber, matchesReportDateFilter, type ReportDateRangeMode } from '@/lib/utils';
 import { CostCalculator } from '@/lib/cost-calculator';
 import { buildDirectRouteKmMaps, resolveRequestStandaloneKm } from '@/lib/route-distance';
+import { DualExcelExportButton, downloadExcelSheet } from '@/components/ui/DualExcelExportButton';
 
 // Reusable Safe Chart Component
 interface ChartCanvasProps {
@@ -132,24 +133,36 @@ export function ExecutiveAnalyticsClient({
   const [dateRangeMode, setDateRangeMode] = useState<ReportDateRangeMode>('by_month');
   const [customFrom, setCustomFrom] = useState('');
   const [customTo, setCustomTo] = useState('');
+  const [selectedPlant, setSelectedPlant] = useState('');
   const [fleetMode, setFleetMode] = useState<'all' | 'fixed' | 'km_based'>('all');
 
-  // Filter trips by selected date range (COMPLETED / finalized trips only)
+  // Filter trips by selected date range & plant (COMPLETED / finalized trips only)
   const filteredTrips = useMemo(() => {
     return initialTrips.filter((trip) => {
       if (!["COMPLETED", "RECONCILED", "FINALIZED", "CLOSED"].includes(trip.status)) return false;
       const dateStr = trip.startDate || trip.createdAt;
-      return matchesReportDateFilter(dateStr, dateRangeMode, selectedMonth, customFrom, customTo);
+      if (!matchesReportDateFilter(dateStr, dateRangeMode, selectedMonth, customFrom, customTo)) return false;
+      if (selectedPlant) {
+        const hasPlant = (trip.tripRequests || []).some(
+          (tr: any) => tr.request?.plant?.code === selectedPlant || String(tr.request?.plantId) === selectedPlant
+        );
+        if (!hasPlant) return false;
+      }
+      return true;
     });
-  }, [initialTrips, dateRangeMode, selectedMonth, customFrom, customTo]);
+  }, [initialTrips, dateRangeMode, selectedMonth, customFrom, customTo, selectedPlant]);
 
-  // Filter requests by selected date range
+  // Filter requests by selected date range & plant
   const filteredRequests = useMemo(() => {
     return initialRequests.filter((req) => {
       const dateStr = req.requiredDate || req.createdAt;
-      return matchesReportDateFilter(dateStr, dateRangeMode, selectedMonth, customFrom, customTo);
+      if (!matchesReportDateFilter(dateStr, dateRangeMode, selectedMonth, customFrom, customTo)) return false;
+      if (selectedPlant) {
+        if (req.plant?.code !== selectedPlant && String(req.plantId) !== selectedPlant) return false;
+      }
+      return true;
     });
-  }, [initialRequests, dateRangeMode, selectedMonth, customFrom, customTo]);
+  }, [initialRequests, dateRangeMode, selectedMonth, customFrom, customTo, selectedPlant]);
 
   // Computed Trip Costs
   const computedTripCosts = useMemo(() => {
@@ -984,6 +997,60 @@ export function ExecutiveAnalyticsClient({
               />
             </div>
           )}
+
+          {initialPlants.length > 0 && (
+            <select
+              value={selectedPlant}
+              onChange={(e) => setSelectedPlant(e.target.value)}
+              className="px-2.5 py-1 text-xs font-semibold border border-slate-300 rounded-md bg-white text-slate-800"
+            >
+              <option value="">All Plants</option>
+              {initialPlants.map((p: any) => (
+                <option key={p.id || p.code} value={p.code}>
+                  {p.code}
+                </option>
+              ))}
+            </select>
+          )}
+
+          <DualExcelExportButton
+            onExportFiltered={() => {
+              const rows = computedTripCosts.map((t: any) => ({
+                'Trip No': t.tripNo || `TRIP-${t.id}`,
+                Date: (t.createdAt || '').toString().slice(0, 10),
+                Vehicle: t.vehicle?.vehicleNumber || '-',
+                'Vehicle Type': t.vehicle?.vehicleType || '-',
+                Route: t.route?.routeName || '-',
+                'Route KM': Number(t.plannedKm || 0),
+                'Actual KM': Number(t.actualKm || 0) > 0 ? Number(t.actualKm) : '-',
+                'Effective KM': Number(t.breakdown?.km || 0),
+                'Fuel Cost (Rs)': Number((t.breakdown?.fuel_cost || 0).toFixed(2)),
+                'Running Cost (Rs)': Number((t.breakdown?.running_cost || 0).toFixed(2)),
+                'Driver Profit (Rs)': Number((t.breakdown?.driver_profit || 0).toFixed(2)),
+                'Total Trip Cost (Rs)': Number((t.breakdown?.total_trip_cost || 0).toFixed(2)),
+                'Combine Savings (Rs)': Number((t.savings?.net_savings || 0).toFixed(2)),
+              }));
+              downloadExcelSheet(rows, 'ExecutiveAnalytics', `STR_Analytics_FILTERED_${selectedMonth}.xlsx`);
+            }}
+            onExportFull={() => {
+              const rows = initialTrips
+                .filter((t: any) => ['COMPLETED', 'RECONCILED', 'FINALIZED', 'CLOSED'].includes(t.status))
+                .map((t: any) => ({
+                  'Trip No': t.tripNo || `TRIP-${t.id}`,
+                  Date: (t.createdAt || '').toString().slice(0, 10),
+                  Vehicle: t.vehicle?.vehicleNumber || '-',
+                  'Vehicle Type': t.vehicle?.vehicleType || '-',
+                  Route: t.route?.routeName || '-',
+                  'Route KM': Number(t.plannedKm || 0),
+                  'Actual KM': Number(t.actualKm || 0) > 0 ? Number(t.actualKm) : '-',
+                  'Total Trip Cost (Rs)': Number(Number(t.totalTripCost || 0).toFixed(2)),
+                }));
+              downloadExcelSheet(rows, 'ExecutiveAnalytics', `STR_Analytics_FULL_${new Date().toISOString().slice(0, 10)}.xlsx`);
+            }}
+            filteredCount={computedTripCosts.length}
+            fullCount={initialTrips.filter((t: any) => ['COMPLETED', 'RECONCILED', 'FINALIZED', 'CLOSED'].includes(t.status)).length}
+            label="Export Excel"
+          />
 
           <Link
             href="/reports"

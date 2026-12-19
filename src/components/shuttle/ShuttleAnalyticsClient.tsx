@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { Sliders, Truck, Clock, TrendingUp, BarChart3 } from "lucide-react";
+import { Sliders, Truck, Clock, TrendingUp, BarChart3, Calendar } from "lucide-react";
+import { DualExcelExportButton, downloadExcelSheet } from "@/components/ui/DualExcelExportButton";
 
 interface ShuttleAnalyticsClientProps {
   vehicles: any[];
@@ -22,12 +23,32 @@ export function ShuttleAnalyticsClient({
   locations,
   logs,
 }: ShuttleAnalyticsClientProps) {
-  // Compute baseline averages from real logs
+  const fmtColombo = (d: Date) =>
+    new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Colombo" }).format(d);
+
+  const [dateFrom, setDateFrom] = useState<string>(() => `${fmtColombo(new Date()).slice(0, 7)}-01`);
+  const [dateTo, setDateTo] = useState<string>(() => fmtColombo(new Date()));
+  const [selectedLocation, setSelectedLocation] = useState<string>("");
+
+  const filteredLogs = useMemo(() => {
+    return logs.filter((l) => {
+      if (selectedLocation && String(l.locationId ?? l.plantId) !== selectedLocation) return false;
+      const dt = l.inTime || l.createdAt;
+      if (dt) {
+        const dStr = fmtColombo(new Date(dt));
+        if (dateFrom && dStr < dateFrom) return false;
+        if (dateTo && dStr > dateTo) return false;
+      }
+      return true;
+    });
+  }, [logs, dateFrom, dateTo, selectedLocation]);
+
+  // Compute baseline averages from filtered logs
   const baseline = useMemo(() => {
-    const bayVals = logs
+    const bayVals = filteredLogs
       .map((l) => diffMins(l.inTime, l.outTime))
       .filter((x): x is number => x !== null && x > 0);
-    const loadVals = logs
+    const loadVals = filteredLogs
       .map((l) => diffMins(l.loadStartTime, l.loadEndTime))
       .filter((x): x is number => x !== null && x > 0);
 
@@ -39,7 +60,7 @@ export function ShuttleAnalyticsClient({
       : 30;
 
     return { avgBay, avgLoad };
-  }, [logs]);
+  }, [filteredLogs]);
 
   // Simulator state
   const [simLorries, setSimLorries] = useState<number>(vehicles.length || 9);
@@ -68,7 +89,7 @@ export function ShuttleAnalyticsClient({
 
   const lorryBreakdown = useMemo(() => {
     return vehicles.map((v) => {
-      const vLogs = logs.filter((l) => l.vehicleId === v.id);
+      const vLogs = filteredLogs.filter((l) => l.vehicleId === v.id);
       const bayVals = vLogs.map((l) => diffMins(l.inTime, l.outTime)).filter((x): x is number => x !== null);
       const avgBay = bayVals.length ? Math.round(bayVals.reduce((a, b) => a + b, 0) / bayVals.length) : null;
       return {
@@ -77,11 +98,11 @@ export function ShuttleAnalyticsClient({
         avgBay,
       };
     });
-  }, [vehicles, logs]);
+  }, [vehicles, filteredLogs]);
 
   const pointBreakdown = useMemo(() => {
     return locations.map((loc) => {
-      const pLogs = logs.filter((l) => (l.locationId ?? l.plantId) === loc.id);
+      const pLogs = filteredLogs.filter((l) => (l.locationId ?? l.plantId) === loc.id);
       const bayVals = pLogs.map((l) => diffMins(l.inTime, l.outTime)).filter((x): x is number => x !== null);
       const avgBay = bayVals.length ? Math.round(bayVals.reduce((a, b) => a + b, 0) / bayVals.length) : null;
       return {
@@ -90,19 +111,78 @@ export function ShuttleAnalyticsClient({
         avgBay,
       };
     });
-  }, [locations, logs]);
+  }, [locations, filteredLogs]);
+
+  const handleExportAnalytics = (mode: "filtered" | "full") => {
+    const srcLogs = mode === "full" ? logs : filteredLogs;
+    const rows = vehicles.map((v) => {
+      const vLogs = srcLogs.filter((l) => l.vehicleId === v.id);
+      const bayVals = vLogs.map((l) => diffMins(l.inTime, l.outTime)).filter((x): x is number => x !== null);
+      const avgBay = bayVals.length ? Math.round(bayVals.reduce((a, b) => a + b, 0) / bayVals.length) : 0;
+      return {
+        "Lorry Number": v.vehicleNumber,
+        "Vehicle Type": v.vehicleType || "-",
+        "Total Visits": vLogs.length,
+        "Avg Bay Time (min)": avgBay,
+      };
+    });
+    downloadExcelSheet(
+      rows,
+      "ShuttleAnalytics",
+      `STR_Shuttle_Analytics_${mode === "full" ? "FULL" : "FILTERED"}_${fmtColombo(new Date())}.xlsx`
+    );
+  };
 
   return (
     <div className="w-full space-y-4 pb-8">
-      {/* Header */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
-        <h1 className="text-lg font-extrabold text-slate-900 flex items-center gap-2">
-          <BarChart3 className="w-5 h-5 text-indigo-600" />
-          Shuttle Analytics & &quot;What-If&quot; Fleet Simulator
-        </h1>
-        <p className="text-xs text-slate-500">
-          Analyze bay/road bottlenecks and simulate daily shuttle capacity when reducing delays or adding lorries
-        </p>
+      {/* Header + Filters */}
+      <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div>
+          <h1 className="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+            <BarChart3 className="w-5 h-5 text-indigo-600" />
+            Shuttle Analytics & &quot;What-If&quot; Fleet Simulator
+          </h1>
+          <p className="text-xs text-slate-500">
+            Analyze bay/road bottlenecks and simulate daily shuttle capacity when reducing delays or adding lorries
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 text-xs">
+            <Calendar className="w-3.5 h-3.5 text-slate-400" />
+            <input
+              type="date"
+              value={dateFrom}
+              onChange={(e) => setDateFrom(e.target.value)}
+              className="bg-transparent font-semibold text-slate-700 outline-none"
+            />
+            <span className="text-slate-400">–</span>
+            <input
+              type="date"
+              value={dateTo}
+              onChange={(e) => setDateTo(e.target.value)}
+              className="bg-transparent font-semibold text-slate-700 outline-none"
+            />
+          </div>
+          <select
+            value={selectedLocation}
+            onChange={(e) => setSelectedLocation(e.target.value)}
+            className="h-8 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-lg px-2.5 text-slate-700"
+          >
+            <option value="">All Delivery Points</option>
+            {locations.map((loc: any) => (
+              <option key={loc.id} value={String(loc.id)}>
+                {loc.name}
+              </option>
+            ))}
+          </select>
+          <DualExcelExportButton
+            onExportFiltered={() => handleExportAnalytics("filtered")}
+            onExportFull={() => handleExportAnalytics("full")}
+            filteredCount={filteredLogs.length}
+            fullCount={logs.length}
+            label="Export Excel"
+          />
+        </div>
       </div>
 
       {/* Interactive Simulator */}

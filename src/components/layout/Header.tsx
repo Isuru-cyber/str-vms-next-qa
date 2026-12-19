@@ -22,6 +22,8 @@ import {
   AlertCircle,
   ExternalLink,
   Menu,
+  Search,
+  Rows3,
 } from "lucide-react";
 import { useTheme, ThemeMode } from "./ThemeContext";
 import { SessionUser } from "@/lib/auth";
@@ -31,6 +33,9 @@ interface HeaderProps {
   unreadNotifications?: number;
   sidebarCollapsed?: boolean;
   onToggleSidebar?: () => void;
+  onOpenCommandPalette?: () => void;
+  tableDensity?: "comfortable" | "compact";
+  onToggleDensity?: () => void;
 }
 
 interface MiniNotification {
@@ -48,6 +53,9 @@ export const Header: React.FC<HeaderProps> = ({
   unreadNotifications = 0,
   sidebarCollapsed = false,
   onToggleSidebar,
+  onOpenCommandPalette,
+  tableDensity = "comfortable",
+  onToggleDensity,
 }) => {
   const router = useRouter();
   const pathname = usePathname();
@@ -217,7 +225,7 @@ export const Header: React.FC<HeaderProps> = ({
   };
 
   return (
-    <header className="h-14 bg-white border-b border-gray-200 flex items-center justify-between px-3 sm:px-4 sticky top-0 z-30 shadow-2xs">
+    <header className="h-14 bg-white border-b border-gray-200 flex items-center justify-between px-3 sm:px-4 sticky top-0 z-30 shadow-2xs print:hidden">
       {/* Left: Mobile Hamburger & Desktop Dynamic Page Title */}
       <div className="flex items-center min-w-0 gap-2">
         <button
@@ -237,8 +245,38 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
       </div>
 
-      {/* Right: Theme Switcher, Notifications, User Menu */}
-      <div className="flex items-center gap-2.5">
+      {/* Right: Quick Search, Density, Theme Switcher, Notifications, User Menu */}
+      <div className="flex items-center gap-1.5 sm:gap-2">
+        {onOpenCommandPalette && (
+          <button
+            type="button"
+            onClick={onOpenCommandPalette}
+            className="hidden sm:inline-flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-500 hover:text-slate-800 text-xs font-medium transition-colors cursor-pointer"
+            title="Quick Search Pages (Ctrl + K)"
+          >
+            <Search className="w-3.5 h-3.5 text-indigo-500" />
+            <span className="hidden md:inline">Quick Jump...</span>
+            <kbd className="px-1.5 py-0.5 text-[10px] font-bold text-slate-400 bg-white border border-slate-200 rounded">
+              Ctrl+K
+            </kbd>
+          </button>
+        )}
+
+        {onToggleDensity && (
+          <button
+            type="button"
+            onClick={onToggleDensity}
+            className={`p-2 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+              tableDensity === "compact"
+                ? "bg-indigo-50 text-indigo-700 border border-indigo-200"
+                : "text-gray-600 hover:bg-gray-100 hover:text-gray-900"
+            }`}
+            title={`Table Density: ${tableDensity === "compact" ? "Compact (Click for Comfortable)" : "Comfortable (Click for Compact)"}`}
+          >
+            <Rows3 className="w-4 h-4" />
+          </button>
+        )}
+
         {/* Theme Picker Dropdown */}
         <div className="relative" ref={themeRef}>
           <button

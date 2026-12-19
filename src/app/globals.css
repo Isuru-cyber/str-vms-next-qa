@@ -283,3 +283,58 @@ body {
 .dark .scrollbar-table-horizontal::-webkit-scrollbar-thumb:hover {
   background: rgba(203, 213, 225, 0.7);
 }
+
+/* =========================================================
+   TABLE DENSITY TOGGLE (COMPACT VS COMFORTABLE)
+   ========================================================= */
+html[data-density="compact"] table td,
+html[data-density="compact"] table th {
+  padding-top: 0.25rem !important;
+  padding-bottom: 0.25rem !important;
+  font-size: 11px !important;
+  line-height: 1.25 !important;
+}
+
+/* =========================================================
+   PRINT VIEW — CLEAN A4 DOCUMENT LAYOUT
+   ========================================================= */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 10mm;
+  }
+
+  html,
+  body {
+    height: auto !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  aside,
+  header,
+  .no-print {
+    display: none !important;
+  }
+
+  main {
+    overflow: visible !important;
+    height: auto !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+  }
+
+  table {
+    page-break-inside: auto;
+    width: 100% !important;
+  }
+
+  tr {
+    page-break-inside: avoid;
+    page-break-after: auto;
+  }
+}

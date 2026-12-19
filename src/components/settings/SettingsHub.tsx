@@ -51,6 +51,39 @@ import {
   getRoleDefaultPermissions,
   PermissionDefinition,
 } from '@/lib/permission-utils';
+import { TablePagination, usePagination } from '@/components/ui/TablePagination';
+import { DualExcelExportButton, downloadExcelSheet } from '@/components/ui/DualExcelExportButton';
+import { useToast } from '@/components/ui/ToastProvider';
+
+const SIDEBAR_PAGE_OPTIONS = [
+  { href: '/', label: 'Dashboard', group: 'Overview' },
+  { href: '/requests', label: 'All Requests', group: 'Requests' },
+  { href: '/requests/create', label: 'Create Request', group: 'Requests' },
+  { href: '/allocations/fg', label: 'Single Allocation', group: 'Allocations' },
+  { href: '/allocations/fg/combine', label: 'Combine Workbench', group: 'Allocations' },
+  { href: '/trips', label: 'Delivery Trips', group: 'Trips & Reports' },
+  { href: '/trips/full-details', label: 'Full Trip Details', group: 'Trips & Reports' },
+  { href: '/analytics', label: 'Executive Analytics', group: 'Trips & Reports' },
+  { href: '/reports', label: 'All Master Reports', group: 'Trips & Reports' },
+  { href: '/reports/fixed', label: 'Fixed Fleet Costs', group: 'Trips & Reports' },
+  { href: '/reports/km-based', label: 'KM-Based Fleet', group: 'Trips & Reports' },
+  { href: '/reports/adhoc', label: 'Outside & Ad-Hoc Reports', group: 'Trips & Reports' },
+  { href: '/shuttle', label: 'Shuttle Dashboard', group: 'Shuttle' },
+  { href: '/shuttle/gate', label: 'Security Gate UI', group: 'Shuttle' },
+  { href: '/shuttle/records', label: 'Shuttle Records & Audit', group: 'Shuttle' },
+  { href: '/shuttle/analytics', label: 'Shuttle Analytics', group: 'Shuttle' },
+  { href: '/shuttle/settings', label: 'Shuttle Settings', group: 'Shuttle' },
+  { href: '/fleet/vehicles', label: 'Vehicles', group: 'Fleet & Masters' },
+  { href: '/fleet/adhoc', label: 'Outside / Ad-Hoc Fleet', group: 'Fleet & Masters' },
+  { href: '/fleet/availability', label: 'Fleet Availability', group: 'Fleet & Masters' },
+  { href: '/fleet/matrix', label: 'Running Matrix', group: 'Fleet & Masters' },
+  { href: '/fleet/drivers', label: 'Drivers', group: 'Fleet & Masters' },
+  { href: '/locations', label: 'Location Master', group: 'Fleet & Masters' },
+  { href: '/routes', label: 'Route Master', group: 'Fleet & Masters' },
+  { href: '/master-data', label: 'Master Data', group: 'Fleet & Masters' },
+  { href: '/fuel-rates', label: 'Fuel Rate Index', group: 'Fleet & Masters' },
+  { href: '/settings', label: 'Settings', group: 'System' },
+];
 
 interface SettingsHubProps {
   initialUsers: any[];
@@ -87,10 +120,64 @@ export function SettingsHub({
   currentUser,
 }: SettingsHubProps) {
   const router = useRouter();
+  const toast = useToast();
   const isCurrentSuperAdmin = currentUser?.roleCode?.toUpperCase() === 'SUPER_ADMIN';
   const [activeTab, setActiveTab] = useState<
-    'users' | 'activity_logs' | 'mail_template' | 'session_security' | 'display_limits' | 'trip_locks' | 'backup'
+    'users' | 'roles_templates' | 'system_rules' | 'activity_logs' | 'mail_template' | 'session_security' | 'display_limits' | 'trip_locks' | 'backup'
   >('users');
+
+  // Phase 4: Sidebar Visibility & Default Landing Page inside Access Matrix
+  const [accessAdminHiddenPages, setAccessAdminHiddenPages] = useState<string[]>([]);
+  const [accessDefaultLandingPage, setAccessDefaultLandingPage] = useState<string>('/');
+  const [copyFromUserId, setCopyFromUserId] = useState<string>('');
+
+  // Phase 5: Roles & Default Templates Tab State
+  const [roleTemplates, setRoleTemplates] = useState<any[]>([]);
+  const [selectedRoleCode, setSelectedRoleCode] = useState<string>('');
+  const [roleDraftPerms, setRoleDraftPerms] = useState<string[]>([]);
+  const [newRoleCode, setNewRoleCode] = useState<string>('');
+  const [newRoleName, setNewRoleName] = useState<string>('');
+  const [savingRole, setSavingRole] = useState<boolean>(false);
+
+  // Phase 5: System Rules Tab State
+  const [sysRules, setSysRules] = useState({
+    defaultMaxRows: 50,
+    cbmBoxFactor: 0.021,
+    varianceAlertKm: 10,
+    requireVarianceReason: true,
+    enforceLeadTimeRule: true,
+  });
+  const [savingSysRules, setSavingSysRules] = useState(false);
+
+  // Phase 3: Activity Logs Date Range Filter
+  const [logDateFrom, setLogDateFrom] = useState('');
+  const [logDateTo, setLogDateTo] = useState('');
+
+  useEffect(() => {
+    if (!isCurrentSuperAdmin) return;
+    fetch('/api/settings/roles')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.success && Array.isArray(d.roles)) {
+          setRoleTemplates(d.roles);
+          const firstEditable = d.roles.find((x: any) => x.code !== 'SUPER_ADMIN');
+          if (firstEditable) {
+            setSelectedRoleCode(firstEditable.code);
+            setRoleDraftPerms(firstEditable.permissions || []);
+          }
+        }
+      })
+      .catch(() => {});
+
+    fetch('/api/settings/system-rules')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.success && d.rules) {
+          setSysRules(d.rules);
+        }
+      })
+      .catch(() => {});
+  }, [isCurrentSuperAdmin]);
 
   // Trip Locks & Month-End Protection State
   const initialDayLimit = (() => {
@@ -217,9 +304,10 @@ export function SettingsHub({
         prev.map((t) => (t.id === currentTemplate.id ? { ...t, subject: tempSubject, body: tempBody } : t))
       );
       setTemplateSavedSuccess(true);
+      toast.success('Email template updated successfully!');
       setTimeout(() => setTemplateSavedSuccess(false), 3000);
     } catch (err) {
-      alert('Error updating template');
+      toast.error('Error updating template');
     } finally {
       setIsSavingTemplate(false);
     }
@@ -391,7 +479,7 @@ export function SettingsHub({
 
       setPasswordResetUser(null);
       setNewPassword('');
-      alert('Password reset successfully!');
+      toast.success('Password reset successfully!');
     } catch (err: any) {
       setUserModalError(err.message || 'An error occurred');
     } finally {
@@ -411,9 +499,35 @@ export function SettingsHub({
       ? (Array.isArray(u.permissions) ? u.permissions.map((p: any) => (typeof p === 'string' ? p : p.permissionKey)) : [])
       : getRoleDefaultPermissions(userRoleCode);
     setAccessPermissions(existingPerms);
+    setAccessAdminHiddenPages([]);
+    setAccessDefaultLandingPage('/');
+    setCopyFromUserId('');
     setAccessSuccessMessage('');
     setAccessErrorMessage('');
     setSelectedModuleFilter('ALL');
+
+    // Load per-user Sidebar Visibility & Default Landing Page
+    fetch(`/api/settings/ui-preferences?userId=${u.id}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.success && d.preferences) {
+          setAccessAdminHiddenPages(d.preferences.adminHiddenPages || []);
+          setAccessDefaultLandingPage(d.preferences.defaultLandingPage || '/');
+        }
+      })
+      .catch(() => {});
+  };
+
+  // 1-Click Copy Access From Another User
+  const handleCopyAccessFromUser = (sourceUserId: string) => {
+    setCopyFromUserId(sourceUserId);
+    const src = userList.find((u) => String(u.id) === sourceUserId);
+    if (!src) return;
+    const perms = getUserEffectivePerms(src).filter((k) =>
+      isCurrentSuperAdmin || !SUPER_ADMIN_EXCLUSIVE_ACTIONS.includes(k)
+    );
+    setAccessPermissions(perms);
+    toast.info(`Copied ${perms.length} permissions from ${src.name}. Click Save to apply.`);
   };
 
   // Switch role inside matrix and apply that role's default preset
@@ -517,7 +631,20 @@ export function SettingsHub({
       if (!res.ok) throw new Error(data.message || 'Failed to update user access');
 
       setUserList((prev) => prev.map((u) => (u.id === accessModalUser.id ? data.data : u)));
-      setAccessSuccessMessage('Access permissions updated successfully!');
+
+      // Persist Admin Sidebar Hidden Pages & Default Landing Page
+      await fetch('/api/settings/ui-preferences', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userId: accessModalUser.id,
+          adminHiddenPages: accessAdminHiddenPages,
+          defaultLandingPage: accessDefaultLandingPage,
+        }),
+      });
+
+      setAccessSuccessMessage('Access permissions & sidebar visibility updated!');
+      toast.success(`Updated access for ${accessModalUser.name}`);
       setTimeout(() => {
         setAccessModalUser(null);
         setAccessSuccessMessage('');
@@ -566,6 +693,11 @@ export function SettingsHub({
     if (logFilterModule !== 'ALL' && log.module?.toUpperCase() !== logFilterModule) {
       return false;
     }
+    if (logDateFrom || logDateTo) {
+      const logDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Colombo' }).format(new Date(log.createdAt));
+      if (logDateFrom && logDay < logDateFrom) return false;
+      if (logDateTo && logDay > logDateTo) return false;
+    }
     if (logSearch) {
       const q = logSearch.toLowerCase();
       return (
@@ -577,6 +709,80 @@ export function SettingsHub({
     }
     return true;
   });
+
+  const usersPagination = usePagination(filteredUsers, 25, 'settings_users');
+  const logsPagination = usePagination(filteredLogs, 50, 'settings_logs');
+
+  const handleSaveRoleTemplate = async () => {
+    if (!selectedRoleCode) return;
+    setSavingRole(true);
+    try {
+      const res = await fetch('/api/settings/roles', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: selectedRoleCode, permissions: roleDraftPerms }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || 'Failed to update role template');
+      setRoleTemplates((prev) =>
+        prev.map((r) => (r.code === selectedRoleCode ? { ...r, permissions: roleDraftPerms, isCustomOverride: true } : r))
+      );
+      toast.success(`Saved default template for role ${selectedRoleCode}`);
+    } catch (err: any) {
+      toast.error(err.message || 'Error saving role template');
+    } finally {
+      setSavingRole(false);
+    }
+  };
+
+  const handleCreateCustomRole = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newRoleCode.trim() || !newRoleName.trim()) return;
+    setSavingRole(true);
+    try {
+      const res = await fetch('/api/settings/roles', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          code: newRoleCode.trim(),
+          name: newRoleName.trim(),
+          permissions: ['access_fg_module', 'view_dashboard', 'view_requests'],
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || 'Failed to create role');
+      toast.success(`Custom role "${newRoleName}" created!`);
+      setNewRoleCode('');
+      setNewRoleName('');
+      const refresh = await fetch('/api/settings/roles').then((r) => r.json());
+      if (refresh?.success) setRoleTemplates(refresh.roles);
+      router.refresh();
+    } catch (err: any) {
+      toast.error(err.message || 'Error creating role');
+    } finally {
+      setSavingRole(false);
+    }
+  };
+
+  const handleSaveSystemRules = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingSysRules(true);
+    try {
+      const res = await fetch('/api/settings/system-rules', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(sysRules),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || 'Failed to save system rules');
+      sessionStorage.setItem('vms_default_max_rows', String(data.rules.defaultMaxRows));
+      toast.success('System rules saved! Default pagination & business rules updated.');
+    } catch (err: any) {
+      toast.error(err.message || 'Error saving system rules');
+    } finally {
+      setSavingSysRules(false);
+    }
+  };
 
   return (
     <div className="space-y-3">
@@ -591,6 +797,26 @@ export function SettingsHub({
         >
           <Users className="w-4 h-4" /> User Accounts
         </button>
+        {isCurrentSuperAdmin && (
+          <button
+            onClick={() => setActiveTab('roles_templates')}
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap flex items-center gap-2 cursor-pointer ${
+              activeTab === 'roles_templates' ? 'bg-white shadow-xs text-indigo-700' : 'text-gray-600 hover:text-gray-900'
+            }`}
+          >
+            <Shield className="w-4 h-4" /> Roles &amp; Templates
+          </button>
+        )}
+        {isCurrentSuperAdmin && (
+          <button
+            onClick={() => setActiveTab('system_rules')}
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap flex items-center gap-2 cursor-pointer ${
+              activeTab === 'system_rules' ? 'bg-white shadow-xs text-indigo-700' : 'text-gray-600 hover:text-gray-900'
+            }`}
+          >
+            <Sliders className="w-4 h-4" /> System Rules
+          </button>
+        )}
         <button
           onClick={() => setActiveTab('activity_logs')}
           className={`px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap flex items-center gap-2 cursor-pointer ${
@@ -649,13 +875,48 @@ export function SettingsHub({
                   Shuttle Access: {userList.filter((u) => getUserEffectivePerms(u).includes('access_shuttle_module')).length}
                 </span>
               </div>
-              <button
-                type="button"
-                onClick={openAddUser}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-xs cursor-pointer"
-              >
-                <Plus className="w-4 h-4" /> Add New User
-              </button>
+              <div className="flex items-center gap-2">
+                <DualExcelExportButton
+                  onExportFiltered={() =>
+                    downloadExcelSheet(
+                      filteredUsers.map((u) => ({
+                        'User Code': u.userCode,
+                        Name: u.name,
+                        Email: u.email,
+                        Role: u.role?.name || '-',
+                        Plants: u.plants?.map((p: any) => p.plant?.code).join(', ') || 'All / None',
+                        Status: u.active === 1 ? 'Active' : 'Disabled',
+                      })),
+                      'Users',
+                      `STR_Users_FILTERED_${new Date().toISOString().slice(0, 10)}.xlsx`
+                    )
+                  }
+                  onExportFull={() =>
+                    downloadExcelSheet(
+                      userList.map((u) => ({
+                        'User Code': u.userCode,
+                        Name: u.name,
+                        Email: u.email,
+                        Role: u.role?.name || '-',
+                        Plants: u.plants?.map((p: any) => p.plant?.code).join(', ') || 'All / None',
+                        Status: u.active === 1 ? 'Active' : 'Disabled',
+                      })),
+                      'Users',
+                      `STR_Users_FULL_${new Date().toISOString().slice(0, 10)}.xlsx`
+                    )
+                  }
+                  filteredCount={filteredUsers.length}
+                  fullCount={userList.length}
+                  label="Excel"
+                />
+                <button
+                  type="button"
+                  onClick={openAddUser}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-xs cursor-pointer"
+                >
+                  <Plus className="w-4 h-4" /> Add New User
+                </button>
+              </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
@@ -716,7 +977,7 @@ export function SettingsHub({
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
-                {filteredUsers.map((u) => (
+                {usersPagination.paginatedItems.map((u) => (
                   <tr key={u.id} className="hover:bg-gray-50/70 transition-colors">
                     <td className="py-3.5 px-4 font-bold text-gray-900 tracking-tight">{u.userCode}</td>
                     <td className="py-3.5 px-4 font-semibold text-gray-900">{u.name}</td>
@@ -817,7 +1078,223 @@ export function SettingsHub({
               </tbody>
             </table>
           </div>
+          <TablePagination
+            currentPage={usersPagination.currentPage}
+            totalPages={usersPagination.totalPages}
+            totalItems={usersPagination.totalItems}
+            pageSize={usersPagination.pageSize}
+            onPageChange={usersPagination.setCurrentPage}
+            onPageSizeChange={usersPagination.setPageSize}
+            itemLabel="users"
+          />
         </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* TAB 1B: ROLES & DEFAULT PERMISSION TEMPLATES (SUPER ADMIN)               */}
+      {/* ========================================================================= */}
+      {activeTab === 'roles_templates' && isCurrentSuperAdmin && (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div className="bg-white rounded-2xl border border-gray-200 shadow-xs p-4 space-y-4">
+            <div>
+              <h3 className="text-sm font-bold text-gray-900">System &amp; Custom Roles</h3>
+              <p className="text-xs text-gray-500">Select a role to customize its default permissions</p>
+            </div>
+            <div className="space-y-1.5">
+              {roleTemplates.map((r) => (
+                <button
+                  key={r.code}
+                  type="button"
+                  disabled={r.code === 'SUPER_ADMIN'}
+                  onClick={() => {
+                    setSelectedRoleCode(r.code);
+                    setRoleDraftPerms(r.permissions || []);
+                  }}
+                  className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl border text-left transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${
+                    selectedRoleCode === r.code
+                      ? 'bg-indigo-50 border-indigo-300 text-indigo-900'
+                      : 'bg-white border-gray-200 hover:bg-gray-50 text-gray-800'
+                  }`}
+                >
+                  <div>
+                    <p className="text-xs font-bold">{r.name}</p>
+                    <p className="text-[10px] font-mono text-gray-400">{r.code} • {r.userCount} users</p>
+                  </div>
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">
+                    {r.permissions?.length || 0} perms
+                  </span>
+                </button>
+              ))}
+            </div>
+
+            <form onSubmit={handleCreateCustomRole} className="pt-4 border-t border-gray-100 space-y-2.5">
+              <h4 className="text-xs font-bold text-gray-800 uppercase tracking-wider">Create Custom Role</h4>
+              <input
+                type="text"
+                value={newRoleCode}
+                onChange={(e) => setNewRoleCode(e.target.value.toUpperCase())}
+                placeholder="Role Code (e.g. FINANCE_AUDITOR)"
+                required
+                className="w-full px-3 py-2 text-xs font-mono border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+              />
+              <input
+                type="text"
+                value={newRoleName}
+                onChange={(e) => setNewRoleName(e.target.value)}
+                placeholder="Display Name (e.g. Finance Auditor)"
+                required
+                className="w-full px-3 py-2 text-xs border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+              />
+              <button
+                type="submit"
+                disabled={savingRole}
+                className="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs cursor-pointer disabled:opacity-50"
+              >
+                + Create Role
+              </button>
+            </form>
+          </div>
+
+          <div className="lg:col-span-2 bg-white rounded-2xl border border-gray-200 shadow-xs p-4 space-y-4">
+            <div className="flex items-center justify-between border-b border-gray-100 pb-3">
+              <div>
+                <h3 className="text-sm font-bold text-gray-900">
+                  Default Template: <span className="text-indigo-700 font-mono">{selectedRoleCode || 'Select a role'}</span>
+                </h3>
+                <p className="text-xs text-gray-500">
+                  New users assigned this role automatically inherit these permissions
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleSaveRoleTemplate}
+                disabled={savingRole || !selectedRoleCode}
+                className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs cursor-pointer disabled:opacity-50"
+              >
+                {savingRole ? 'Saving...' : 'Save Role Defaults'}
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[60vh] overflow-y-auto pr-1">
+              {ALL_SYSTEM_PERMISSIONS.filter((p) => !p.isSuperAdminOnly).map((perm) => {
+                const checked = roleDraftPerms.includes(perm.key);
+                return (
+                  <label
+                    key={perm.key}
+                    className={`flex items-start gap-2.5 p-2.5 rounded-xl border text-xs cursor-pointer transition ${
+                      checked ? 'bg-indigo-50/60 border-indigo-300' : 'bg-white border-gray-200 hover:bg-gray-50'
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() =>
+                        setRoleDraftPerms((prev) =>
+                          prev.includes(perm.key) ? prev.filter((k) => k !== perm.key) : [...prev, perm.key]
+                        )
+                      }
+                      className="mt-0.5 rounded text-indigo-600"
+                    />
+                    <div className="min-w-0">
+                      <p className="font-bold text-gray-900 leading-tight">{perm.name}</p>
+                      <p className="text-[10px] text-gray-400">{perm.module} • {perm.key}</p>
+                    </div>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* TAB 1C: SYSTEM RULES & GLOBAL PAGINATION DEFAULTS (SUPER ADMIN)          */}
+      {/* ========================================================================= */}
+      {activeTab === 'system_rules' && isCurrentSuperAdmin && (
+        <form onSubmit={handleSaveSystemRules} className="bg-white rounded-2xl border border-gray-200 shadow-xs p-6 max-w-3xl space-y-5">
+          <div className="border-b border-gray-100 pb-3">
+            <h3 className="text-base font-bold text-gray-900">Global System Rules &amp; Display Limits</h3>
+            <p className="text-xs text-gray-500 mt-0.5">
+              Configure default table pagination, CBM box factor, odometer variance alerts, and request lead-time enforcement
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+            <div className="space-y-1.5">
+              <label className="font-bold text-gray-700 block">Default Max Rows Per Page</label>
+              <select
+                value={sysRules.defaultMaxRows}
+                onChange={(e) => setSysRules((p) => ({ ...p, defaultMaxRows: Number(e.target.value) }))}
+                className="w-full px-3 py-2.5 border border-gray-300 rounded-xl font-semibold bg-white"
+              >
+                <option value={25}>25 rows per page</option>
+                <option value={50}>50 rows per page (Recommended)</option>
+                <option value={100}>100 rows per page</option>
+                <option value={200}>200 rows per page</option>
+              </select>
+              <p className="text-[11px] text-gray-400">Users can still override per-table using the bottom pagination bar.</p>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="font-bold text-gray-700 block">CBM Per Box Factor (m³)</label>
+              <input
+                type="number"
+                step="0.001"
+                min="0.001"
+                max="5"
+                value={sysRules.cbmBoxFactor}
+                onChange={(e) => setSysRules((p) => ({ ...p, cbmBoxFactor: Number(e.target.value) }))}
+                className="w-full px-3 py-2.5 border border-gray-300 rounded-xl font-mono font-bold"
+              />
+              <p className="text-[11px] text-gray-400">Standard factory carton factor: 0.021 CBM per box.</p>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="font-bold text-gray-700 block">KM Variance Alert Threshold (KM)</label>
+              <input
+                type="number"
+                min="1"
+                max="500"
+                value={sysRules.varianceAlertKm}
+                onChange={(e) => setSysRules((p) => ({ ...p, varianceAlertKm: Number(e.target.value) }))}
+                className="w-full px-3 py-2.5 border border-gray-300 rounded-xl font-mono font-bold"
+              />
+              <p className="text-[11px] text-gray-400">Highlight trips when Actual KM deviates beyond this threshold.</p>
+            </div>
+
+            <div className="space-y-3 pt-2">
+              <label className="flex items-center gap-2.5 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={sysRules.requireVarianceReason}
+                  onChange={(e) => setSysRules((p) => ({ ...p, requireVarianceReason: e.target.checked }))}
+                  className="rounded text-indigo-600"
+                />
+                <span className="font-semibold text-gray-800">Require Variance Reason when Actual KM differs</span>
+              </label>
+
+              <label className="flex items-center gap-2.5 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={sysRules.enforceLeadTimeRule}
+                  onChange={(e) => setSysRules((p) => ({ ...p, enforceLeadTimeRule: e.target.checked }))}
+                  className="rounded text-indigo-600"
+                />
+                <span className="font-semibold text-gray-800">Enforce 1-Day Advance Request Lead-Time Rule</span>
+              </label>
+            </div>
+          </div>
+
+          <div className="pt-3 border-t border-gray-100 flex justify-end">
+            <button
+              type="submit"
+              disabled={savingSysRules}
+              className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs cursor-pointer disabled:opacity-50"
+            >
+              {savingSysRules ? 'Saving...' : 'Save System Rules'}
+            </button>
+          </div>
+        </form>
       )}
 
       {/* ========================================================================= */}
@@ -846,14 +1323,66 @@ export function SettingsHub({
               </select>
             </div>
 
-            <div className="relative min-w-[240px]">
-              <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-gray-400" />
+            <div className="flex flex-wrap items-center gap-2">
               <input
-                type="text"
-                value={logSearch}
-                onChange={(e) => setLogSearch(e.target.value)}
-                placeholder="Search audit action or user..."
-                className="w-full text-xs border border-gray-200 rounded-xl pl-8 pr-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                type="date"
+                value={logDateFrom}
+                onChange={(e) => setLogDateFrom(e.target.value)}
+                className="h-8 px-2 text-xs font-semibold bg-slate-50 border border-gray-200 rounded-xl text-gray-700"
+                title="From Date"
+              />
+              <span className="text-xs text-gray-400">–</span>
+              <input
+                type="date"
+                value={logDateTo}
+                onChange={(e) => setLogDateTo(e.target.value)}
+                className="h-8 px-2 text-xs font-semibold bg-slate-50 border border-gray-200 rounded-xl text-gray-700"
+                title="To Date"
+              />
+              <div className="relative min-w-[200px]">
+                <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-gray-400" />
+                <input
+                  type="text"
+                  value={logSearch}
+                  onChange={(e) => setLogSearch(e.target.value)}
+                  placeholder="Search audit action or user..."
+                  className="w-full text-xs border border-gray-200 rounded-xl pl-8 pr-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                />
+              </div>
+              <DualExcelExportButton
+                onExportFiltered={() =>
+                  downloadExcelSheet(
+                    filteredLogs.map((l) => ({
+                      Timestamp: new Date(l.createdAt).toLocaleString(),
+                      User: l.user?.name || `User #${l.userId}`,
+                      Module: l.module,
+                      Action: l.action,
+                      Details: l.details || '-',
+                      'Record ID': l.recordId || '-',
+                      'IP Address': l.ipAddress || '-',
+                    })),
+                    'ActivityLogs',
+                    `STR_Activity_Logs_FILTERED_${new Date().toISOString().slice(0, 10)}.xlsx`
+                  )
+                }
+                onExportFull={() =>
+                  downloadExcelSheet(
+                    initialLogs.map((l) => ({
+                      Timestamp: new Date(l.createdAt).toLocaleString(),
+                      User: l.user?.name || `User #${l.userId}`,
+                      Module: l.module,
+                      Action: l.action,
+                      Details: l.details || '-',
+                      'Record ID': l.recordId || '-',
+                      'IP Address': l.ipAddress || '-',
+                    })),
+                    'ActivityLogs',
+                    `STR_Activity_Logs_FULL_${new Date().toISOString().slice(0, 10)}.xlsx`
+                  )
+                }
+                filteredCount={filteredLogs.length}
+                fullCount={initialLogs.length}
+                label="Excel"
               />
             </div>
           </div>
@@ -878,7 +1407,7 @@ export function SettingsHub({
                     </td>
                   </tr>
                 ) : (
-                  filteredLogs.map((log) => (
+                  logsPagination.paginatedItems.map((log) => (
                     <tr key={log.id} className="hover:bg-gray-50/70 transition-colors">
                       <td className="py-3 px-4 tabular-nums text-gray-500">
                         {new Date(log.createdAt).toLocaleString()}
@@ -911,6 +1440,15 @@ export function SettingsHub({
               </tbody>
             </table>
           </div>
+          <TablePagination
+            currentPage={logsPagination.currentPage}
+            totalPages={logsPagination.totalPages}
+            totalItems={logsPagination.totalItems}
+            pageSize={logsPagination.pageSize}
+            onPageChange={logsPagination.setCurrentPage}
+            onPageSizeChange={logsPagination.setPageSize}
+            itemLabel="logs"
+          />
         </div>
       )}
 
@@ -1389,6 +1927,7 @@ export function SettingsHub({
                   { key: "routes", name: "Routes", desc: "Corridors & distances" },
                   { key: "users", name: "Users", desc: `${tableCounts?.users ?? userList.length} system users` },
                   { key: "plants", name: "Plants", desc: "Plants & business groups" },
+                  { key: "shuttle_gate_logs", name: "Shuttle Gate Logs", desc: `${tableCounts?.shuttleLogs ?? 0} shuttle records` },
                 ].map((tbl) => (
                   <a
                     key={tbl.key}
@@ -1897,9 +2436,34 @@ export function SettingsHub({
                     </option>
                   ))}
                 </select>
-                <span className="text-[11px] text-gray-500 italic hidden sm:inline">
-                  (Selecting a role pre-fills its standard permission template)
-                </span>
+                <select
+                  value={copyFromUserId}
+                  onChange={(e) => handleCopyAccessFromUser(e.target.value)}
+                  className="px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-xl focus:outline-none cursor-pointer"
+                  title="Copy permissions from another user in 1 click"
+                >
+                  <option value="">Copy Access From User...</option>
+                  {userList
+                    .filter((u) => u.id !== accessModalUser?.id)
+                    .map((u) => (
+                      <option key={u.id} value={String(u.id)}>
+                        {u.name} ({u.role?.code})
+                      </option>
+                    ))}
+                </select>
+                <select
+                  value={accessDefaultLandingPage}
+                  onChange={(e) => setAccessDefaultLandingPage(e.target.value)}
+                  className="px-3 py-1.5 text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl focus:outline-none cursor-pointer"
+                  title="Default page opened immediately after login"
+                >
+                  <option value="/">Landing: Auto / Dashboard</option>
+                  {SIDEBAR_PAGE_OPTIONS.map((p) => (
+                    <option key={p.href} value={p.href}>
+                      Landing: {p.label}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               {/* Quick Action Pills */}
@@ -2153,6 +2717,58 @@ export function SettingsHub({
                   );
                 });
               })()}
+
+              {/* Admin Sidebar Page Visibility Control (Hide/Show specific pages for this user) */}
+              <div className="mt-6 pt-5 border-t border-gray-200 space-y-3">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h4 className="text-xs font-extrabold text-gray-900 uppercase tracking-wider">
+                      Sidebar Page Visibility (Admin Hide / Show)
+                    </h4>
+                    <p className="text-[11px] text-gray-500">
+                      Uncheck any page to hide it from {accessModalUser.name}&apos;s sidebar even if their role permits it.
+                    </p>
+                  </div>
+                  {accessAdminHiddenPages.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setAccessAdminHiddenPages([])}
+                      className="text-[11px] font-bold text-indigo-600 hover:underline cursor-pointer"
+                    >
+                      Show All Pages ({accessAdminHiddenPages.length} hidden)
+                    </button>
+                  )}
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2">
+                  {SIDEBAR_PAGE_OPTIONS.map((page) => {
+                    const isHidden = accessAdminHiddenPages.includes(page.href);
+                    return (
+                      <label
+                        key={page.href}
+                        className={`flex items-center gap-2 px-2.5 py-2 rounded-lg border text-xs cursor-pointer transition ${
+                          isHidden
+                            ? 'bg-rose-50/60 border-rose-200 text-rose-700 line-through'
+                            : 'bg-white border-gray-200 text-gray-800 hover:bg-slate-50'
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={!isHidden}
+                          onChange={() =>
+                            setAccessAdminHiddenPages((prev) =>
+                              prev.includes(page.href)
+                                ? prev.filter((x) => x !== page.href)
+                                : [...prev, page.href]
+                            )
+                          }
+                          className="rounded text-indigo-600"
+                        />
+                        <span className="truncate font-medium">{page.label}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
 
             {/* Modal Footer */}

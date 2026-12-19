@@ -31,6 +31,8 @@ import {
 import { formatNumber, formatCurrency, matchesReportDateFilter, type ReportDateRangeMode } from '@/lib/utils';
 import { CostCalculator } from '@/lib/cost-calculator';
 import { buildDirectRouteKmMaps, resolveRequestStandaloneKm } from '@/lib/route-distance';
+import { TablePagination, usePagination } from '@/components/ui/TablePagination';
+import { DualExcelExportButton, downloadExcelSheet } from '@/components/ui/DualExcelExportButton';
 
 interface ReportsHubClientProps {
   initialTrips: any[];
@@ -43,23 +45,16 @@ interface ReportsHubClientProps {
   currentMonth: string;
 }
 
-// Utility for exporting tables to CSV (Blob-safe for #, &, % characters)
+// Utility for exporting tables to real Excel (.xlsx)
 function exportToCsv(filename: string, headers: string[], rows: (string | number)[][]) {
-  const csvBody = [
-    headers.map((h) => `"${String(h).replace(/"/g, '""')}"`).join(','),
-    ...rows.map((row) =>
-      row.map((cell) => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(',')
-    ),
-  ].join('\n');
-  const blob = new Blob(['\uFEFF' + csvBody], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.setAttribute('href', url);
-  link.setAttribute('download', `${filename}.csv`);
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(url);
+  const objects = rows.map((row) => {
+    const obj: Record<string, string | number> = {};
+    headers.forEach((h, i) => {
+      obj[h] = row[i] ?? '';
+    });
+    return obj;
+  });
+  downloadExcelSheet(objects, 'Report', `${filename}.xlsx`);
 }
 
 export function ReportsHubClient({
@@ -601,10 +596,15 @@ export function ReportsHubClient({
     );
   }, [adhocHireData.trips, searchQuery]);
 
-  // Export handlers
-  const handleExportCurrentTable = () => {
+  const tripsPagination = usePagination(filteredTripCosts, 50, 'reports_trips');
+  const requestsPagination = usePagination(filteredRequestCosts, 50, 'reports_requests');
+
+  // Export handlers (Filtered vs Full Period)
+  const handleExportCurrentTable = (mode: 'filtered' | 'full' = 'filtered') => {
+    const suffix = mode === 'full' ? 'FULL' : 'FILTERED';
     if (activeTab === 'cost') {
       if (costSubTab === 'trips') {
+        const source = mode === 'full' ? costData.tripCosts : filteredTripCosts;
         const headers = [
           'Trip No',
           'Date',
@@ -612,7 +612,10 @@ export function ReportsHubClient({
           'Vehicle Type',
           'Driver',
           'Route',
-          'Run KM',
+          'Route Distance (KM)',
+          'Actual Distance (KM)',
+          'Effective Distance (KM)',
+          'Variance (KM)',
           'Fuel Rate (km/L)',
           'Fuel Cost (Rs.)',
           'Running Cost (Rs.)',
@@ -622,25 +625,34 @@ export function ReportsHubClient({
           'Combine Savings (Rs.)',
           'Linked Requests',
         ];
-        const rows = filteredTripCosts.map((t) => [
-          t.tripNo || `TRIP-${t.id}`,
-          (t.createdAt || '').substring(0, 10),
-          t.vehicle_number,
-          t.vehicle_type,
-          t.driver_name,
-          t.route_name,
-          t.calc_km.toFixed(1),
-          t.fuel_consumption,
-          t.fuel_cost.toFixed(2),
-          t.running_cost.toFixed(2),
-          t.driver_profit.toFixed(2),
-          t.fixed_daily_cost.toFixed(2),
-          t.total_trip_cost.toFixed(2),
-          t.consolidation_savings?.net_savings?.toFixed(2) || '0.00',
-          (t.linked_requests || []).map((lr: any) => lr.request_code).join('; '),
-        ]);
-        exportToCsv(`Trip_Costs_${selectedMonth}`, headers, rows);
+        const rows = source.map((t) => {
+          const planned = Number(t.plannedKm || 0);
+          const actual = Number(t.actualKm || 0);
+          const variance = actual > 0 ? Number((actual - planned).toFixed(1)) : '-';
+          return [
+            t.tripNo || `TRIP-${t.id}`,
+            (t.createdAt || '').substring(0, 10),
+            t.vehicle_number,
+            t.vehicle_type,
+            t.driver_name,
+            t.route_name,
+            planned.toFixed(1),
+            actual > 0 ? actual.toFixed(1) : '-',
+            t.calc_km.toFixed(1),
+            variance,
+            t.fuel_consumption,
+            t.fuel_cost.toFixed(2),
+            t.running_cost.toFixed(2),
+            t.driver_profit.toFixed(2),
+            t.fixed_daily_cost.toFixed(2),
+            t.total_trip_cost.toFixed(2),
+            t.consolidation_savings?.net_savings?.toFixed(2) || '0.00',
+            (t.linked_requests || []).map((lr: any) => lr.request_code).join('; '),
+          ];
+        });
+        exportToCsv(`Trip_Costs_${suffix}_${selectedMonth}`, headers, rows);
       } else if (costSubTab === 'requests') {
+        const source = mode === 'full' ? costData.requestCostAllocations : filteredRequestCosts;
         const headers = [
           'Request Code',
           'Required Date',
@@ -654,7 +666,7 @@ export function ReportsHubClient({
           'Share %',
           'Attributed Cost (Rs.)',
         ];
-        const rows = filteredRequestCosts.map((rc) => [
+        const rows = source.map((rc) => [
           rc.request_code,
           rc.required_date,
           rc.plant_name,
@@ -667,7 +679,7 @@ export function ReportsHubClient({
           rc.share_pct + '%',
           rc.allocated_cost.toFixed(2),
         ]);
-        exportToCsv(`Cost_Share_${selectedMonth}`, headers, rows);
+        exportToCsv(`Cost_Share_${suffix}_${selectedMonth}`, headers, rows);
       } else if (costSubTab === 'statements') {
         const headers = [
           'Vehicle Number',
@@ -708,7 +720,7 @@ export function ReportsHubClient({
         const rows = filteredPlantAllocations.map((pca) => [
           pca.plant_name,
           pca.request_count,
-          pca.total_cbm.toFixed(2),
+          pca.total_cbm.toFixed(3),
           pca.total_kg.toFixed(0),
           pca.total_transport_cost.toFixed(2),
           pca.cost_per_cbm.toFixed(2),
@@ -813,7 +825,7 @@ export function ReportsHubClient({
       const rows = demandData.plantDemandSummary.map((p) => [
         p.plant_name,
         p.total_requests,
-        p.total_cbm.toFixed(2),
+        p.total_cbm.toFixed(3),
         p.total_kg.toFixed(0),
         p.urgent_requests,
         p.completed_requests,
@@ -1126,12 +1138,25 @@ export function ReportsHubClient({
                     className="w-full text-xs border border-slate-300 rounded-lg pl-8 pr-3 py-2 focus:ring-2 focus:ring-blue-500 outline-none"
                   />
                 </div>
-                <button
-                  onClick={handleExportCurrentTable}
-                  className="bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 px-3.5 py-2 rounded-lg text-xs font-semibold transition flex items-center shadow-xs whitespace-nowrap"
-                >
-                  <Download className="w-4 h-4 mr-1.5" /> Export Excel
-                </button>
+                <DualExcelExportButton
+                  onExportFiltered={() => handleExportCurrentTable('filtered')}
+                  onExportFull={() => handleExportCurrentTable('full')}
+                  filteredCount={
+                    costSubTab === 'trips'
+                      ? filteredTripCosts.length
+                      : costSubTab === 'requests'
+                      ? filteredRequestCosts.length
+                      : undefined
+                  }
+                  fullCount={
+                    costSubTab === 'trips'
+                      ? costData.tripCosts.length
+                      : costSubTab === 'requests'
+                      ? costData.requestCostAllocations.length
+                      : undefined
+                  }
+                  label="Export Excel"
+                />
               </div>
             </div>
 
@@ -1139,6 +1164,7 @@ export function ReportsHubClient({
             {/* SUB-TAB 1: TRIP-WISE COST BREAKDOWN (15 Columns)  */}
             {/* -------------------------------------------------- */}
             {costSubTab === 'trips' && (
+              <div>
               <div className={tableContainerClass}>
                 <table className="min-w-[1550px] w-full divide-y divide-slate-200">
                   <thead className="sticky top-0 z-10 bg-slate-50 border-b border-slate-200 text-slate-600 text-[11px] uppercase tracking-wider font-bold shadow-xs">
@@ -1168,7 +1194,7 @@ export function ReportsHubClient({
                         </td>
                       </tr>
                     ) : (
-                      filteredTripCosts.map((t) => {
+                      tripsPagination.paginatedItems.map((t) => {
                         const savings = t.consolidation_savings || { net_savings: 0, savings_pct: 0 };
                         return (
                           <tr key={t.id} className="hover:bg-slate-50/80 transition">
@@ -1267,12 +1293,20 @@ export function ReportsHubClient({
                   </tbody>
                 </table>
               </div>
+              <TablePagination
+                currentPage={tripsPagination.currentPage}
+                totalPages={tripsPagination.totalPages}
+                totalItems={tripsPagination.totalItems}
+                pageSize={tripsPagination.pageSize}
+                onPageChange={tripsPagination.setCurrentPage}
+                onPageSizeChange={tripsPagination.setPageSize}
+                itemLabel="trips"
+              />
+              </div>
             )}
-
-            {/* -------------------------------------------------- */}
-            {/* SUB-TAB 2: DELIVERY COST SHARE (10 Columns)       */}
             {/* -------------------------------------------------- */}
             {costSubTab === 'requests' && (
+              <div>
               <div className={tableContainerClass}>
                 <table className="min-w-[1250px] w-full divide-y divide-slate-200">
                   <thead className="sticky top-0 z-10 bg-slate-50 border-b border-slate-200 text-slate-600 text-xs uppercase tracking-wider font-bold shadow-xs">
@@ -1297,7 +1331,7 @@ export function ReportsHubClient({
                         </td>
                       </tr>
                     ) : (
-                      filteredRequestCosts.map((rc, idx) => (
+                      requestsPagination.paginatedItems.map((rc, idx) => (
                         <tr key={idx} className="hover:bg-slate-50/80 transition">
                           <td className="px-4 py-3 font-semibold text-blue-600 whitespace-nowrap">
                             {rc.request_code}
@@ -1338,6 +1372,16 @@ export function ReportsHubClient({
                     )}
                   </tbody>
                 </table>
+              </div>
+              <TablePagination
+                currentPage={requestsPagination.currentPage}
+                totalPages={requestsPagination.totalPages}
+                totalItems={requestsPagination.totalItems}
+                pageSize={requestsPagination.pageSize}
+                onPageChange={requestsPagination.setCurrentPage}
+                onPageSizeChange={requestsPagination.setPageSize}
+                itemLabel="requests"
+              />
               </div>
             )}
 
@@ -2343,13 +2387,7 @@ export function ReportsHubClient({
               </div>
             </div>
 
-            <div className="px-6 py-3.5 border-t border-slate-200 bg-slate-50 flex justify-between items-center">
-              <button
-                onClick={() => window.print()}
-                className="bg-blue-600 text-white px-4 py-2 rounded-lg text-xs font-semibold hover:bg-blue-700 transition flex items-center gap-1.5 shadow-xs"
-              >
-                <Printer className="w-4 h-4" /> Print Vehicle Report
-              </button>
+            <div className="px-6 py-3.5 border-t border-slate-200 bg-slate-50 flex justify-end items-center">
               <button
                 onClick={() => setSelectedVehicleReport(null)}
                 className="bg-white border border-slate-300 text-slate-700 px-4 py-2 rounded-lg text-xs font-semibold hover:bg-slate-50 transition shadow-xs"
@@ -2538,13 +2576,7 @@ export function ReportsHubClient({
               </div>
             </div>
 
-            <div className="px-6 py-3.5 border-t border-slate-200 bg-slate-50 flex justify-between items-center">
-              <button
-                onClick={() => window.print()}
-                className="bg-blue-600 text-white px-4 py-2 rounded-lg text-xs font-semibold hover:bg-blue-700 transition flex items-center gap-1.5 shadow-xs"
-              >
-                <Printer className="w-4 h-4" /> Print Plant Report
-              </button>
+            <div className="px-6 py-3.5 border-t border-slate-200 bg-slate-50 flex justify-end items-center">
               <button
                 onClick={() => setSelectedPlantReport(null)}
                 className="bg-white border border-slate-300 text-slate-700 px-4 py-2 rounded-lg text-xs font-semibold hover:bg-slate-50 transition shadow-xs"

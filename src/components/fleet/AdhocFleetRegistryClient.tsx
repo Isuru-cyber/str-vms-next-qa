@@ -19,6 +19,8 @@ import {
   Filter,
 } from "lucide-react";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { TablePagination, usePagination } from "@/components/ui/TablePagination";
+import { DualExcelExportButton, downloadExcelSheet } from "@/components/ui/DualExcelExportButton";
 
 interface AdhocVehicleItem {
   id: number;
@@ -221,6 +223,27 @@ export function AdhocFleetRegistryClient({
     });
   }, [vehicles, categoryFilter, search]);
 
+  const pagination = usePagination(filteredVehicles, 50, "fleet_adhoc");
+
+  const handleExportAdhoc = (mode: "filtered" | "full") => {
+    const src = mode === "full" ? vehicles : filteredVehicles;
+    const rows = src.map((v) => ({
+      "Vehicle Number": v.vehicleNumber,
+      "Category": v.vehicleCategory || "Lorry",
+      "Transporter": v.transporterName || "Direct / Self",
+      "Driver Name": v.drivers?.[0]?.name || "-",
+      "Driver Mobile": v.drivers?.[0]?.mobile || "-",
+      "Driver NIC": v.drivers?.[0]?.nic || "-",
+      "Status": v.status,
+      "Active": v.active === 1 ? "Active" : "Inactive",
+    }));
+    downloadExcelSheet(
+      rows,
+      "AdhocVehicles",
+      `STR_Adhoc_Vehicles_${mode === "full" ? "FULL" : "FILTERED"}_${new Date().toISOString().slice(0, 10)}.xlsx`
+    );
+  };
+
   return (
     <div className="flex flex-col space-y-2.5 w-full min-h-0">
       {/* Slim Header & Action Toolbar */}
@@ -264,6 +287,14 @@ export function AdhocFleetRegistryClient({
             />
           </div>
 
+          <DualExcelExportButton
+            onExportFiltered={() => handleExportAdhoc("filtered")}
+            onExportFull={() => handleExportAdhoc("full")}
+            filteredCount={filteredVehicles.length}
+            fullCount={vehicles.length}
+            label="Excel"
+          />
+
           <button
             type="button"
             onClick={openAdd}
@@ -303,7 +334,7 @@ export function AdhocFleetRegistryClient({
                   </td>
                 </tr>
               ) : (
-                filteredVehicles.map((v) => {
+                pagination.paginatedItems.map((v) => {
                   const driver = v.drivers?.[0];
                   return (
                     <tr key={v.id} className="hover:bg-gray-50/70 transition-colors">
@@ -416,6 +447,15 @@ export function AdhocFleetRegistryClient({
             </tbody>
           </table>
         </div>
+        <TablePagination
+          currentPage={pagination.currentPage}
+          totalPages={pagination.totalPages}
+          totalItems={pagination.totalItems}
+          pageSize={pagination.pageSize}
+          onPageChange={pagination.setCurrentPage}
+          onPageSizeChange={pagination.setPageSize}
+          itemLabel="vehicles"
+        />
       </div>
 
       {/* Add / Edit Modal */}

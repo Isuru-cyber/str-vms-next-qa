@@ -17,7 +17,8 @@ import {
   X,
   ArrowRight,
 } from "lucide-react";
-import * as XLSX from "xlsx";
+import { TablePagination, usePagination } from "@/components/ui/TablePagination";
+import { DualExcelExportButton, downloadExcelSheet } from "@/components/ui/DualExcelExportButton";
 
 interface ShuttleMonitorClientProps {
   initialVehicles: any[];
@@ -78,11 +79,14 @@ export function ShuttleMonitorClient({
   const [activeTab, setActiveTab] = useState<"monitor" | "sheet" | "analytics">(defaultTab);
   const [refreshing, setRefreshing] = useState(false);
 
-  // Filters for Record Sheet
+  // Filters for Record Sheet (Default to This Month in Asia/Colombo)
   const [vehicleFilter, setVehicleFilter] = useState<string>("");
   const [plantFilter, setPlantFilter] = useState<string>("");
-  const [dateFrom, setDateFrom] = useState<string>("");
-  const [dateTo, setDateTo] = useState<string>("");
+  const [dateFrom, setDateFrom] = useState<string>(() => {
+    const today = fmtDate(new Date());
+    return `${today.slice(0, 7)}-01`;
+  });
+  const [dateTo, setDateTo] = useState<string>(() => fmtDate(new Date()));
   const [delayedOnly, setDelayedOnly] = useState<boolean>(false);
 
   // Audit Log Drawer
@@ -249,11 +253,14 @@ export function ShuttleMonitorClient({
     });
   }, [initialPlants, filteredRows]);
 
-  const handleExportExcel = () => {
-    const rows = filteredRows.map((r) => ({
+  const pagination = usePagination(filteredRows, 50, "shuttle_monitor");
+
+  const handleExportExcel = (mode: "filtered" | "full" = "filtered") => {
+    const source = mode === "full" ? enrichedLogs : filteredRows;
+    const rows = source.map((r) => ({
       Date: fmtDate(r.inTime || r.createdAt),
-      Lorry: r.vehicle?.vehicleNumber,
-      Plant: r.plant?.name,
+      Lorry: r.vehicle?.vehicleNumber || "-",
+      Plant: r.plant?.name || r.location?.name || "-",
       "From Plant": r.fromPlantName || "-",
       "Transit Time": fmtDuration(r.transitMins),
       "Gate IN": fmtTime(r.inTime),
@@ -271,10 +278,11 @@ export function ShuttleMonitorClient({
       "Security Officer": r.securityUser?.name || "-",
       "Edit Count": Math.max(0, (r.auditLogs?.length || 1) - 1),
     }));
-    const ws = XLSX.utils.json_to_sheet(rows);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "Shuttle Logs");
-    XLSX.writeFile(wb, `shuttle-operation-logs-${new Date().toISOString().slice(0, 10)}.xlsx`);
+    downloadExcelSheet(
+      rows,
+      "ShuttleLogs",
+      `STR_Shuttle_Logs_${mode === "full" ? "FULL" : "FILTERED"}_${fmtDate(new Date())}.xlsx`
+    );
   };
 
   const todayStr = new Date().toISOString().slice(0, 10);
@@ -522,14 +530,16 @@ export function ShuttleMonitorClient({
               Delayed Only
             </label>
 
-            <button
-              type="button"
-              onClick={handleExportExcel}
-              className="ml-auto inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold"
-            >
-              <FileSpreadsheet className="w-4 h-4" />
-              Export Excel
-            </button>
+            <div className="ml-auto">
+              <DualExcelExportButton
+                onExportFiltered={() => handleExportExcel("filtered")}
+                onExportFull={() => handleExportExcel("full")}
+                filteredCount={filteredRows.length}
+                fullCount={enrichedLogs.length}
+                label="Export Excel"
+                variant="solid"
+              />
+            </div>
           </div>
 
           {/* Table */}
@@ -551,7 +561,7 @@ export function ShuttleMonitorClient({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {filteredRows.map((r) => (
+                {pagination.paginatedItems.map((r) => (
                   <tr
                     key={r.id}
                     className={r.isDelayed ? "bg-rose-50/60 hover:bg-rose-50" : "hover:bg-slate-50"}
@@ -623,6 +633,15 @@ export function ShuttleMonitorClient({
               </tbody>
             </table>
           </div>
+          <TablePagination
+            currentPage={pagination.currentPage}
+            totalPages={pagination.totalPages}
+            totalItems={pagination.totalItems}
+            pageSize={pagination.pageSize}
+            onPageChange={pagination.setCurrentPage}
+            onPageSizeChange={pagination.setPageSize}
+            itemLabel="logs"
+          />
         </div>
       )}
 

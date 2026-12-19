@@ -7,9 +7,12 @@ import { ThemeProvider } from "./ThemeContext";
 import { FirstLoginPasswordModal } from "./FirstLoginPasswordModal";
 import { MonthlyFuelRateAlertModal } from "./MonthlyFuelRateAlertModal";
 import { MonthEndLockAlertModal } from "./MonthEndLockAlertModal";
+import { GlobalCommandPalette } from "./GlobalCommandPalette";
+import { ToastProvider } from "@/components/ui/ToastProvider";
 import { SessionUser } from "@/lib/auth";
 import type { CurrentFuelRateInfo } from "@/lib/fuel-rate";
 import type { TripLockConfig } from "@/lib/constants";
+import type { UserUiPreferences } from "@/app/api/settings/ui-preferences/route";
 
 interface AppShellProps {
   user: SessionUser | null;
@@ -28,13 +31,88 @@ export const AppShell: React.FC<AppShellProps> = ({
 }) => {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
+  const [uiPrefs, setUiPrefs] = useState<UserUiPreferences>({
+    adminHiddenPages: [],
+    personalHiddenPages: [],
+    pinnedPages: [],
+    defaultLandingPage: "/",
+    tableDensity: "comfortable",
+  });
 
   useEffect(() => {
     const saved = localStorage.getItem("str_vms_sidebar_collapsed");
     if (saved !== null) {
       setSidebarCollapsed(saved === "true");
     }
+    const savedDensity = localStorage.getItem("str_vms_table_density");
+    if (savedDensity === "compact" || savedDensity === "comfortable") {
+      document.documentElement.setAttribute("data-density", savedDensity);
+      setUiPrefs((prev) => ({ ...prev, tableDensity: savedDensity }));
+    }
   }, []);
+
+  // Load user UI preferences + system default max rows once per mount
+  useEffect(() => {
+    if (!user) return;
+    fetch("/api/settings/ui-preferences")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.success && d.preferences) {
+          setUiPrefs(d.preferences);
+          document.documentElement.setAttribute("data-density", d.preferences.tableDensity || "comfortable");
+          localStorage.setItem("str_vms_table_density", d.preferences.tableDensity || "comfortable");
+        }
+      })
+      .catch(() => {});
+
+    fetch("/api/settings/system-rules")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.success && d.rules?.defaultMaxRows) {
+          sessionStorage.setItem("vms_default_max_rows", String(d.rules.defaultMaxRows));
+        }
+      })
+      .catch(() => {});
+  }, [user]);
+
+  // Global Ctrl+K / Cmd+K Quick Search shortcut
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setCommandPaletteOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  const handleToggleDensity = async () => {
+    const next: "comfortable" | "compact" =
+      uiPrefs.tableDensity === "compact" ? "comfortable" : "compact";
+    setUiPrefs((prev) => ({ ...prev, tableDensity: next }));
+    document.documentElement.setAttribute("data-density", next);
+    localStorage.setItem("str_vms_table_density", next);
+    try {
+      await fetch("/api/settings/ui-preferences", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tableDensity: next }),
+      });
+    } catch {}
+  };
+
+  const handleUpdatePersonalSidebar = async (personalHiddenPages: string[], pinnedPages: string[]) => {
+    setUiPrefs((prev) => ({ ...prev, personalHiddenPages, pinnedPages }));
+    try {
+      await fetch("/api/settings/ui-preferences", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ personalHiddenPages, pinnedPages }),
+      });
+    } catch {}
+  };
 
   const toggleSidebar = () => {
     if (typeof window !== "undefined" && window.innerWidth < 768) {
@@ -50,12 +128,13 @@ export const AppShell: React.FC<AppShellProps> = ({
 
   return (
     <ThemeProvider initialTheme={user?.themePreference || "material"}>
-      <div className="flex h-screen overflow-hidden bg-[hsl(var(--background))] relative">
+      <ToastProvider>
+      <div className="flex h-screen overflow-hidden bg-[hsl(var(--background))] relative print:h-auto print:overflow-visible print:block print:bg-white">
         {/* Mobile Backdrop Overlay */}
         {mobileDrawerOpen && (
           <div
             onClick={() => setMobileDrawerOpen(false)}
-            className="fixed inset-0 !mt-0 bg-black/60 z-40 md:hidden backdrop-blur-xs transition-opacity animate-in fade-in duration-200"
+            className="fixed inset-0 !mt-0 bg-black/60 z-40 md:hidden backdrop-blur-xs transition-opacity animate-in fade-in duration-200 print:hidden"
           />
         )}
 
@@ -65,24 +144,35 @@ export const AppShell: React.FC<AppShellProps> = ({
           onToggle={toggleSidebar}
           mobileOpen={mobileDrawerOpen}
           onCloseMobile={() => setMobileDrawerOpen(false)}
+          uiPrefs={uiPrefs}
+          onSavePersonalSidebar={handleUpdatePersonalSidebar}
         />
-        <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
+        <div className="flex flex-col flex-1 min-w-0 overflow-hidden print:overflow-visible print:h-auto">
           <Header
             user={user}
             unreadNotifications={unreadNotifications}
             sidebarCollapsed={sidebarCollapsed}
             onToggleSidebar={toggleSidebar}
+            onOpenCommandPalette={() => setCommandPaletteOpen(true)}
+            tableDensity={uiPrefs.tableDensity}
+            onToggleDensity={handleToggleDensity}
           />
-          <main className="flex-1 overflow-y-auto p-2 sm:p-3 scrollbar-thin">
+          <main className="flex-1 overflow-y-auto p-2 sm:p-3 scrollbar-thin print:overflow-visible print:h-auto print:p-0">
             <div className="w-full space-y-3">
               {children}
             </div>
           </main>
         </div>
+        <GlobalCommandPalette
+          user={user}
+          open={commandPaletteOpen}
+          onClose={() => setCommandPaletteOpen(false)}
+        />
         <FirstLoginPasswordModal user={user} />
         <MonthlyFuelRateAlertModal user={user} fuelRateInfo={fuelRateInfo} />
         <MonthEndLockAlertModal user={user} tripLockConfig={tripLockConfig} />
       </div>
+      </ToastProvider>
     </ThemeProvider>
   );
 };

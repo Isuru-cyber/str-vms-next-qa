@@ -25,10 +25,15 @@ import {
   ShieldCheck,
   Repeat,
   X,
+  Pin,
+  SlidersHorizontal,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { SessionUser } from "@/lib/auth";
 import { can, hasFgAccess, hasShuttleAccess } from "@/lib/permission-utils";
+import type { UserUiPreferences } from "@/app/api/settings/ui-preferences/route";
 
 interface SidebarProps {
   user: SessionUser | null;
@@ -36,6 +41,8 @@ interface SidebarProps {
   onToggle?: () => void;
   mobileOpen?: boolean;
   onCloseMobile?: () => void;
+  uiPrefs?: UserUiPreferences;
+  onSavePersonalSidebar?: (personalHiddenPages: string[], pinnedPages: string[]) => Promise<void> | void;
 }
 
 interface NavItem {
@@ -57,9 +64,29 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onToggle,
   mobileOpen = false,
   onCloseMobile,
+  uiPrefs,
+  onSavePersonalSidebar,
 }) => {
   const pathname = usePathname();
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
+  const [customizeOpen, setCustomizeOpen] = useState(false);
+  const [draftHidden, setDraftHidden] = useState<string[]>([]);
+  const [draftPinned, setDraftPinned] = useState<string[]>([]);
+
+  const adminHiddenSet = new Set(uiPrefs?.adminHiddenPages || []);
+  const personalHiddenSet = new Set(uiPrefs?.personalHiddenPages || []);
+  const pinnedList = uiPrefs?.pinnedPages || [];
+
+  const openCustomizeModal = () => {
+    setDraftHidden(uiPrefs?.personalHiddenPages || []);
+    setDraftPinned(uiPrefs?.pinnedPages || []);
+    setCustomizeOpen(true);
+  };
+
+  const handleSaveCustomize = async () => {
+    await onSavePersonalSidebar?.(draftHidden, draftPinned);
+    setCustomizeOpen(false);
+  };
 
   const toggleGroup = (key: string) => {
     setCollapsedGroups((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -157,10 +184,22 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   const isCollapsed = collapsed && !mobileOpen;
 
+  // All pages permitted by role/permissions and not hidden by Admin
+  const customizableItems = navGroups.flatMap((g) =>
+    g.items
+      .filter((item) => item.visible && !adminHiddenSet.has(item.href))
+      .map((item) => ({ ...item, groupTitle: g.title }))
+  );
+
+  const pinnedNavItems = pinnedList
+    .map((href) => customizableItems.find((i) => i.href === href && !personalHiddenSet.has(i.href)))
+    .filter((i): i is (NavItem & { groupTitle: string }) => Boolean(i));
+
   return (
+    <>
     <aside
       className={cn(
-        "bg-[var(--sidebar-bg)] text-[var(--sidebar-fg)] flex flex-col shrink-0 border-r border-[var(--sidebar-border)] min-h-screen select-none transition-all duration-300 ease-in-out z-50",
+        "bg-[var(--sidebar-bg)] text-[var(--sidebar-fg)] flex flex-col shrink-0 border-r border-[var(--sidebar-border)] min-h-screen select-none transition-all duration-300 ease-in-out z-50 print:hidden",
         "fixed md:static inset-y-0 left-0",
         mobileOpen ? "translate-x-0 shadow-2xl w-60" : "-translate-x-full md:translate-x-0",
         isCollapsed ? "md:w-14" : "md:w-56"
@@ -213,15 +252,49 @@ export const Sidebar: React.FC<SidebarProps> = ({
       )}
 
       {/* Navigation Groups */}
-      <div className={cn("flex-1 overflow-y-auto no-scrollbar", collapsed ? "py-3 px-1 space-y-2.5" : "py-3.5 px-2.5 space-y-3")}>
+      <div className={cn("flex-1 overflow-y-auto no-scrollbar", isCollapsed ? "py-3 px-1 space-y-2.5" : "py-3.5 px-2.5 space-y-3")}>
+        {/* Pinned Favorites Section */}
+        {pinnedNavItems.length > 0 && !isCollapsed && (
+          <div className="space-y-1 pb-2 border-b border-white/10">
+            <div className="flex items-center gap-1.5 px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-amber-300 uppercase">
+              <Pin className="w-3 h-3" />
+              <span>Pinned</span>
+            </div>
+            <div className="space-y-1">
+              {pinnedNavItems.map((item) => {
+                const Icon = item.icon;
+                const isActive = isRouteActive(item.href);
+                return (
+                  <Link
+                    key={`pin-${item.href}`}
+                    href={item.href}
+                    onClick={onCloseMobile}
+                    className={cn(
+                      "flex items-center gap-2.5 px-3 py-1.5 text-[12.5px] font-medium rounded-lg transition-colors",
+                      isActive
+                        ? "bg-[var(--sidebar-active)] text-white shadow-sm font-semibold"
+                        : "text-amber-100/90 hover:bg-white/10 hover:text-white"
+                    )}
+                  >
+                    <Icon className="w-4 h-4 shrink-0" />
+                    <span className="truncate">{item.name}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         {navGroups.map((group, gIdx) => {
-          const visibleItems = group.items.filter((item) => item.visible);
+          const visibleItems = group.items.filter(
+            (item) => item.visible && !adminHiddenSet.has(item.href) && !personalHiddenSet.has(item.href)
+          );
           if (visibleItems.length === 0) return null;
 
           const hasActiveItem = visibleItems.some((item) => isRouteActive(item.href));
           const isGroupCollapsed = collapsedGroups[group.key] === true && !hasActiveItem;
 
-          if (collapsed) {
+          if (isCollapsed) {
             return (
               <div key={group.key} className="space-y-1.5">
                 {gIdx > 0 && <div className="my-2 border-t border-white/10 mx-2" />}
@@ -299,8 +372,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </div>
 
       {/* User Info Footer */}
-      {collapsed ? (
-        <div className="p-2 border-t border-[var(--sidebar-border)] bg-black/15 flex justify-center shrink-0">
+      {isCollapsed ? (
+        <div className="p-2 border-t border-[var(--sidebar-border)] bg-black/15 flex flex-col items-center gap-2 shrink-0">
+          {onSavePersonalSidebar && (
+            <button
+              type="button"
+              onClick={openCustomizeModal}
+              className="w-8 h-8 rounded-lg text-slate-300 hover:bg-white/10 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+              title="Customize Sidebar Pages"
+            >
+              <SlidersHorizontal className="w-4 h-4" />
+            </button>
+          )}
           <Link
             href="/profile"
             onClick={onCloseMobile}
@@ -311,7 +394,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </Link>
         </div>
       ) : (
-        <div className="p-2 border-t border-[var(--sidebar-border)] bg-black/15 shrink-0">
+        <div className="p-2 border-t border-[var(--sidebar-border)] bg-black/15 space-y-1 shrink-0">
+          {onSavePersonalSidebar && (
+            <button
+              type="button"
+              onClick={openCustomizeModal}
+              className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-slate-300 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5 text-indigo-300 shrink-0" />
+              <span>Customize Sidebar</span>
+            </button>
+          )}
           <Link
             href="/profile"
             onClick={onCloseMobile}
@@ -334,5 +427,120 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
       )}
     </aside>
+
+    {/* Personal Sidebar Customization Modal */}
+    {customizeOpen && (
+      <div
+        className="fixed inset-0 !mt-0 z-[80] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 print:hidden"
+        onClick={() => setCustomizeOpen(false)}
+      >
+        <div
+          className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md max-h-[85vh] flex flex-col overflow-hidden"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">Customize My Sidebar</h3>
+              <p className="text-[11px] text-slate-500">Hide unused pages or pin favorites to the top</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setCustomizeOpen(false)}
+              className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+          <div className="flex-1 overflow-y-auto p-3 space-y-1.5">
+            {customizableItems.map((item) => {
+              const isHidden = draftHidden.includes(item.href);
+              const isPinned = draftPinned.includes(item.href);
+              return (
+                <div
+                  key={item.href}
+                  className={`flex items-center justify-between px-3 py-2 rounded-lg border text-xs ${
+                    isHidden ? "bg-slate-50 border-slate-200 opacity-60" : "bg-white border-slate-200"
+                  }`}
+                >
+                  <div className="min-w-0">
+                    <p className="font-semibold text-slate-800 truncate">{item.name}</p>
+                    <p className="text-[10px] text-slate-400">{item.groupTitle}</p>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setDraftPinned((prev) =>
+                          prev.includes(item.href)
+                            ? prev.filter((x) => x !== item.href)
+                            : [...prev, item.href]
+                        )
+                      }
+                      disabled={isHidden}
+                      className={`p-1.5 rounded-lg border transition cursor-pointer disabled:opacity-30 ${
+                        isPinned
+                          ? "bg-amber-50 text-amber-600 border-amber-300"
+                          : "bg-slate-50 text-slate-400 border-slate-200 hover:text-amber-600"
+                      }`}
+                      title={isPinned ? "Unpin favorite" : "Pin to top"}
+                    >
+                      <Pin className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDraftHidden((prev) =>
+                          prev.includes(item.href)
+                            ? prev.filter((x) => x !== item.href)
+                            : [...prev, item.href]
+                        );
+                        setDraftPinned((prev) => prev.filter((x) => x !== item.href));
+                      }}
+                      className={`p-1.5 rounded-lg border transition cursor-pointer ${
+                        isHidden
+                          ? "bg-rose-50 text-rose-600 border-rose-200"
+                          : "bg-emerald-50 text-emerald-600 border-emerald-200"
+                      }`}
+                      title={isHidden ? "Show in sidebar" : "Hide from sidebar"}
+                    >
+                      {isHidden ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          <div className="px-4 py-3 border-t border-slate-200 bg-slate-50 flex items-center justify-between">
+            <button
+              type="button"
+              onClick={() => {
+                setDraftHidden([]);
+                setDraftPinned([]);
+              }}
+              className="text-xs font-semibold text-slate-500 hover:text-slate-800 cursor-pointer"
+            >
+              Reset Default
+            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setCustomizeOpen(false)}
+                className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700 text-xs font-semibold cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleSaveCustomize}
+                className="px-4 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer"
+              >
+                Save Layout
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    )}
+    </>
   );
 };

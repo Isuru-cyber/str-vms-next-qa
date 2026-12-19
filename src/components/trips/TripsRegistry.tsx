@@ -22,8 +22,9 @@ import {
 } from "lucide-react";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { formatNumber } from "@/lib/utils";
-import * as XLSX from "xlsx";
 import { getTripReopenBlockReason, type TripLockConfig } from "@/lib/constants";
+import { TablePagination, usePagination } from "@/components/ui/TablePagination";
+import { DualExcelExportButton, downloadExcelSheet } from "@/components/ui/DualExcelExportButton";
 
 interface TripItem {
   id: number;
@@ -97,8 +98,8 @@ export const TripsRegistry: React.FC<TripsRegistryProps> = ({
   const [statusFilter, setStatusFilter] = useState<"ALL" | "ALLOCATED" | "DISPATCHED" | "COMPLETED">("ALL");
   const [kmFilter, setKmFilter] = useState<"ALL" | "PENDING" | "LOGGED">("ALL");
   const [gpFilter, setGpFilter] = useState<"ALL" | "HAS_GP" | "NEEDS_GP">("ALL");
-  const [dateRangeFilter, setDateRangeFilter] = useState<string>("");
-  const [maxRows, setMaxRows] = useState<number>(50);
+  const [plantFilter, setPlantFilter] = useState<string>("");
+  const [dateRangeFilter, setDateRangeFilter] = useState<string>("this_month");
 
   // KM Modal State
   const [kmModalOpen, setKmModalOpen] = useState(false);
@@ -259,25 +260,35 @@ export const TripsRegistry: React.FC<TripsRegistryProps> = ({
       }
 
       const matchesDate = isDateInRange(t.createdAt, dateRangeFilter);
+      const matchesPlant = !plantFilter || t.tripRequests.some((tr) => tr.request.plant?.code === plantFilter);
 
-      return matchesSearch && matchesStatus && matchesKm && matchesGp && matchesDate;
+      return matchesSearch && matchesStatus && matchesKm && matchesGp && matchesDate && matchesPlant;
     });
-  }, [trips, searchQuery, statusFilter, kmFilter, gpFilter, dateRangeFilter]);
+  }, [trips, searchQuery, statusFilter, kmFilter, gpFilter, dateRangeFilter, plantFilter]);
 
-  const visibleTrips = useMemo(() => {
-    if (maxRows <= 0) return filteredTrips;
-    return filteredTrips.slice(0, maxRows);
-  }, [filteredTrips, maxRows]);
+  const availablePlants = useMemo(() => {
+    const codes = new Set<string>();
+    trips.forEach((t) =>
+      t.tripRequests.forEach((tr) => {
+        if (tr.request.plant?.code) codes.add(tr.request.plant.code);
+      })
+    );
+    return Array.from(codes).sort();
+  }, [trips]);
+
+  const pagination = usePagination(filteredTrips, 50, "trips");
+  const visibleTrips = pagination.paginatedItems;
 
   const resetFilters = () => {
     setSearchQuery("");
     setStatusFilter("ALL");
     setKmFilter("ALL");
     setGpFilter("ALL");
+    setPlantFilter("");
     setDateRangeFilter("");
   };
 
-  const hasActiveFilters = searchQuery || statusFilter !== "ALL" || kmFilter !== "ALL" || gpFilter !== "ALL" || dateRangeFilter !== "";
+  const hasActiveFilters = searchQuery || statusFilter !== "ALL" || kmFilter !== "ALL" || gpFilter !== "ALL" || plantFilter !== "" || dateRangeFilter !== "";
 
   // Open Reopen Completed Trip Modal
   const openReopenModal = (trip: TripItem) => {
@@ -459,33 +470,46 @@ export const TripsRegistry: React.FC<TripsRegistryProps> = ({
     }
   };
 
-  // Export to Excel
-  const handleExportExcel = () => {
-    const rows = filteredTrips.map((t) => {
+  // Export to Excel (Filtered vs Full)
+  const buildTripExportRows = (source: TripItem[]) =>
+    source.map((t) => {
       const planned = Number(t.plannedKm || 0);
       const actual = Number(t.actualKm || 0);
       const variance = actual > 0 ? actual - planned : null;
+      const totalKg = t.tripRequests.reduce((s, tr) => s + Number(tr.request.requiredKg || 0), 0);
+      const totalCbm = t.tripRequests.reduce((s, tr) => s + Number(tr.request.requiredCbm || 0), 0);
+      const plantCodes = Array.from(
+        new Set(t.tripRequests.map((tr) => tr.request.plant?.code).filter(Boolean))
+      ).join(", ");
       return {
         "Trip Number": t.tripNo,
         "Created Date": new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Colombo" }).format(new Date(t.createdAt)),
+        "Plant": plantCodes || "-",
         "Status": t.status,
         "Vehicle Number": t.vehicle?.vehicleNumber || "-",
+        "Vehicle Type": t.vehicle?.vehicleType || "-",
         "Driver Name": t.driver?.name || "-",
         "Driver Mobile": t.driver?.mobile || "-",
         "Route Corridor": t.route?.routeName || "-",
         "Cargo Requests": t.tripRequests.length,
+        "Total Weight (KG)": Number(totalKg.toFixed(1)),
+        "Total Volume (CBM)": Number(totalCbm.toFixed(3)),
         "Route Distance (KM)": planned,
         "Actual Distance (KM)": actual > 0 ? actual : "-",
         "Variance (KM)": variance !== null ? Number(variance.toFixed(1)) : "-",
         "Variance Reason": t.varianceReason || "-",
+        "Total Trip Cost (Rs)": t.totalTripCost !== null && t.totalTripCost !== undefined ? Number(Number(t.totalTripCost).toFixed(2)) : "-",
       };
     });
 
-    const ws = XLSX.utils.json_to_sheet(rows);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "DeliveryTrips");
+  const handleExportTrips = (mode: "filtered" | "full") => {
+    const source = mode === "filtered" ? filteredTrips : trips;
     const todayStr = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Colombo" }).format(new Date());
-    XLSX.writeFile(wb, `STR_Delivery_Trips_${todayStr}.xlsx`);
+    downloadExcelSheet(
+      buildTripExportRows(source),
+      "DeliveryTrips",
+      `STR_Delivery_Trips_${mode === "full" ? "FULL" : "FILTERED"}_${todayStr}.xlsx`
+    );
   };
 
   // Real-time variance calculation in modal
@@ -534,14 +558,13 @@ export const TripsRegistry: React.FC<TripsRegistryProps> = ({
 
         {/* Action Buttons: Export Excel and Combine Workbench on the same line */}
         <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={handleExportExcel}
-            className="h-8 inline-flex items-center gap-1.5 px-3 rounded-lg bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
-          >
-            <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-            <span>Export Excel</span>
-          </button>
+          <DualExcelExportButton
+            onExportFiltered={() => handleExportTrips("filtered")}
+            onExportFull={() => handleExportTrips("full")}
+            filteredCount={filteredTrips.length}
+            fullCount={trips.length}
+            label="Export Excel"
+          />
 
           <Link
             href="/allocations/fg/combine"
@@ -614,6 +637,22 @@ export const TripsRegistry: React.FC<TripsRegistryProps> = ({
               </select>
             </div>
 
+            {/* Plant Filter */}
+            {availablePlants.length > 0 && (
+              <select
+                value={plantFilter}
+                onChange={(e) => setPlantFilter(e.target.value)}
+                className="h-8 text-xs bg-slate-50 border border-slate-200 rounded-lg px-2 text-slate-700 font-medium focus:outline-hidden focus:ring-1 focus:ring-indigo-500 cursor-pointer"
+              >
+                <option value="">All Plants</option>
+                {availablePlants.map((code) => (
+                  <option key={code} value={code}>
+                    Plant {code}
+                  </option>
+                ))}
+              </select>
+            )}
+
             {hasActiveFilters && (
               <button
                 onClick={resetFilters}
@@ -627,24 +666,8 @@ export const TripsRegistry: React.FC<TripsRegistryProps> = ({
           </div>
 
           <div className="flex items-center gap-2">
-            {/* Row Count Limiter */}
-            <div className="flex items-center gap-1">
-              <span className="text-[11px] text-gray-500 whitespace-nowrap">Show:</span>
-              <select
-                value={maxRows}
-                onChange={(e) => setMaxRows(Number(e.target.value))}
-                className="h-8 text-xs bg-slate-50 border border-slate-200 rounded-lg px-2 text-slate-700 font-medium focus:outline-hidden focus:ring-1 focus:ring-indigo-500 cursor-pointer"
-              >
-                <option value={25}>25 trips</option>
-                <option value={50}>50 trips</option>
-                <option value={100}>100 trips</option>
-                <option value={200}>200 trips</option>
-                <option value={-1}>All records</option>
-              </select>
-            </div>
-
             <span className="h-8 inline-flex items-center text-[11px] font-semibold text-slate-600 bg-slate-100 px-2 rounded-lg border border-slate-200 whitespace-nowrap">
-              Showing {visibleTrips.length} of {filteredTrips.length}
+              {filteredTrips.length} of {trips.length} trips
             </span>
           </div>
         </div>
@@ -852,6 +875,15 @@ export const TripsRegistry: React.FC<TripsRegistryProps> = ({
             </tbody>
           </table>
         </div>
+        <TablePagination
+          currentPage={pagination.currentPage}
+          totalPages={pagination.totalPages}
+          totalItems={pagination.totalItems}
+          pageSize={pagination.pageSize}
+          onPageChange={pagination.setCurrentPage}
+          onPageSizeChange={pagination.setPageSize}
+          itemLabel="trips"
+        />
       </div>
 
       {/* Modal: Record Actual KM */}

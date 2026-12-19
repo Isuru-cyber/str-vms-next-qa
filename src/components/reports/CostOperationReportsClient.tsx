@@ -24,6 +24,8 @@ import {
 import { formatNumber, formatCurrency, matchesReportDateFilter, type ReportDateRangeMode } from "@/lib/utils";
 import { CostCalculator } from "@/lib/cost-calculator";
 import { buildDirectRouteKmMaps, resolveRequestStandaloneKm } from "@/lib/route-distance";
+import { TablePagination, usePagination } from "@/components/ui/TablePagination";
+import { DualExcelExportButton, downloadExcelSheet } from "@/components/ui/DualExcelExportButton";
 
 export interface CostOperationReportsClientProps {
   operationType: "FIXED" | "KM_BASED" | "ADHOC";
@@ -76,6 +78,7 @@ export function CostOperationReportsClient({
   const [dateRangeMode, setDateRangeMode] = useState<ReportDateRangeMode>("by_month");
   const [customFrom, setCustomFrom] = useState("");
   const [customTo, setCustomTo] = useState("");
+  const [selectedPlant, setSelectedPlant] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
 
   // 1. FILTER VEHICLES BELONGING TO THIS OPERATION TYPE
@@ -107,6 +110,13 @@ export function CostOperationReportsClient({
       if (!["COMPLETED", "RECONCILED", "FINALIZED", "CLOSED"].includes(t.status)) return false;
       const dateStr = t.createdAt || t.startDate || "";
       if (!matchesReportDateFilter(dateStr, dateRangeMode, selectedMonth, customFrom, customTo)) return false;
+
+      if (selectedPlant) {
+        const hasPlant = (t.tripRequests || []).some(
+          (tr: any) => tr.request?.plant?.code === selectedPlant || String(tr.request?.plantId) === selectedPlant
+        );
+        if (!hasPlant) return false;
+      }
 
       // Check vehicle linkage or trip-level paymentBasis
       const v = t.vehicle || {};
@@ -412,138 +422,108 @@ export function CostOperationReportsClient({
   const kpiAvgCostPerTrip = kpiTotalTrips > 0 ? kpiTotalSpend / kpiTotalTrips : 0;
   const kpiAvgCostPerKm = kpiTotalKm > 0 ? kpiTotalSpend / kpiTotalKm : 0;
 
-  // CSV Export Handler
-  const handleExport = () => {
-    const filename = `${operationType.toLowerCase()}_${activeSubTab}_${selectedMonth}`;
+  const tripsPagination = usePagination(filteredTripCosts, 50, `cost_${operationType}_trips`);
+  const costSharePagination = usePagination(filteredRequestCosts, 50, `cost_${operationType}_share`);
+
+  // Excel Export Handler (Filtered vs Full Period)
+  const handleExport = (mode: "filtered" | "full" = "filtered") => {
+    const suffix = mode === "full" ? "FULL" : "FILTERED";
+    const filename = `STR_${operationType}_${activeSubTab}_${suffix}_${selectedMonth}.xlsx`;
     if (activeSubTab === "trips") {
-      const headers = [
-        "Trip No",
-        "Date",
-        "Vehicle",
-        "Category",
-        "Driver",
-        "Route",
-        "Distance (KM)",
-        "Fuel Cost (Rs.)",
-        "Running Cost (Rs.)",
-        "Driver Profit (Rs.)",
-        "Daily Fixed (Rs.)",
-        "Total Cost (Rs.)",
-        "Consolidation Savings (Rs.)",
-      ];
-      const rows = filteredTripCosts.map((t) => [
-        t.tripNo || `TRIP-${t.id}`,
-        (t.createdAt || "").substring(0, 10),
-        t.vehicleNumber,
-        t.vehicleCategory,
-        t.driverName,
-        t.routeName,
-        t.calcKm.toFixed(1),
-        t.fuel_cost.toFixed(2),
-        t.running_cost.toFixed(2),
-        t.driver_profit.toFixed(2),
-        t.fixed_daily_cost.toFixed(2),
-        t.total_trip_cost.toFixed(2),
-        t.consolidationSavings?.net_savings?.toFixed(2) || "0.00",
-      ]);
-      exportToCsv(filename, headers, rows);
+      const source = mode === "full" ? processedTripCosts : filteredTripCosts;
+      const rows = source.map((t) => {
+        const planned = Number(t.plannedKm || 0);
+        const actual = Number(t.actualKm || 0);
+        const variance = actual > 0 ? Number((actual - planned).toFixed(1)) : "-";
+        return {
+          "Trip No": t.tripNo || `TRIP-${t.id}`,
+          "Date": (t.createdAt || "").substring(0, 10),
+          "Vehicle": t.vehicleNumber,
+          "Category": t.vehicleCategory,
+          "Driver": t.driverName,
+          "Route": t.routeName,
+          "Route Distance (KM)": Number(planned.toFixed(1)),
+          "Actual Distance (KM)": actual > 0 ? Number(actual.toFixed(1)) : "-",
+          "Effective Distance (KM)": Number(t.calcKm.toFixed(1)),
+          "Variance (KM)": variance,
+          "Fuel Cost (Rs.)": Number(t.fuel_cost.toFixed(2)),
+          "Running Cost (Rs.)": Number(t.running_cost.toFixed(2)),
+          "Driver Profit (Rs.)": Number(t.driver_profit.toFixed(2)),
+          "Daily Fixed (Rs.)": Number(t.fixed_daily_cost.toFixed(2)),
+          "Total Cost (Rs.)": Number(t.total_trip_cost.toFixed(2)),
+          "Consolidation Savings (Rs.)": Number((t.consolidationSavings?.net_savings || 0).toFixed(2)),
+        };
+      });
+      downloadExcelSheet(rows, "TripCosts", filename);
     } else if (activeSubTab === "cost_share") {
-      const headers = [
-        "Request Code",
-        "Required Date",
-        "Plant",
-        "From",
-        "To",
-        "Description",
-        "Volume (CBM)",
-        "Weight (KG)",
-        "Trip No",
-        "Vehicle",
-        "Share %",
-        "Allocated Cost (Rs.)",
-      ];
-      const rows = filteredRequestCosts.map((rc) => [
-        rc.requestCode,
-        rc.requiredDate,
-        rc.plantCode,
-        rc.fromName,
-        rc.toName,
-        rc.itemDescription,
-        rc.cbm.toFixed(3),
-        rc.kg.toFixed(0),
-        rc.tripNo,
-        rc.vehicleNumber,
-        rc.sharePct + "%",
-        rc.allocatedCost.toFixed(2),
-      ]);
-      exportToCsv(filename, headers, rows);
+      const source = mode === "full" ? flattenedRequestCosts : filteredRequestCosts;
+      const rows = source.map((rc) => ({
+        "Request Code": rc.requestCode,
+        "Required Date": rc.requiredDate,
+        "Plant": rc.plantCode,
+        "From": rc.fromName,
+        "To": rc.toName,
+        "Description": rc.itemDescription,
+        "Volume (CBM)": Number(rc.cbm.toFixed(3)),
+        "Weight (KG)": Number(rc.kg.toFixed(0)),
+        "Trip No": rc.tripNo,
+        "Vehicle": rc.vehicleNumber,
+        "Share %": `${rc.sharePct}%`,
+        "Allocated Cost (Rs.)": Number(rc.allocatedCost.toFixed(2)),
+      }));
+      downloadExcelSheet(rows, "CostShare", filename);
     } else if (activeSubTab === "statements") {
       if (operationType === "FIXED") {
-        const headers = [
-          "Vehicle Number",
-          "Category",
-          "Trips",
-          "Base Rent (Rs.)",
-          "KM Limit",
-          "Actual Run KM",
-          "Extra KM",
-          "Extra Rate (Rs.)",
-          "Extra Charge (Rs.)",
-          "Total Payout (Rs.)",
-        ];
-        const rows = (vehicleStatements as any[]).map((v) => [
-          v.identifier,
-          v.category,
-          v.tripsCount,
-          v.baseRent.toFixed(2),
-          v.kmLimit,
-          v.actualRunKm.toFixed(1),
-          v.extraKm.toFixed(1),
-          v.extraKmRate.toFixed(2),
-          v.extraCharge.toFixed(2),
-          v.totalPayout.toFixed(2),
-        ]);
-        exportToCsv(filename, headers, rows);
+        const rows = (vehicleStatements as any[]).map((v) => ({
+          "Vehicle Number": v.identifier,
+          "Category": v.category,
+          "Trips": v.tripsCount,
+          "Base Rent (Rs.)": Number(v.baseRent.toFixed(2)),
+          "KM Limit": v.kmLimit,
+          "Actual Run KM": Number(v.actualRunKm.toFixed(1)),
+          "Extra KM": Number(v.extraKm.toFixed(1)),
+          "Extra Rate (Rs.)": Number(v.extraKmRate.toFixed(2)),
+          "Extra Charge (Rs.)": Number(v.extraCharge.toFixed(2)),
+          "Total Payout (Rs.)": Number(v.totalPayout.toFixed(2)),
+        }));
+        downloadExcelSheet(rows, "VehicleStatements", filename);
       } else if (operationType === "ADHOC") {
-        const headers = ["Transporter / Vehicle", "Trips Count", "Run KM", "Total Volume (CBM)", "Total Weight (KG)", "Total Payout (Rs.)"];
-        const rows = (vehicleStatements as any[]).map((v) => [
-          v.transporter,
-          v.tripsCount,
-          v.totalKm.toFixed(1),
-          v.totalCbm.toFixed(3),
-          v.totalKg.toFixed(0),
-          v.totalCost.toFixed(2),
-        ]);
-        exportToCsv(filename, headers, rows);
+        const rows = (vehicleStatements as any[]).map((v) => ({
+          "Transporter / Vehicle": v.transporter,
+          "Trips Count": v.tripsCount,
+          "Run KM": Number(v.totalKm.toFixed(1)),
+          "Total Volume (CBM)": Number(v.totalCbm.toFixed(3)),
+          "Total Weight (KG)": Number(v.totalKg.toFixed(0)),
+          "Total Payout (Rs.)": Number(v.totalCost.toFixed(2)),
+        }));
+        downloadExcelSheet(rows, "AdhocStatements", filename);
       } else {
-        const headers = ["Vehicle Number", "Category", "Trips", "Run KM", "Fuel Cost (Rs.)", "Running Cost (Rs.)", "Driver Profit (Rs.)", "Total Payable (Rs.)", "Cost/KM (Rs.)"];
-        const rows = (vehicleStatements as any[]).map((v) => [
-          v.identifier,
-          v.category,
-          v.tripsCount,
-          v.totalKm.toFixed(1),
-          v.totalFuelCost.toFixed(2),
-          v.totalRunningCost.toFixed(2),
-          v.totalDriverProfit.toFixed(2),
-          v.totalPayout.toFixed(2),
-          v.effectiveRatePerKm.toFixed(2),
-        ]);
-        exportToCsv(filename, headers, rows);
+        const rows = (vehicleStatements as any[]).map((v) => ({
+          "Vehicle Number": v.identifier,
+          "Category": v.category,
+          "Trips": v.tripsCount,
+          "Run KM": Number(v.totalKm.toFixed(1)),
+          "Fuel Cost (Rs.)": Number(v.totalFuelCost.toFixed(2)),
+          "Running Cost (Rs.)": Number(v.totalRunningCost.toFixed(2)),
+          "Driver Profit (Rs.)": Number(v.totalDriverProfit.toFixed(2)),
+          "Total Payable (Rs.)": Number(v.totalPayout.toFixed(2)),
+          "Cost/KM (Rs.)": Number(v.effectiveRatePerKm.toFixed(2)),
+        }));
+        downloadExcelSheet(rows, "KmStatements", filename);
       }
     } else if (activeSubTab === "plants") {
-      const headers = ["Plant Code", "Plant Name", "Trips Count", "Requests", "CBM Moved", "KG Moved", "Allocated Cost (Rs.)", "Cost / CBM (Rs.)", "Cost / KG (Rs.)"];
-      const rows = plantAllocations.map((p) => [
-        p.code,
-        p.name,
-        p.tripsCount,
-        p.requestCount,
-        p.totalCbm.toFixed(3),
-        p.totalKg.toFixed(0),
-        p.totalCost.toFixed(2),
-        p.costPerCbm.toFixed(2),
-        p.costPerKg.toFixed(2),
-      ]);
-      exportToCsv(filename, headers, rows);
+      const rows = plantAllocations.map((p) => ({
+        "Plant Code": p.code,
+        "Plant Name": p.name,
+        "Trips Count": p.tripsCount,
+        "Requests": p.requestCount,
+        "CBM Moved": Number(p.totalCbm.toFixed(3)),
+        "KG Moved": Number(p.totalKg.toFixed(0)),
+        "Allocated Cost (Rs.)": Number(p.totalCost.toFixed(2)),
+        "Cost / CBM (Rs.)": Number(p.costPerCbm.toFixed(2)),
+        "Cost / KG (Rs.)": Number(p.costPerKg.toFixed(2)),
+      }));
+      downloadExcelSheet(rows, "PlantAllocations", filename);
     }
   };
 
@@ -624,16 +604,46 @@ export function CostOperationReportsClient({
             </div>
           )}
 
-          {/* Export CSV Button */}
-          <button
-            type="button"
-            onClick={handleExport}
-            className="h-8 px-3 rounded-lg bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white border border-emerald-200 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-2xs"
-            title="Download CSV for currently viewed tab"
-          >
-            <Download className="w-3.5 h-3.5" />
-            <span>Export CSV</span>
-          </button>
+          {/* Plant Filter */}
+          {initialPlants.length > 0 && (
+            <select
+              value={selectedPlant}
+              onChange={(e) => setSelectedPlant(e.target.value)}
+              className="h-8 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-lg px-2.5 text-slate-700"
+            >
+              <option value="">All Plants</option>
+              {initialPlants.map((p: any) => (
+                <option key={p.id || p.code} value={p.code}>
+                  {p.code}
+                </option>
+              ))}
+            </select>
+          )}
+
+          {/* Dual Excel Export Button */}
+          <DualExcelExportButton
+            onExportFiltered={() => handleExport("filtered")}
+            onExportFull={() => handleExport("full")}
+            filteredCount={
+              activeSubTab === "trips"
+                ? filteredTripCosts.length
+                : activeSubTab === "cost_share"
+                ? filteredRequestCosts.length
+                : activeSubTab === "statements"
+                ? (vehicleStatements as any[]).length
+                : plantAllocations.length
+            }
+            fullCount={
+              activeSubTab === "trips"
+                ? processedTripCosts.length
+                : activeSubTab === "cost_share"
+                ? flattenedRequestCosts.length
+                : activeSubTab === "statements"
+                ? (vehicleStatements as any[]).length
+                : plantAllocations.length
+            }
+            label="Export Excel"
+          />
         </div>
       </div>
 
@@ -751,6 +761,7 @@ export function CostOperationReportsClient({
         {/* SUB-TAB 1: TRIP COSTS TABLE */}
         {/* ======================================================== */}
         {activeSubTab === "trips" && (
+          <div>
           <div className="overflow-x-auto max-h-[calc(100vh-320px)] min-h-[400px]">
             <table className="w-full text-left border-collapse text-xs">
               <thead className="bg-slate-100 text-gray-700 font-bold uppercase text-[10px] tracking-wider border-b border-gray-200 sticky top-0 z-20 shadow-xs">
@@ -781,7 +792,7 @@ export function CostOperationReportsClient({
                     </td>
                   </tr>
                 ) : (
-                  filteredTripCosts.map((t) => (
+                  tripsPagination.paginatedItems.map((t) => (
                     <tr key={t.id} className="hover:bg-slate-50/80 transition-colors">
                       <td className="py-2.5 px-3 font-bold whitespace-nowrap">
                         <Link
@@ -842,12 +853,23 @@ export function CostOperationReportsClient({
               </tbody>
             </table>
           </div>
+          <TablePagination
+            currentPage={tripsPagination.currentPage}
+            totalPages={tripsPagination.totalPages}
+            totalItems={tripsPagination.totalItems}
+            pageSize={tripsPagination.pageSize}
+            onPageChange={tripsPagination.setCurrentPage}
+            onPageSizeChange={tripsPagination.setPageSize}
+            itemLabel="trips"
+          />
+          </div>
         )}
 
         {/* ======================================================== */}
         {/* SUB-TAB 2: COST SHARE (REQUEST-WISE) TABLE */}
         {/* ======================================================== */}
         {activeSubTab === "cost_share" && (
+          <div>
           <div className="overflow-x-auto max-h-[calc(100vh-320px)] min-h-[400px]">
             <table className="w-full text-left border-collapse text-xs">
               <thead className="bg-slate-100 text-gray-700 font-bold uppercase text-[10px] tracking-wider border-b border-gray-200 sticky top-0 z-20 shadow-xs">
@@ -872,7 +894,7 @@ export function CostOperationReportsClient({
                     </td>
                   </tr>
                 ) : (
-                  filteredRequestCosts.map((rc, idx) => (
+                  costSharePagination.paginatedItems.map((rc, idx) => (
                     <tr key={idx} className="hover:bg-slate-50/80 transition-colors">
                       <td className="py-2.5 px-3 font-bold whitespace-nowrap">
                         <Link
@@ -890,7 +912,7 @@ export function CostOperationReportsClient({
                         {rc.fromName} ➔ {rc.toName}
                       </td>
                       <td className="py-2.5 px-3 text-right text-slate-800 font-semibold whitespace-nowrap">
-                        {formatNumber(rc.cbm, 2)} CBM
+                        {formatNumber(rc.cbm, 3)} CBM
                       </td>
                       <td className="py-2.5 px-3 text-right text-slate-800 font-semibold whitespace-nowrap">
                         {formatNumber(rc.kg, 0)} KG
@@ -915,6 +937,16 @@ export function CostOperationReportsClient({
                 )}
               </tbody>
             </table>
+          </div>
+          <TablePagination
+            currentPage={costSharePagination.currentPage}
+            totalPages={costSharePagination.totalPages}
+            totalItems={costSharePagination.totalItems}
+            pageSize={costSharePagination.pageSize}
+            onPageChange={costSharePagination.setCurrentPage}
+            onPageSizeChange={costSharePagination.setPageSize}
+            itemLabel="requests"
+          />
           </div>
         )}
 
@@ -1082,7 +1114,7 @@ export function CostOperationReportsClient({
                         {p.requestCount}
                       </td>
                       <td className="py-2.5 px-3 text-right font-medium text-slate-700 whitespace-nowrap">
-                        {formatNumber(p.totalCbm, 2)} CBM
+                        {formatNumber(p.totalCbm, 3)} CBM
                       </td>
                       <td className="py-2.5 px-3 text-right font-medium text-slate-700 whitespace-nowrap">
                         {formatNumber(p.totalKg, 0)} KG

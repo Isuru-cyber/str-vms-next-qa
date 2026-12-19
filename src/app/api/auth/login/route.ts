@@ -130,10 +130,24 @@ export async function POST(req: NextRequest) {
       ip
     );
 
+    // Check if user has a custom defaultLandingPage configured in UI preferences
+    let redirectTo = getDefaultLandingRoute(sessionUser);
+    try {
+      const uiPref = await prisma.systemSetting.findUnique({
+        where: { settingKey: `user_ui_prefs_${userRecord.id}` },
+      });
+      if (uiPref?.settingValue) {
+        const parsed = JSON.parse(uiPref.settingValue);
+        if (typeof parsed.defaultLandingPage === "string" && parsed.defaultLandingPage.startsWith("/") && parsed.defaultLandingPage !== "/") {
+          redirectTo = parsed.defaultLandingPage;
+        }
+      }
+    } catch {}
+
     return NextResponse.json({
       success: true,
       user: sessionUser,
-      redirectTo: getDefaultLandingRoute(sessionUser),
+      redirectTo,
     });
   } catch (err: any) {
     console.error("Login route error:", err);

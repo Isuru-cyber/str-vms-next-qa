@@ -286,6 +286,39 @@ export async function GET(req: NextRequest) {
       XLSX.utils.book_append_sheet(wb, ws, "Plants");
     }
 
+    // 11. Shuttle Gate Logs
+    if (selectedTable === "all" || selectedTable === "shuttle_gate_logs") {
+      try {
+        const sLogs = await prisma.shuttleGateLog.findMany({
+          orderBy: { id: "asc" },
+          include: {
+            vehicle: { select: { vehicleNumber: true } },
+            plant: { select: { code: true, name: true } },
+            location: { select: { code: true, name: true } },
+            securityUser: { select: { name: true } },
+          },
+        });
+        const sRows = sLogs.map((s: any) => ({
+          ID: s.id,
+          Vehicle: s.vehicle?.vehicleNumber || "",
+          Location: s.location?.name || s.plant?.name || "",
+          "Gate IN": s.inTime ? s.inTime.toISOString() : "",
+          "Load Start": s.loadStartTime ? s.loadStartTime.toISOString() : "",
+          "Load End": s.loadEndTime ? s.loadEndTime.toISOString() : "",
+          "Reload Start": s.reloadStartTime ? s.reloadStartTime.toISOString() : "",
+          "Reload End": s.reloadEndTime ? s.reloadEndTime.toISOString() : "",
+          "Gate OUT": s.outTime ? s.outTime.toISOString() : "",
+          Status: s.status,
+          Remarks: s.remarks || "",
+          "Security Officer": s.securityUser?.name || "",
+        }));
+        const ws = XLSX.utils.json_to_sheet(sRows);
+        XLSX.utils.book_append_sheet(wb, ws, "Shuttle Gate Logs");
+      } catch (e) {
+        console.warn("Shuttle gate logs export skipped:", e);
+      }
+    }
+
     const buf = XLSX.write(wb, { type: "buffer", bookType: "xlsx" });
     const filename =
       selectedTable === "all"

@@ -14,6 +14,8 @@ import {
 } from 'lucide-react';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { formatCurrency } from '@/lib/utils';
+import { TablePagination, usePagination } from '@/components/ui/TablePagination';
+import { DualExcelExportButton, downloadExcelSheet } from '@/components/ui/DualExcelExportButton';
 
 interface VehicleRegistryProps {
   initialVehicles: any[];
@@ -235,6 +237,34 @@ export function VehicleRegistry({
     return true;
   });
 
+  const pagination = usePagination(filteredVehicles, 50, 'fleet_vehicles');
+
+  const handleExportVehicles = (mode: 'filtered' | 'full') => {
+    const src = mode === 'full' ? vehicles : filteredVehicles;
+    const rows = src.map((v: any) => ({
+      'Vehicle Plate': v.vehicleNumber,
+      'Type': v.vehicleType || '-',
+      'Operation': v.operationCategory?.name || '-',
+      'Base Location': v.defaultLocation?.locationName || '-',
+      'Payload (KG)': Number(v.capacityKg || 0),
+      'Volume (CBM)': Number(v.capacityCbm || 0),
+      'Payment Basis': v.paymentBasis || 'KM_BASED',
+      'Monthly Rent (Rs)': Number(v.monthlyFixedRate || 0),
+      'Free KM Limit': Number(v.monthlyKmLimit || 0),
+      'Extra KM Rate (Rs)': Number(v.extraKmRate || 0),
+      'Running Cost/KM (Rs)': Number(v.runningCostPerKm || 0),
+      'Profit/KM (Rs)': Number(v.profitPerKm || 0),
+      'Fuel Economy (km/L)': Number(v.fuelConsumption || 0),
+      'Daily Fixed (Rs)': Number(v.fixedCostPerDay || 0),
+      'Status': v.status || '-',
+    }));
+    downloadExcelSheet(
+      rows,
+      'Vehicles',
+      `STR_Fleet_Vehicles_${mode === 'full' ? 'FULL' : 'FILTERED'}_${new Date().toISOString().slice(0, 10)}.xlsx`
+    );
+  };
+
   return (
     <div className="flex flex-col space-y-2.5 w-full min-h-0">
       {/* Slim Header & Action Toolbar */}
@@ -275,6 +305,13 @@ export function VehicleRegistry({
               className="w-full h-8 text-xs border border-slate-200 rounded-lg pl-8 pr-2.5 bg-slate-50 focus:bg-white focus:outline-none focus:ring-1 focus:ring-indigo-500 font-medium text-slate-800"
             />
           </div>
+          <DualExcelExportButton
+            onExportFiltered={() => handleExportVehicles('filtered')}
+            onExportFull={() => handleExportVehicles('full')}
+            filteredCount={filteredVehicles.length}
+            fullCount={vehicles.length}
+            label="Excel"
+          />
           <button
             type="button"
             onClick={openAdd}
@@ -318,7 +355,7 @@ export function VehicleRegistry({
                   </td>
                 </tr>
               ) : (
-                filteredVehicles.map((v) => {
+                pagination.paginatedItems.map((v) => {
                   const opName = v.operationCategory?.name || (v.operationCategoryId === 1 ? 'Shuttle Operation' : v.operationCategoryId === 2 ? 'Finished Goods & Other' : '-');
                   const locName = v.defaultLocation?.locationName || '-';
                   const isFixed = v.paymentBasis === 'FIXED';
@@ -469,6 +506,15 @@ export function VehicleRegistry({
             </tbody>
           </table>
         </div>
+        <TablePagination
+          currentPage={pagination.currentPage}
+          totalPages={pagination.totalPages}
+          totalItems={pagination.totalItems}
+          pageSize={pagination.pageSize}
+          onPageChange={pagination.setCurrentPage}
+          onPageSizeChange={pagination.setPageSize}
+          itemLabel="vehicles"
+        />
       </div>
 
       {/* Add / Edit Vehicle Modal - Full Parity with PHP Vehicle Master (Image 1) */}
