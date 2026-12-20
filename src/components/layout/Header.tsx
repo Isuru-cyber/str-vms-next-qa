@@ -63,7 +63,6 @@ export const Header: React.FC<HeaderProps> = ({
 
   // Dropdown states
   const [themeOpen, setThemeOpen] = useState(false);
-  const [densityOpen, setDensityOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
 
@@ -74,7 +73,6 @@ export const Header: React.FC<HeaderProps> = ({
 
   // Refs for clicking outside
   const themeRef = useRef<HTMLDivElement>(null);
-  const densityRef = useRef<HTMLDivElement>(null);
   const profileRef = useRef<HTMLDivElement>(null);
   const notifRef = useRef<HTMLDivElement>(null);
 
@@ -87,9 +85,6 @@ export const Header: React.FC<HeaderProps> = ({
     const handleClickOutside = (e: MouseEvent) => {
       if (themeRef.current && !themeRef.current.contains(e.target as Node)) {
         setThemeOpen(false);
-      }
-      if (densityRef.current && !densityRef.current.contains(e.target as Node)) {
-        setDensityOpen(false);
       }
       if (profileRef.current && !profileRef.current.contains(e.target as Node)) {
         setProfileOpen(false);
@@ -265,52 +260,6 @@ export const Header: React.FC<HeaderProps> = ({
               Ctrl+K
             </kbd>
           </button>
-        )}
-
-        {onToggleDensity && (
-          <div className="relative" ref={densityRef}>
-            <button
-              type="button"
-              onClick={() => setDensityOpen((v) => !v)}
-              className="flex items-center gap-1 p-2 rounded-lg text-gray-600 hover:bg-gray-100 hover:text-gray-900 text-xs font-medium transition-colors cursor-pointer"
-              title={`Table Density: ${tableDensity}`}
-            >
-              <Rows3 className="w-4 h-4 text-indigo-600 shrink-0" />
-              <span className="hidden 2xl:inline capitalize">{tableDensity}</span>
-              <ChevronDown className="w-3 h-3 opacity-60 hidden sm:inline" />
-            </button>
-
-            {densityOpen && (
-              <div className="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-lg border border-gray-100 py-1.5 z-50 animate-in fade-in slide-in-from-top-1 duration-150">
-                <div className="px-3 py-1 text-[10px] font-bold text-gray-400 uppercase tracking-wider">
-                  Row Density
-                </div>
-                {(
-                  [
-                    { id: "compact", label: "Compact", desc: "Maximum rows visible" },
-                    { id: "comfortable", label: "Comfortable", desc: "Standard balanced height" },
-                    { id: "spacious", label: "Spacious", desc: "Extra breathing room" },
-                  ] as const
-                ).map((opt) => (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => {
-                      onToggleDensity(opt.id);
-                      setDensityOpen(false);
-                    }}
-                    className="w-full text-left px-3 py-1.5 text-xs flex items-center justify-between hover:bg-gray-50 transition-colors cursor-pointer"
-                  >
-                    <div className="flex flex-col">
-                      <span className="font-semibold text-gray-900">{opt.label}</span>
-                      <span className="text-[10px] text-gray-500">{opt.desc}</span>
-                    </div>
-                    {tableDensity === opt.id && <Check className="w-3.5 h-3.5 text-indigo-600 shrink-0" />}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
         )}
 
         {/* Theme Picker Dropdown */}
