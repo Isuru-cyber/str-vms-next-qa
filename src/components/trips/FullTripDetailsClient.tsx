@@ -55,6 +55,8 @@ interface MasterOption {
 
 interface FullTripDetailsClientProps {
   initialTrips: any[];
+  initialTotalCount?: number;
+  initialAllCount?: number;
   plants: any[];
   vehicles: any[];
   masterOptions: {
@@ -68,6 +70,8 @@ interface FullTripDetailsClientProps {
 
 export function FullTripDetailsClient({
   initialTrips,
+  initialTotalCount,
+  initialAllCount,
   plants,
   vehicles,
   masterOptions,
@@ -77,7 +81,10 @@ export function FullTripDetailsClient({
   const [activeTab, setActiveTab] = useState<"REGISTRY" | "ANALYTICS">("REGISTRY");
   const toast = useToast();
   const [trips, setTrips] = useState<any[]>(initialTrips);
+  const [totalCount, setTotalCount] = useState<number>(initialTotalCount ?? initialTrips.length);
+  const allCount = initialAllCount ?? initialTrips.length;
   const [isLoading, setIsLoading] = useState(false);
+  const didMountRef = useRef(false);
 
   // Side Drawer Selected Trip (Opens when clicking any row)
   const [selectedTrip, setSelectedTrip] = useState<any | null>(null);
@@ -283,34 +290,78 @@ export function FullTripDetailsClient({
     };
   };
 
-  // Reload data from API
-  const handleRefreshData = async () => {
+  // Reload / fetch specific page from API (Server-Side Pagination)
+  const buildFilterParams = (extra?: Record<string, string>) => {
+    const params = new URLSearchParams();
+    if (startDate) params.set("startDate", startDate);
+    if (endDate) params.set("endDate", endDate);
+    if (selectedPlant !== "ALL") params.set("plantId", selectedPlant);
+    if (selectedVehicle !== "ALL") params.set("vehicleId", selectedVehicle);
+    if (selectedPaymentBasis !== "ALL") params.set("paymentBasis", selectedPaymentBasis);
+    if (selectedDeliveryWindow !== "ALL") params.set("deliveryWindow", selectedDeliveryWindow);
+    if (selectedPlanningType !== "ALL") params.set("planningType", selectedPlanningType);
+    if (selectedRequestedBy !== "ALL") params.set("requestedByDept", selectedRequestedBy);
+    if (selectedStatus !== "ALL") params.set("status", selectedStatus);
+    if (search.trim()) params.set("search", search.trim());
+    if (invoiceFilter.trim()) params.set("invoiceNo", invoiceFilter.trim());
+    if (locationFilter.trim()) params.set("location", locationFilter.trim());
+    if (extra) {
+      for (const [k, v] of Object.entries(extra)) {
+        params.set(k, v);
+      }
+    }
+    return params;
+  };
+
+  const fetchServerPage = async (targetPage = currentPage, targetPageSize = pageSize) => {
     setIsLoading(true);
     try {
-      const params = new URLSearchParams();
-      if (startDate) params.set("startDate", startDate);
-      if (endDate) params.set("endDate", endDate);
-      if (selectedPlant !== "ALL") params.set("plantId", selectedPlant);
-      if (selectedVehicle !== "ALL") params.set("vehicleId", selectedVehicle);
-      if (selectedPaymentBasis !== "ALL") params.set("paymentBasis", selectedPaymentBasis);
-      if (selectedDeliveryWindow !== "ALL") params.set("deliveryWindow", selectedDeliveryWindow);
-      if (selectedPlanningType !== "ALL") params.set("planningType", selectedPlanningType);
-      if (selectedRequestedBy !== "ALL") params.set("requestedByDept", selectedRequestedBy);
-      if (selectedStatus !== "ALL") params.set("status", selectedStatus);
-      if (search.trim()) params.set("search", search.trim());
-
+      const params = buildFilterParams({
+        page: String(targetPage),
+        pageSize: String(targetPageSize),
+      });
       const res = await fetch(`/api/trips/full-details?${params.toString()}`);
       const data = await res.json();
       if (data.success && Array.isArray(data.trips)) {
         setTrips(data.trips);
-        setCurrentPage(1);
+        if (typeof data.totalCount === "number") {
+          setTotalCount(data.totalCount);
+        }
       }
     } catch (err) {
-      console.error("Failed to refresh trips:", err);
+      console.error("Failed to fetch trips page:", err);
     } finally {
       setIsLoading(false);
     }
   };
+
+  const handleRefreshData = () => fetchServerPage(1, pageSize);
+
+  // Auto-fetch page 1 when filters/date/search change (debounced for text inputs)
+  useEffect(() => {
+    if (!didMountRef.current) {
+      didMountRef.current = true;
+      return;
+    }
+    const timer = setTimeout(() => {
+      setCurrentPage(1);
+      fetchServerPage(1, pageSize);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [
+    search,
+    invoiceFilter,
+    locationFilter,
+    selectedPlant,
+    selectedVehicle,
+    selectedPaymentBasis,
+    selectedDeliveryWindow,
+    selectedPlanningType,
+    selectedRequestedBy,
+    selectedStatus,
+    startDate,
+    endDate,
+  ]);
 
   // Filtered trips computation
   const filteredTrips = useMemo(() => {
@@ -451,30 +502,11 @@ export function FullTripDetailsClient({
     endDate,
   ]);
 
-  // Reset page to 1 when filters change
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [
-    search,
-    selectedPlant,
-    selectedVehicle,
-    selectedPaymentBasis,
-    selectedDeliveryWindow,
-    selectedPlanningType,
-    selectedRequestedBy,
-    selectedStatus,
-    startDate,
-    endDate,
-  ]);
+  // Total pages (server-side)
+  const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
 
-  // Total pages
-  const totalPages = Math.max(1, Math.ceil(filteredTrips.length / pageSize));
-
-  // Current page items
-  const paginatedTrips = useMemo(() => {
-    const startIndex = (currentPage - 1) * pageSize;
-    return filteredTrips.slice(startIndex, startIndex + pageSize);
-  }, [filteredTrips, currentPage, pageSize]);
+  // Current page items (already paginated by server)
+  const paginatedTrips = trips;
 
   // Update classification inline or from drawer
   const handleUpdateClassification = async (
@@ -541,9 +573,25 @@ export function FullTripDetailsClient({
     }
   };
 
-  // Export to Excel (Comprehensive 360° Data Grid - Filtered vs Full)
-  const handleExportExcel = (mode: "filtered" | "full" = "filtered") => {
-    const sourceTrips = mode === "full" ? trips : filteredTrips;
+  // Export to Excel (Comprehensive 360° Data Grid - Fetches full matching dataset from server)
+  const handleExportExcel = async (mode: "filtered" | "full" = "filtered") => {
+    let sourceTrips: any[] = [];
+    try {
+      setIsLoading(true);
+      const params = buildFilterParams({ exportMode: mode });
+      const res = await fetch(`/api/trips/full-details?${params.toString()}`);
+      const data = await res.json();
+      if (data.success && Array.isArray(data.trips)) {
+        sourceTrips = data.trips;
+      } else {
+        sourceTrips = mode === "full" ? trips : filteredTrips;
+      }
+    } catch {
+      sourceTrips = mode === "full" ? trips : filteredTrips;
+    } finally {
+      setIsLoading(false);
+    }
+
     if (sourceTrips.length === 0) {
       toast.warning("No trips to export matching the current filters.");
       return;
@@ -725,7 +773,7 @@ export function FullTripDetailsClient({
             <FileSpreadsheet className="w-3.5 h-3.5 text-indigo-600" />
             <span>Full Trip Details</span>
             <span className="bg-indigo-600 text-white text-[10px] px-1.5 py-0.2 rounded-full font-mono ml-0.5">
-              {filteredTrips.length}
+              {totalCount}
             </span>
           </div>
 
@@ -889,8 +937,8 @@ export function FullTripDetailsClient({
           <DualExcelExportButton
             onExportFiltered={() => handleExportExcel("filtered")}
             onExportFull={() => handleExportExcel("full")}
-            filteredCount={filteredTrips.length}
-            fullCount={trips.length}
+            filteredCount={totalCount}
+            fullCount={allCount}
             label="Export Excel"
             variant="solid"
           />
@@ -1561,9 +1609,9 @@ export function FullTripDetailsClient({
             <div className="flex items-center gap-2 text-slate-600 text-[11px] min-w-0">
               <span className="tabular-nums whitespace-nowrap">
                 <strong className="text-slate-900">
-                  {filteredTrips.length === 0 ? 0 : (currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, filteredTrips.length)}
+                  {totalCount === 0 ? 0 : (currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, totalCount)}
                 </strong>{" "}
-                / <strong className="text-slate-900">{filteredTrips.length}</strong>
+                / <strong className="text-slate-900">{totalCount}</strong>
                 <span className="hidden sm:inline"> trips</span>
               </span>
               <div className="flex items-center gap-1 shrink-0">
@@ -1571,8 +1619,10 @@ export function FullTripDetailsClient({
                 <select
                   value={pageSize}
                   onChange={(e) => {
-                    setPageSize(Number(e.target.value));
+                    const nextSize = Number(e.target.value);
+                    setPageSize(nextSize);
                     setCurrentPage(1);
+                    fetchServerPage(1, nextSize);
                   }}
                   className="h-5 px-1 rounded border border-slate-200 bg-white text-slate-700 font-semibold text-[11px] focus:outline-none focus:ring-1 focus:ring-indigo-500 cursor-pointer"
                 >
@@ -1591,8 +1641,11 @@ export function FullTripDetailsClient({
               {/* First Page */}
               <button
                 type="button"
-                onClick={() => setCurrentPage(1)}
-                disabled={currentPage === 1}
+                onClick={() => {
+                  setCurrentPage(1);
+                  fetchServerPage(1, pageSize);
+                }}
+                disabled={currentPage === 1 || isLoading}
                 className="p-1 rounded border border-slate-200 bg-white hover:bg-slate-100 disabled:opacity-30 disabled:cursor-not-allowed text-slate-700 transition cursor-pointer"
                 title="First Page"
               >
@@ -1602,8 +1655,12 @@ export function FullTripDetailsClient({
               {/* Prev Page */}
               <button
                 type="button"
-                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                disabled={currentPage === 1}
+                onClick={() => {
+                  const prev = Math.max(1, currentPage - 1);
+                  setCurrentPage(prev);
+                  fetchServerPage(prev, pageSize);
+                }}
+                disabled={currentPage === 1 || isLoading}
                 className="p-1 rounded border border-slate-200 bg-white hover:bg-slate-100 disabled:opacity-30 disabled:cursor-not-allowed text-slate-700 transition cursor-pointer"
                 title="Previous Page"
               >
@@ -1619,8 +1676,12 @@ export function FullTripDetailsClient({
               {/* Next Page */}
               <button
                 type="button"
-                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                disabled={currentPage === totalPages}
+                onClick={() => {
+                  const next = Math.min(totalPages, currentPage + 1);
+                  setCurrentPage(next);
+                  fetchServerPage(next, pageSize);
+                }}
+                disabled={currentPage === totalPages || isLoading}
                 className="p-1 rounded border border-slate-200 bg-white hover:bg-slate-100 disabled:opacity-30 disabled:cursor-not-allowed text-slate-700 transition cursor-pointer"
                 title="Next Page"
               >
@@ -1630,8 +1691,11 @@ export function FullTripDetailsClient({
               {/* Last Page */}
               <button
                 type="button"
-                onClick={() => setCurrentPage(totalPages)}
-                disabled={currentPage === totalPages}
+                onClick={() => {
+                  setCurrentPage(totalPages);
+                  fetchServerPage(totalPages, pageSize);
+                }}
+                disabled={currentPage === totalPages || isLoading}
                 className="p-1 rounded border border-slate-200 bg-white hover:bg-slate-100 disabled:opacity-30 disabled:cursor-not-allowed text-slate-700 transition cursor-pointer"
                 title="Last Page"
               >

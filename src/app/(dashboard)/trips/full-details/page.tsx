@@ -38,6 +38,8 @@ export default async function FullTripDetailsPage() {
   }
 
   let trips: any[] = [];
+  let totalCount = 0;
+  let allCount = 0;
   let plants: any[] = [];
   let vehicles: any[] = [];
   let masterOptions: any[] = [];
@@ -45,11 +47,27 @@ export default async function FullTripDetailsPage() {
   let fuelRatesMap: Record<string, number> = {};
   let dieselRate = 382.0;
 
+  // Compute current month date range in Asia/Colombo for fast initial SSR load (Page 1, 50 rows)
+  const slNow = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Colombo" }));
+  const slYear = slNow.getFullYear();
+  const slMonth = slNow.getMonth() + 1;
+  const lastDay = new Date(slYear, slMonth, 0).getDate();
+  const monthStartStr = `${slYear}-${String(slMonth).padStart(2, "0")}-01`;
+  const monthEndStr = `${slYear}-${String(slMonth).padStart(2, "0")}-${String(lastDay).padStart(2, "0")}`;
+
+  const initialMonthWhere = {
+    ...where,
+    createdAt: {
+      gte: new Date(`${monthStartStr}T00:00:00.000+05:30`),
+      lte: new Date(`${monthEndStr}T23:59:59.999+05:30`),
+    },
+  };
+
   try {
-    const [dbTrips, dbPlants, dbVehicles, dbMaster, dbFuelRatesMap, currentFuel] = await Promise.all([
+    const [dbTrips, dbMonthCount, dbAllCount, dbPlants, dbVehicles, dbMaster, dbFuelRatesMap, currentFuel] = await Promise.all([
       prisma.deliveryTrip.findMany({
-        where,
-        take: 5000,
+        where: initialMonthWhere,
+        take: 50,
         orderBy: { id: "desc" },
         include: {
           vehicle: {
@@ -92,6 +110,9 @@ export default async function FullTripDetailsPage() {
         },
       }),
 
+      prisma.deliveryTrip.count({ where: initialMonthWhere }),
+      prisma.deliveryTrip.count({ where }),
+
       prisma.plant.findMany({
         where: !isAdmin(user) && user.plantIds?.length ? { id: { in: user.plantIds } } : {},
         orderBy: { sortOrder: "asc" },
@@ -125,6 +146,8 @@ export default async function FullTripDetailsPage() {
     ]);
 
     trips = JSON.parse(JSON.stringify(dbTrips));
+    totalCount = dbMonthCount;
+    allCount = dbAllCount;
     plants = JSON.parse(JSON.stringify(dbPlants));
     vehicles = JSON.parse(JSON.stringify(dbVehicles));
     masterOptions = JSON.parse(JSON.stringify(dbMaster));
@@ -147,6 +170,8 @@ export default async function FullTripDetailsPage() {
   return (
     <FullTripDetailsClient
       initialTrips={trips}
+      initialTotalCount={totalCount}
+      initialAllCount={allCount}
       plants={plants}
       vehicles={vehicles}
       masterOptions={{

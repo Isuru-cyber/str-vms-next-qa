@@ -19,8 +19,14 @@ export async function GET(request: NextRequest) {
     const requestedByDept = searchParams.get("requestedByDept");
     const status = searchParams.get("status");
     const search = searchParams.get("search");
+    const invoiceNo = searchParams.get("invoiceNo");
+    const location = searchParams.get("location");
+    const exportMode = searchParams.get("exportMode"); // "filtered" | "full"
+    const page = Math.max(1, parseInt(searchParams.get("page") || "1", 10) || 1);
+    const pageSize = Math.min(200, Math.max(10, parseInt(searchParams.get("pageSize") || "50", 10) || 50));
 
     const where: any = {};
+    const andClauses: any[] = [];
 
     // 1. Plant access scoping for non-admins (deny all if no plants assigned)
     if (!isAdmin(user)) {
@@ -53,8 +59,8 @@ export async function GET(request: NextRequest) {
       };
     }
 
-    // 3. Date Range Filter (based on createdAt in Asia/Colombo UTC+05:30)
-    if (startDate || endDate) {
+    // 3. Date Range Filter (skip when exporting full dataset)
+    if (exportMode !== "full" && (startDate || endDate)) {
       where.createdAt = {};
       if (startDate) {
         where.createdAt.gte = new Date(`${startDate}T00:00:00.000+05:30`);
@@ -64,69 +70,123 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    // 4. Vehicle filter
-    if (vehicleId && vehicleId !== "ALL") {
-      where.vehicleId = Number(vehicleId);
-    }
+    if (exportMode !== "full") {
+      // 4. Vehicle filter
+      if (vehicleId && vehicleId !== "ALL") {
+        where.vehicleId = Number(vehicleId);
+      }
 
-    // 5. Payment Basis filter (FIXED, KM_BASED, ADHOC)
-    if (paymentBasis && paymentBasis !== "ALL") {
-      where.paymentBasis = paymentBasis;
-    }
+      // 5. Payment Basis filter (FIXED, KM_BASED, ADHOC, PICKUP)
+      if (paymentBasis && paymentBasis !== "ALL") {
+        if (paymentBasis === "PICKUP") {
+          andClauses.push({ OR: [{ allocationMode: "PICKUP" }, { paymentBasis: "PICKUP" }] });
+        } else if (paymentBasis === "ADHOC") {
+          andClauses.push({
+            OR: [{ paymentBasis: "ADHOC" }, { vehicle: { ownershipType: "ADHOC" } }],
+          });
+        } else {
+          where.paymentBasis = paymentBasis;
+        }
+      }
 
-    // 6. Classification filters
-    if (deliveryWindow && deliveryWindow !== "ALL") {
-      where.deliveryWindow = deliveryWindow;
-    }
-    if (planningType && planningType !== "ALL") {
-      where.planningType = planningType;
-    }
-    if (requestedByDept && requestedByDept !== "ALL") {
-      where.requestedByDept = requestedByDept;
-    }
+      // 6. Classification filters
+      if (deliveryWindow && deliveryWindow !== "ALL") {
+        where.deliveryWindow = deliveryWindow;
+      }
+      if (planningType && planningType !== "ALL") {
+        where.planningType = planningType;
+      }
+      if (requestedByDept && requestedByDept !== "ALL") {
+        where.requestedByDept = requestedByDept;
+      }
 
-    // 7. Status filter
-    if (status && status !== "ALL") {
-      where.status = status;
-    }
+      // 7. Status filter
+      if (status && status !== "ALL") {
+        where.status = status;
+      }
 
-    // 8. Text Search (includes Invoice No, Pickup, Locations, Cargo)
-    if (search && search.trim()) {
-      const q = search.trim();
-      where.OR = [
-        { tripNo: { contains: q, mode: "insensitive" } },
-        { pickupVehicleNo: { contains: q, mode: "insensitive" } },
-        { pickupDriverName: { contains: q, mode: "insensitive" } },
-        { pickupPartyName: { contains: q, mode: "insensitive" } },
-        { adminRemarks: { contains: q, mode: "insensitive" } },
-        { vehicle: { vehicleNumber: { contains: q, mode: "insensitive" } } },
-        { driver: { name: { contains: q, mode: "insensitive" } } },
-        { route: { routeName: { contains: q, mode: "insensitive" } } },
-        {
+      // 8. Text Search (includes Invoice No, Pickup, Locations, Cargo)
+      if (search && search.trim()) {
+        const q = search.trim();
+        andClauses.push({
+          OR: [
+            { tripNo: { contains: q, mode: "insensitive" } },
+            { pickupVehicleNo: { contains: q, mode: "insensitive" } },
+            { pickupDriverName: { contains: q, mode: "insensitive" } },
+            { pickupPartyName: { contains: q, mode: "insensitive" } },
+            { adminRemarks: { contains: q, mode: "insensitive" } },
+            { vehicle: { vehicleNumber: { contains: q, mode: "insensitive" } } },
+            { driver: { name: { contains: q, mode: "insensitive" } } },
+            { route: { routeName: { contains: q, mode: "insensitive" } } },
+            {
+              tripRequests: {
+                some: {
+                  request: {
+                    OR: [
+                      { requestCode: { contains: q, mode: "insensitive" } },
+                      { invoiceNumbers: { contains: q, mode: "insensitive" } },
+                      { itemDescription: { contains: q, mode: "insensitive" } },
+                      { fromLocation: { locationName: { contains: q, mode: "insensitive" } } },
+                      { toLocation: { locationName: { contains: q, mode: "insensitive" } } },
+                    ],
+                  },
+                },
+              },
+            },
+          ],
+        });
+      }
+
+      // 9. Dedicated Invoice No filter
+      if (invoiceNo && invoiceNo.trim()) {
+        const invQ = invoiceNo.trim();
+        andClauses.push({
           tripRequests: {
             some: {
               request: {
-                OR: [
-                  { requestCode: { contains: q, mode: "insensitive" } },
-                  { invoiceNumbers: { contains: q, mode: "insensitive" } },
-                  { itemDescription: { contains: q, mode: "insensitive" } },
-                  { fromLocation: { locationName: { contains: q, mode: "insensitive" } } },
-                  { toLocation: { locationName: { contains: q, mode: "insensitive" } } },
-                ],
+                invoiceNumbers: { contains: invQ, mode: "insensitive" },
               },
             },
           },
-        },
-      ];
+        });
+      }
+
+      // 10. Dedicated Origin / Destination / Route filter
+      if (location && location.trim()) {
+        const locQ = location.trim();
+        andClauses.push({
+          OR: [
+            { route: { routeName: { contains: locQ, mode: "insensitive" } } },
+            {
+              tripRequests: {
+                some: {
+                  request: {
+                    OR: [
+                      { fromLocation: { locationName: { contains: locQ, mode: "insensitive" } } },
+                      { toLocation: { locationName: { contains: locQ, mode: "insensitive" } } },
+                    ],
+                  },
+                },
+              },
+            },
+          ],
+        });
+      }
+
+      if (andClauses.length > 0) {
+        where.AND = andClauses;
+      }
     }
 
-    // Query DeliveryTrips with complete relations
-    const limit = Math.min(Number(searchParams.get("limit")) || 5000, 5000);
+    const isExport = exportMode === "full" || exportMode === "filtered";
+    const skip = isExport ? 0 : (page - 1) * pageSize;
+    const take = isExport ? 10000 : pageSize;
 
-    const [trips, masterOptions] = await Promise.all([
+    const [trips, totalCount, masterOptions] = await Promise.all([
       prisma.deliveryTrip.findMany({
         where,
-        take: limit,
+        skip,
+        take,
         orderBy: { id: "desc" },
         include: {
           vehicle: {
@@ -168,6 +228,8 @@ export async function GET(request: NextRequest) {
           },
         },
       }),
+
+      prisma.deliveryTrip.count({ where }),
 
       prisma.masterData.findMany({
         where: {
@@ -280,6 +342,10 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({
       success: true,
       trips,
+      totalCount,
+      page,
+      pageSize,
+      totalPages: Math.max(1, Math.ceil(totalCount / pageSize)),
       analytics,
       masterOptions: {
         deliveryWindows,
