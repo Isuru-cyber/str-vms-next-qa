@@ -114,11 +114,27 @@ export class CostCalculator {
    */
   public static calculateTripCost(
     km: number,
-    vehicle: VehicleCostParams,
+    vehicle: VehicleCostParams | null | undefined,
     dieselRate: number,
     workingDays: number = 1
   ): TripCostBreakdown {
     const cleanKm = Math.max(0, Number(km) || 0);
+    if (!vehicle) {
+      return {
+        km: cleanKm,
+        diesel_rate: 0,
+        fuel_consumption: 0,
+        fuel_cost_per_km: 0,
+        running_cost_per_km: 0,
+        profit_per_km: 0,
+        per_km_rate: 0,
+        fuel_cost: 0,
+        running_cost: 0,
+        driver_profit: 0,
+        fixed_daily_cost: 0,
+        total_trip_cost: 0,
+      };
+    }
     const cleanDiesel = Math.max(0, Number(dieselRate) || 0);
     const cleanDays = Math.max(0, Number(workingDays) || 1);
 

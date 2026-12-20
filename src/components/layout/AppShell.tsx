@@ -102,11 +102,19 @@ export const AppShell: React.FC<AppShellProps> = ({
       const detail = (e as CustomEvent<UserUiPreferences>).detail;
       if (detail) setUiPrefs(detail);
     };
+    const onDensityChanged = (e: Event) => {
+      const next = (e as CustomEvent<string>).detail;
+      if (next === "compact" || next === "comfortable" || next === "spacious") {
+        setUiPrefs((prev) => ({ ...prev, tableDensity: next }));
+      }
+    };
     window.addEventListener("str-vms-ui-prefs-updated", onPrefsUpdated);
     window.addEventListener("str-vms-system-rules-updated", onSystemRulesUpdated);
+    window.addEventListener("str-vms-density-changed", onDensityChanged);
     return () => {
       window.removeEventListener("str-vms-ui-prefs-updated", onPrefsUpdated);
       window.removeEventListener("str-vms-system-rules-updated", onSystemRulesUpdated);
+      window.removeEventListener("str-vms-density-changed", onDensityChanged);
     };
   }, [user]);
 

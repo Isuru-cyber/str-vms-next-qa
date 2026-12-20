@@ -59,8 +59,13 @@ export function FgAllocationHubClient({
 
   // Modals
   const [singleAllocModalOpen, setSingleAllocModalOpen] = useState(false);
-  const [singleFleetMode, setSingleFleetMode] = useState<"COMMERCIAL" | "ADHOC">("COMMERCIAL");
+  const [singleFleetMode, setSingleFleetMode] = useState<"COMMERCIAL" | "ADHOC" | "PICKUP">("COMMERCIAL");
   const [singleAgreedCost, setSingleAgreedCost] = useState<string>("");
+  const [pickupVehNo, setPickupVehNo] = useState("");
+  const [pickupVehType, setPickupVehType] = useState("Lorry");
+  const [pickupDriverName, setPickupDriverName] = useState("");
+  const [pickupDriverMobile, setPickupDriverMobile] = useState("");
+  const [pickupPartyName, setPickupPartyName] = useState("");
   const [currentAllocReq, setCurrentAllocReq] = useState<any | null>(null);
   const [currentAllocRequests, setCurrentAllocRequests] = useState<any[]>([]);
   const [modalVehicleId, setModalVehicleId] = useState("");
@@ -74,8 +79,13 @@ export function FgAllocationHubClient({
 
   // New Combine Modal
   const [newCombineModalOpen, setNewCombineModalOpen] = useState(false);
-  const [combineFleetMode, setCombineFleetMode] = useState<"COMMERCIAL" | "ADHOC">("COMMERCIAL");
+  const [combineFleetMode, setCombineFleetMode] = useState<"COMMERCIAL" | "ADHOC" | "PICKUP">("COMMERCIAL");
   const [combineAgreedCost, setCombineAgreedCost] = useState<string>("");
+  const [combinePickupVehNo, setCombinePickupVehNo] = useState("");
+  const [combinePickupVehType, setCombinePickupVehType] = useState("Lorry");
+  const [combinePickupDriverName, setCombinePickupDriverName] = useState("");
+  const [combinePickupDriverMobile, setCombinePickupDriverMobile] = useState("");
+  const [combinePickupPartyName, setCombinePickupPartyName] = useState("");
   const [combineVehicleId, setCombineVehicleId] = useState("");
   const [combineDriverId, setCombineDriverId] = useState("");
   const [combineRemarks, setCombineRemarks] = useState("");
@@ -488,8 +498,18 @@ export function FgAllocationHubClient({
       ? currentAllocRequests.map((r) => r.id)
       : currentAllocReq ? [currentAllocReq.id] : [];
 
-    if (reqIds.length === 0 || !modalVehicleId || !modalDriverId || !modalRouteId) {
-      alert("Please select Vehicle, Driver, and a valid Corridor Route. If no route exists for this corridor, click 'Create New Route' to map the route first.");
+    if (reqIds.length === 0 || !modalRouteId) {
+      alert("Please select a valid Corridor Route. If no route exists for this corridor, click 'Create New Route' to map the route first.");
+      return;
+    }
+
+    if (singleFleetMode === "PICKUP") {
+      if (!pickupVehNo.trim()) {
+        alert("Please enter the Pickup Vehicle Number.");
+        return;
+      }
+    } else if (!modalVehicleId || !modalDriverId) {
+      alert("Please select Vehicle and Driver.");
       return;
     }
 
@@ -507,12 +527,21 @@ export function FgAllocationHubClient({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           requestIds: reqIds,
-          vehicleId: modalVehicleId,
-          driverId: modalDriverId,
+          allocationMode: singleFleetMode === "PICKUP" ? "PICKUP" : undefined,
+          vehicleId: singleFleetMode === "PICKUP" ? undefined : modalVehicleId,
+          driverId: singleFleetMode === "PICKUP" ? undefined : modalDriverId,
+          pickupVehicleNo: singleFleetMode === "PICKUP" ? pickupVehNo.trim() : undefined,
+          pickupVehicleType: singleFleetMode === "PICKUP" ? pickupVehType.trim() : undefined,
+          pickupDriverName: singleFleetMode === "PICKUP" ? pickupDriverName.trim() : undefined,
+          pickupDriverMobile: singleFleetMode === "PICKUP" ? pickupDriverMobile.trim() : undefined,
+          pickupPartyName: singleFleetMode === "PICKUP" ? pickupPartyName.trim() : undefined,
           routeId: modalRouteId,
           plannedKm: Number(modalDistance) || 0,
           adminRemarks: modalRemarks,
-          agreedCost: singleFleetMode === "ADHOC" ? Number(singleAgreedCost) : undefined,
+          agreedCost:
+            singleFleetMode === "ADHOC" || (singleFleetMode === "PICKUP" && singleAgreedCost !== "")
+              ? Number(singleAgreedCost)
+              : undefined,
         }),
       });
 
@@ -534,7 +563,12 @@ export function FgAllocationHubClient({
   // Submit New Combine Trip (with optional selected requests)
   const handleSubmitNewCombine = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!combineVehicleId || !combineDriverId) {
+    if (combineFleetMode === "PICKUP") {
+      if (!combinePickupVehNo.trim()) {
+        alert("Please enter the Pickup Vehicle Number.");
+        return;
+      }
+    } else if (!combineVehicleId || !combineDriverId) {
       alert("Please select Vehicle and Driver.");
       return;
     }
@@ -553,10 +587,19 @@ export function FgAllocationHubClient({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           action: "create-empty",
-          vehicleId: combineVehicleId,
-          driverId: combineDriverId,
+          allocationMode: combineFleetMode === "PICKUP" ? "PICKUP" : undefined,
+          vehicleId: combineFleetMode === "PICKUP" ? undefined : combineVehicleId,
+          driverId: combineFleetMode === "PICKUP" ? undefined : combineDriverId,
+          pickupVehicleNo: combineFleetMode === "PICKUP" ? combinePickupVehNo.trim() : undefined,
+          pickupVehicleType: combineFleetMode === "PICKUP" ? combinePickupVehType.trim() : undefined,
+          pickupDriverName: combineFleetMode === "PICKUP" ? combinePickupDriverName.trim() : undefined,
+          pickupDriverMobile: combineFleetMode === "PICKUP" ? combinePickupDriverMobile.trim() : undefined,
+          pickupPartyName: combineFleetMode === "PICKUP" ? combinePickupPartyName.trim() : undefined,
           adminRemarks: combineRemarks,
-          agreedCost: combineFleetMode === "ADHOC" ? Number(combineAgreedCost) : undefined,
+          agreedCost:
+            combineFleetMode === "ADHOC" || (combineFleetMode === "PICKUP" && combineAgreedCost !== "")
+              ? Number(combineAgreedCost)
+              : undefined,
         }),
       });
 
@@ -1108,7 +1151,7 @@ export function FgAllocationHubClient({
                 <label className="block text-xs font-bold text-slate-700 mb-1.5">
                   Fleet Classification <span className="text-rose-500">*</span>
                 </label>
-                <div className="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl">
+                <div className="grid grid-cols-3 gap-1.5 p-1 bg-slate-100 rounded-xl">
                   <button
                     type="button"
                     onClick={() => {
@@ -1117,14 +1160,14 @@ export function FgAllocationHubClient({
                       setModalDriverId("");
                       setSingleAgreedCost("");
                     }}
-                    className={`py-2 px-3 text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                    className={`py-2 px-2 text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                       singleFleetMode === "COMMERCIAL"
                         ? "bg-white text-blue-700 shadow-xs border border-slate-200/80"
                         : "text-slate-600 hover:text-slate-900"
                     }`}
                   >
-                    <Truck className="w-3.5 h-3.5" />
-                    <span>Commercial Fleet</span>
+                    <Truck className="w-3.5 h-3.5 shrink-0" />
+                    <span className="truncate">Commercial Fleet</span>
                   </button>
                   <button
                     type="button"
@@ -1133,18 +1176,114 @@ export function FgAllocationHubClient({
                       setModalVehicleId("");
                       setModalDriverId("");
                     }}
-                    className={`py-2 px-3 text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                    className={`py-2 px-2 text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                       singleFleetMode === "ADHOC"
                         ? "bg-amber-600 text-white shadow-xs"
                         : "text-slate-600 hover:text-slate-900"
                     }`}
                   >
-                    <Combine className="w-3.5 h-3.5" />
-                    <span>Outside / Ad-Hoc Hires</span>
+                    <Combine className="w-3.5 h-3.5 shrink-0" />
+                    <span className="truncate">Outside / Ad-Hoc</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSingleFleetMode("PICKUP");
+                      setModalVehicleId("");
+                      setModalDriverId("");
+                      setSingleAgreedCost("");
+                    }}
+                    className={`py-2 px-2 text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                      singleFleetMode === "PICKUP"
+                        ? "bg-emerald-600 text-white shadow-xs"
+                        : "text-slate-600 hover:text-slate-900"
+                    }`}
+                  >
+                    <Package className="w-3.5 h-3.5 shrink-0" />
+                    <span className="truncate">Pickup (External)</span>
                   </button>
                 </div>
               </div>
 
+              {singleFleetMode === "PICKUP" ? (
+                <div className="p-4 bg-emerald-50/60 border border-emerald-200 rounded-xl space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-emerald-900">
+                      External Pickup Vehicle Details (Not Saved to Fleet)
+                    </span>
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-200">
+                      PICKUP
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                        Vehicle Number <span className="text-rose-500">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={pickupVehNo}
+                        onChange={(e) => setPickupVehNo(e.target.value)}
+                        placeholder="e.g. WP-CAB-1234"
+                        className="w-full text-xs font-bold uppercase bg-white border border-emerald-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-700 mb-1">Vehicle Type</label>
+                      <input
+                        type="text"
+                        value={pickupVehType}
+                        onChange={(e) => setPickupVehType(e.target.value)}
+                        placeholder="Lorry / Van / Pickup"
+                        className="w-full text-xs font-medium bg-white border border-emerald-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-700 mb-1">Pickup Party / Company</label>
+                      <input
+                        type="text"
+                        value={pickupPartyName}
+                        onChange={(e) => setPickupPartyName(e.target.value)}
+                        placeholder="Customer / Supplier / Courier"
+                        className="w-full text-xs font-medium bg-white border border-emerald-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-700 mb-1">Driver Name</label>
+                      <input
+                        type="text"
+                        value={pickupDriverName}
+                        onChange={(e) => setPickupDriverName(e.target.value)}
+                        placeholder="Driver name"
+                        className="w-full text-xs font-medium bg-white border border-emerald-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-700 mb-1">Driver Mobile</label>
+                      <input
+                        type="text"
+                        value={pickupDriverMobile}
+                        onChange={(e) => setPickupDriverMobile(e.target.value)}
+                        placeholder="07X-XXXXXXX"
+                        className="w-full text-xs font-medium bg-white border border-emerald-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-700 mb-1">Agreed Cost (LKR, Opt.)</label>
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        value={singleAgreedCost}
+                        onChange={(e) => setSingleAgreedCost(e.target.value)}
+                        placeholder="0"
+                        className="w-full text-xs font-bold bg-white border border-emerald-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                      />
+                    </div>
+                  </div>
+                </div>
+              ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1.5">
@@ -1209,8 +1348,7 @@ export function FgAllocationHubClient({
                   </select>
                 </div>
               </div>
-
-              {/* Outside / Ad-Hoc Agreed Hire Cost */}
+              )}
               {singleFleetMode === "ADHOC" && (
                 <div className="p-4 bg-amber-50/70 border border-amber-200 rounded-xl space-y-3">
                   <div className="flex items-center justify-between">
@@ -1421,7 +1559,7 @@ export function FgAllocationHubClient({
                 <label className="block text-xs font-bold text-slate-700 mb-1.5">
                   Fleet Classification <span className="text-rose-500">*</span>
                 </label>
-                <div className="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl">
+                <div className="grid grid-cols-3 gap-1.5 p-1 bg-slate-100 rounded-xl">
                   <button
                     type="button"
                     onClick={() => {
@@ -1430,14 +1568,14 @@ export function FgAllocationHubClient({
                       setCombineDriverId("");
                       setCombineAgreedCost("");
                     }}
-                    className={`py-2 px-3 text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                    className={`py-2 px-2 text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                       combineFleetMode === "COMMERCIAL"
                         ? "bg-white text-indigo-700 shadow-xs border border-slate-200/80"
                         : "text-slate-600 hover:text-slate-900"
                     }`}
                   >
-                    <Truck className="w-3.5 h-3.5" />
-                    <span>Commercial Fleet</span>
+                    <Truck className="w-3.5 h-3.5 shrink-0" />
+                    <span className="truncate">Commercial Fleet</span>
                   </button>
                   <button
                     type="button"
@@ -1446,18 +1584,109 @@ export function FgAllocationHubClient({
                       setCombineVehicleId("");
                       setCombineDriverId("");
                     }}
-                    className={`py-2 px-3 text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                    className={`py-2 px-2 text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                       combineFleetMode === "ADHOC"
                         ? "bg-amber-600 text-white shadow-xs"
                         : "text-slate-600 hover:text-slate-900"
                     }`}
                   >
-                    <Combine className="w-3.5 h-3.5" />
-                    <span>Outside / Ad-Hoc Hires</span>
+                    <Combine className="w-3.5 h-3.5 shrink-0" />
+                    <span className="truncate">Outside / Ad-Hoc</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCombineFleetMode("PICKUP");
+                      setCombineVehicleId("");
+                      setCombineDriverId("");
+                      setCombineAgreedCost("");
+                    }}
+                    className={`py-2 px-2 text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                      combineFleetMode === "PICKUP"
+                        ? "bg-emerald-600 text-white shadow-xs"
+                        : "text-slate-600 hover:text-slate-900"
+                    }`}
+                  >
+                    <Package className="w-3.5 h-3.5 shrink-0" />
+                    <span className="truncate">Pickup (External)</span>
                   </button>
                 </div>
               </div>
 
+              {combineFleetMode === "PICKUP" ? (
+                <div className="p-3.5 bg-emerald-50/60 border border-emerald-200 rounded-xl space-y-2.5">
+                  <div className="text-xs font-bold text-emerald-900">
+                    External Pickup Vehicle Details (Not Saved to Fleet)
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                        Vehicle Number <span className="text-rose-500">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={combinePickupVehNo}
+                        onChange={(e) => setCombinePickupVehNo(e.target.value)}
+                        placeholder="e.g. WP-CAB-1234"
+                        className="w-full text-xs font-bold uppercase bg-white border border-emerald-300 rounded-lg px-2.5 py-2"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-700 mb-1">Vehicle Type</label>
+                      <input
+                        type="text"
+                        value={combinePickupVehType}
+                        onChange={(e) => setCombinePickupVehType(e.target.value)}
+                        placeholder="Lorry / Van"
+                        className="w-full text-xs font-medium bg-white border border-emerald-200 rounded-lg px-2.5 py-2"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-700 mb-1">Pickup Party</label>
+                      <input
+                        type="text"
+                        value={combinePickupPartyName}
+                        onChange={(e) => setCombinePickupPartyName(e.target.value)}
+                        placeholder="Customer / Supplier"
+                        className="w-full text-xs font-medium bg-white border border-emerald-200 rounded-lg px-2.5 py-2"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-700 mb-1">Driver Name</label>
+                      <input
+                        type="text"
+                        value={combinePickupDriverName}
+                        onChange={(e) => setCombinePickupDriverName(e.target.value)}
+                        placeholder="Driver name"
+                        className="w-full text-xs font-medium bg-white border border-emerald-200 rounded-lg px-2.5 py-2"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-700 mb-1">Driver Mobile</label>
+                      <input
+                        type="text"
+                        value={combinePickupDriverMobile}
+                        onChange={(e) => setCombinePickupDriverMobile(e.target.value)}
+                        placeholder="07X-XXXXXXX"
+                        className="w-full text-xs font-medium bg-white border border-emerald-200 rounded-lg px-2.5 py-2"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-700 mb-1">Agreed Cost (Opt.)</label>
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        value={combineAgreedCost}
+                        onChange={(e) => setCombineAgreedCost(e.target.value)}
+                        placeholder="0"
+                        className="w-full text-xs font-bold bg-white border border-emerald-200 rounded-lg px-2.5 py-2"
+                      />
+                    </div>
+                  </div>
+                </div>
+              ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1.5">
@@ -1522,8 +1751,7 @@ export function FgAllocationHubClient({
                   </select>
                 </div>
               </div>
-
-              {/* Outside / Ad-Hoc Agreed Hire Cost */}
+              )}
               {combineFleetMode === "ADHOC" && (
                 <div className="p-3.5 bg-amber-50/70 border border-amber-200 rounded-xl space-y-2">
                   <div className="flex items-center justify-between">

@@ -154,9 +154,34 @@ export function RequestCreateWizard({
   const [boxCount, setBoxCount] = useState<string>("");
   const [requiredKg, setRequiredKg] = useState<string>("");
   const [requiredCbm, setRequiredCbm] = useState<string>("");
+  const [requiredMtr, setRequiredMtr] = useState<string>("");
   const [vehicleTypeId, setVehicleTypeId] = useState<string>("");
   const [remarks, setRemarks] = useState<string>("");
   const [invoiceNumbers, setInvoiceNumbers] = useState<string>("");
+  const [formRules, setFormRules] = useState({
+    cbmBoxFactor: 0.021,
+    requireMtr: false,
+    requireBoxCount: true,
+    requireKg: true,
+    requireInvoiceNo: false,
+  });
+
+  useEffect(() => {
+    fetch("/api/settings/system-rules")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.success && d.rules) {
+          setFormRules({
+            cbmBoxFactor: Number(d.rules.cbmBoxFactor) || 0.021,
+            requireMtr: Boolean(d.rules.requireMtr),
+            requireBoxCount: d.rules.requireBoxCount !== false,
+            requireKg: d.rules.requireKg !== false,
+            requireInvoiceNo: Boolean(d.rules.requireInvoiceNo),
+          });
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -315,6 +340,7 @@ export function RequestCreateWizard({
           boxCount: boxCount ? Number(boxCount) : null,
           requiredKg: requiredKg ? Number(requiredKg) : null,
           requiredCbm: requiredCbm ? Number(requiredCbm) : null,
+          requiredMtr: requiredMtr ? Number(requiredMtr) : null,
           remarks: remarks || null,
           invoiceNumbers: isStr1FinishedGoods ? invoiceNumbers || null : null,
         }),
@@ -826,23 +852,23 @@ export function RequestCreateWizard({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-1">
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                Box Count <span className="text-rose-500">*</span>
+                Box Count {formRules.requireBoxCount && <span className="text-rose-500">*</span>}
               </label>
               <div className="relative">
                 <input
                   type="number"
-                  min="1"
+                  min={formRules.requireBoxCount ? "1" : "0"}
                   step="1"
-                  required
+                  required={formRules.requireBoxCount}
                   value={boxCount}
                   onChange={(e) => {
                     const val = e.target.value;
                     setBoxCount(val);
                     const n = parseInt(val, 10);
-                    setRequiredCbm(!isNaN(n) && n > 0 ? (n * 0.021).toFixed(3) : "");
+                    setRequiredCbm(!isNaN(n) && n > 0 ? (n * formRules.cbmBoxFactor).toFixed(3) : "");
                   }}
                   placeholder="0"
                   className="w-full text-xs font-bold tabular-nums bg-white border border-slate-300 rounded-lg p-2 pr-14 focus:ring-1 focus:ring-indigo-500 focus:outline-none"
@@ -855,14 +881,14 @@ export function RequestCreateWizard({
 
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                Weight (KG) <span className="text-rose-500">*</span>
+                Weight (KG) {formRules.requireKg && <span className="text-rose-500">*</span>}
               </label>
               <div className="relative">
                 <input
                   type="number"
-                  min="0.1"
+                  min={formRules.requireKg ? "0.1" : "0"}
                   step="0.01"
-                  required
+                  required={formRules.requireKg}
                   value={requiredKg}
                   onChange={(e) => setRequiredKg(e.target.value)}
                   placeholder="0.00"
@@ -876,7 +902,28 @@ export function RequestCreateWizard({
 
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                Volume (CBM) <span className="text-[10px] font-semibold text-indigo-600">(Auto: 0.021/box)</span>
+                Meters (MTR) {formRules.requireMtr ? <span className="text-rose-500">*</span> : <span className="text-[10px] font-medium text-slate-400">(Optional)</span>}
+              </label>
+              <div className="relative">
+                <input
+                  type="number"
+                  min={formRules.requireMtr ? "0.1" : "0"}
+                  step="0.01"
+                  required={formRules.requireMtr}
+                  value={requiredMtr}
+                  onChange={(e) => setRequiredMtr(e.target.value)}
+                  placeholder="0.00"
+                  className="w-full text-xs font-bold tabular-nums bg-white border border-slate-300 rounded-lg p-2 pr-12 focus:ring-1 focus:ring-indigo-500 focus:outline-none"
+                />
+                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400 pointer-events-none">
+                  MTR
+                </span>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                Volume (CBM) <span className="text-[10px] font-semibold text-indigo-600">(Auto: {formRules.cbmBoxFactor}/box)</span>
               </label>
               <div className="relative">
                 <input
@@ -968,11 +1015,15 @@ export function RequestCreateWizard({
             </div>
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1.5 flex items-center justify-between">
-                <span>Invoice Numbers (Enter line by line)</span>
+                <span>
+                  Invoice Numbers (Enter line by line){" "}
+                  {formRules.requireInvoiceNo && <span className="text-rose-500">*</span>}
+                </span>
                 <span className="text-[11px] font-normal text-slate-400">One per line</span>
               </label>
               <textarea
                 rows={4}
+                required={formRules.requireInvoiceNo}
                 value={invoiceNumbers}
                 onChange={(e) => setInvoiceNumbers(e.target.value)}
                 placeholder={"INV-10023\nINV-10024\nINV-10025"}

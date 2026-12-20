@@ -25,6 +25,10 @@ export interface SystemConfigValues {
   sidebarSectionGapPx: number;
   sidebarItemGapPx: number;
   sidebarItemPaddingPx: number;
+  requireMtr: boolean;
+  requireBoxCount: boolean;
+  requireKg: boolean;
+  requireInvoiceNo: boolean;
 }
 
 export const DEFAULT_SYSTEM_CONFIG: SystemConfigValues = {
@@ -38,9 +42,13 @@ export const DEFAULT_SYSTEM_CONFIG: SystemConfigValues = {
   sidebarSectionGapPx: 12,
   sidebarItemGapPx: 4,
   sidebarItemPaddingPx: 6,
+  requireMtr: false,
+  requireBoxCount: true,
+  requireKg: true,
+  requireInvoiceNo: false,
 };
 
-type ConfigCategory = "Sidebar & Layout" | "Display & Pagination" | "Business Rules & Alerts";
+type ConfigCategory = "Sidebar & Layout" | "Display & Pagination" | "Request Form Rules" | "Business Rules & Alerts";
 
 interface ConfigItemDef {
   key: keyof SystemConfigValues;
@@ -134,6 +142,36 @@ const CONFIG_ITEMS: ConfigItemDef[] = [
     ],
   },
 
+  // Request Form Rules
+  {
+    key: "requireMtr",
+    category: "Request Form Rules",
+    label: "Require Meters (MTR)",
+    description: "Make Meters (MTR) mandatory when creating or editing transport requests (default OFF).",
+    type: "boolean",
+  },
+  {
+    key: "requireBoxCount",
+    category: "Request Form Rules",
+    label: "Require Box Count",
+    description: "Make Box Count mandatory on transport request forms.",
+    type: "boolean",
+  },
+  {
+    key: "requireKg",
+    category: "Request Form Rules",
+    label: "Require Weight (KG)",
+    description: "Make Weight (KG) mandatory on transport request forms.",
+    type: "boolean",
+  },
+  {
+    key: "requireInvoiceNo",
+    category: "Request Form Rules",
+    label: "Require Invoice Number(s)",
+    description: "Make Invoice Number(s) mandatory when submitting transport requests (default OFF).",
+    type: "boolean",
+  },
+
   // Business Rules & Alerts
   {
     key: "cbmBoxFactor",
@@ -176,6 +214,7 @@ const CONFIG_ITEMS: ConfigItemDef[] = [
 const CATEGORY_ORDER: ConfigCategory[] = [
   "Sidebar & Layout",
   "Display & Pagination",
+  "Request Form Rules",
   "Business Rules & Alerts",
 ];
 

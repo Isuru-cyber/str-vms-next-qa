@@ -12,7 +12,24 @@ export async function POST(req: NextRequest) {
     if (auth.error) return auth.error;
     const user = auth.user;
 
-    const { requestId, requestIds, vehicleId, driverId, routeId, plannedKm, adminRemarks, agreedCost } = await req.json();
+    const {
+      requestId,
+      requestIds,
+      vehicleId,
+      driverId,
+      routeId,
+      plannedKm,
+      adminRemarks,
+      agreedCost,
+      allocationMode,
+      pickupVehicleNo,
+      pickupVehicleType,
+      pickupDriverName,
+      pickupDriverMobile,
+      pickupPartyName,
+    } = await req.json();
+
+    const isPickup = allocationMode === "PICKUP";
 
     const targetRequestIds: number[] = Array.isArray(requestIds) && requestIds.length > 0
       ? requestIds.map(Number).filter((n) => !isNaN(n) && n > 0)
@@ -20,8 +37,15 @@ export async function POST(req: NextRequest) {
       ? [Number(requestId)]
       : [];
 
-    if (targetRequestIds.length === 0 || !vehicleId || !driverId || !routeId) {
-      return NextResponse.json({ success: false, message: "Request, vehicle, driver, and route are required." }, { status: 400 });
+    if (targetRequestIds.length === 0 || !routeId) {
+      return NextResponse.json({ success: false, message: "Request and route are required." }, { status: 400 });
+    }
+    if (isPickup) {
+      if (!pickupVehicleNo || !String(pickupVehicleNo).trim()) {
+        return NextResponse.json({ success: false, message: "Pickup Vehicle Number is required." }, { status: 400 });
+      }
+    } else if (!vehicleId || !driverId) {
+      return NextResponse.json({ success: false, message: "Vehicle and driver are required." }, { status: 400 });
     }
 
     // Verify ownership and allocatable status of target requests
@@ -51,28 +75,37 @@ export async function POST(req: NextRequest) {
 
     // Execute all mutations atomically in a single transaction
     const trip = await prisma.$transaction(async (tx: any) => {
-      // Check vehicle and driver availability to prevent double-allocation
-      const targetVeh = await tx.vehicle.findUnique({
-        where: { id: Number(vehicleId) },
-        select: { id: true, status: true, vehicleNumber: true, paymentBasis: true, ownershipType: true },
-      });
-      if (!targetVeh || targetVeh.status !== "AVAILABLE") {
-        throw new Error(`Vehicle ${targetVeh?.vehicleNumber || vehicleId} is not available (current status: '${targetVeh?.status || "UNKNOWN"}').`);
+      let targetVeh: any = null;
+      let targetDriver: any = null;
+      let isAdhoc = false;
+
+      if (!isPickup) {
+        // Check vehicle and driver availability to prevent double-allocation
+        targetVeh = await tx.vehicle.findUnique({
+          where: { id: Number(vehicleId) },
+          select: { id: true, status: true, vehicleNumber: true, paymentBasis: true, ownershipType: true },
+        });
+        if (!targetVeh || targetVeh.status !== "AVAILABLE") {
+          throw new Error(`Vehicle ${targetVeh?.vehicleNumber || vehicleId} is not available (current status: '${targetVeh?.status || "UNKNOWN"}').`);
+        }
+
+        targetDriver = await tx.driver.findUnique({
+          where: { id: Number(driverId) },
+          select: { id: true, status: true, name: true },
+        });
+        if (!targetDriver || targetDriver.status !== "AVAILABLE") {
+          throw new Error(`Driver ${targetDriver?.name || driverId} is not available (current status: '${targetDriver?.status || "UNKNOWN"}').`);
+        }
+        isAdhoc = targetVeh.ownershipType === "ADHOC" || targetVeh.paymentBasis === "ADHOC";
       }
 
-      const targetDriver = await tx.driver.findUnique({
-        where: { id: Number(driverId) },
-        select: { id: true, status: true, name: true },
-      });
-      if (!targetDriver || targetDriver.status !== "AVAILABLE") {
-        throw new Error(`Driver ${targetDriver?.name || driverId} is not available (current status: '${targetDriver?.status || "UNKNOWN"}').`);
-      }
-
-      const isAdhoc = targetVeh.ownershipType === "ADHOC" || targetVeh.paymentBasis === "ADHOC";
-      const paymentBasis = isAdhoc ? "ADHOC" : (targetVeh.paymentBasis || "KM_BASED");
-      const costValue = isAdhoc && agreedCost !== undefined && agreedCost !== null && agreedCost !== ""
-        ? Number(agreedCost)
-        : null;
+      const paymentBasis = isPickup ? "PICKUP" : isAdhoc ? "ADHOC" : (targetVeh.paymentBasis || "KM_BASED");
+      const costValue =
+        (isAdhoc || isPickup) && agreedCost !== undefined && agreedCost !== null && agreedCost !== ""
+          ? Number(agreedCost)
+          : isPickup
+          ? 0
+          : null;
 
       const tripNo = await generateNextTripNo(tx);
       const currentFuel = await ensureCurrentMonthFuelRate();
@@ -80,13 +113,19 @@ export async function POST(req: NextRequest) {
       const newTrip = await tx.deliveryTrip.create({
         data: {
           tripNo,
-          vehicleId: Number(vehicleId),
-          driverId: Number(driverId),
+          vehicleId: isPickup ? null : Number(vehicleId),
+          driverId: isPickup ? null : Number(driverId),
+          allocationMode: isPickup ? "PICKUP" : isAdhoc ? "ADHOC" : "FLEET",
+          pickupVehicleNo: isPickup ? String(pickupVehicleNo).trim().toUpperCase() : null,
+          pickupVehicleType: isPickup && pickupVehicleType ? String(pickupVehicleType).trim() : null,
+          pickupDriverName: isPickup && pickupDriverName ? String(pickupDriverName).trim() : null,
+          pickupDriverMobile: isPickup && pickupDriverMobile ? String(pickupDriverMobile).trim() : null,
+          pickupPartyName: isPickup && pickupPartyName ? String(pickupPartyName).trim() : null,
           routeId: Number(routeId),
           plannedKm: plannedKm ? Number(plannedKm) : 0,
           status: "ASSIGNED",
           paymentBasis,
-          dieselRateApplied: isAdhoc ? null : currentFuel.dieselRate,
+          dieselRateApplied: isAdhoc || isPickup ? null : currentFuel.dieselRate,
           totalTripCost: costValue,
           estimatedCost: costValue,
           actualCost: costValue,
@@ -111,25 +150,30 @@ export async function POST(req: NextRequest) {
         data: { status: "ALLOCATED" },
       });
 
-      // Update Vehicle & Driver Status
-      await tx.vehicle.update({
-        where: { id: Number(vehicleId) },
-        data: { status: "ALLOCATED" },
-      });
+      // Update Vehicle & Driver Status (skip for external Pickup)
+      if (!isPickup) {
+        await tx.vehicle.update({
+          where: { id: Number(vehicleId) },
+          data: { status: "ALLOCATED" },
+        });
 
-      await tx.driver.update({
-        where: { id: Number(driverId) },
-        data: { status: "ON_TRIP" },
-      });
+        await tx.driver.update({
+          where: { id: Number(driverId) },
+          data: { status: "ON_TRIP" },
+        });
+      }
 
       return newTrip;
     });
+
+    const vehLabel = trip.vehicle?.vehicleNumber || trip.pickupVehicleNo || "PICKUP";
+    const driverLabel = trip.driver?.name || trip.pickupDriverName || "External Driver";
 
     await ActivityLogger.log(
       "ALLOCATION",
       targetRequestIds.length > 1 ? "COMBINE_ALLOCATE" : "SINGLE_ALLOCATE",
       trip.tripNo,
-      `Allocated Request(s) [${targetRequestIds.join(", ")}] to Trip ${trip.tripNo} | Vehicle: ${trip.vehicle.vehicleNumber} | Driver: ${trip.driver.name}`,
+      `Allocated Request(s) [${targetRequestIds.join(", ")}] to Trip ${trip.tripNo} (${trip.allocationMode}) | Vehicle: ${vehLabel} | Driver: ${driverLabel}`,
       user.id
     );
 

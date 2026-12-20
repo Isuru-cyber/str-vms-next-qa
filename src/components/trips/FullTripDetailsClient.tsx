@@ -257,8 +257,8 @@ export function FullTripDetailsClient({
       if (search.trim()) {
         const q = search.trim().toLowerCase();
         const tripNoMatch = (t.tripNo || "").toLowerCase().includes(q);
-        const vehMatch = (t.vehicle?.vehicleNumber || "").toLowerCase().includes(q);
-        const drvMatch = (t.driver?.name || "").toLowerCase().includes(q);
+        const vehMatch = (t.vehicle?.vehicleNumber || t.pickupVehicleNo || "").toLowerCase().includes(q);
+        const drvMatch = (t.driver?.name || t.pickupDriverName || t.pickupPartyName || "").toLowerCase().includes(q);
         const routeMatch = (t.route?.routeName || "").toLowerCase().includes(q);
         const reqMatch = (t.tripRequests || []).some((tr: any) =>
           (tr.request?.requestCode || "").toLowerCase().includes(q)
@@ -296,7 +296,10 @@ export function FullTripDetailsClient({
 
       // 4. Payment Basis
       if (selectedPaymentBasis !== "ALL") {
-        if (selectedPaymentBasis === "ADHOC") {
+        if (selectedPaymentBasis === "PICKUP") {
+          const isPickup = t.allocationMode === "PICKUP" || t.paymentBasis === "PICKUP";
+          if (!isPickup) return false;
+        } else if (selectedPaymentBasis === "ADHOC") {
           const isAdhoc =
             t.paymentBasis === "ADHOC" ||
             t.vehicle?.ownershipType === "ADHOC" ||
@@ -463,15 +466,18 @@ export function FullTripDetailsClient({
       const totalBoxes = reqList.reduce((sum: number, r: any) => sum + (Number(r.boxCount) || 0), 0);
       const totalKg = reqList.reduce((sum: number, r: any) => sum + (Number(r.requiredKg) || 0), 0);
       const totalCbm = reqList.reduce((sum: number, r: any) => sum + (Number(r.requiredCbm) || 0), 0);
+      const totalMtr = reqList.reduce((sum: number, r: any) => sum + (Number(r.requiredMtr) || 0), 0);
       const plannedKm = Number(t.plannedKm || 0);
       const actualKm = Number(t.actualKm || 0);
       const effectiveKm = actualKm > 0 ? actualKm : plannedKm;
       const varianceKm = actualKm > 0 ? Number((actualKm - plannedKm).toFixed(1)) : "-";
 
-      const isAdhoc =
+      const isPickup = t.allocationMode === "PICKUP" || t.paymentBasis === "PICKUP";
+      const isAdhoc = !isPickup && (
         t.paymentBasis === "ADHOC" ||
         t.vehicle?.ownershipType === "ADHOC" ||
-        (t.vehicle?.vehicleType || "").toUpperCase().includes("AD-HOC");
+        (t.vehicle?.vehicleType || "").toUpperCase().includes("AD-HOC")
+      );
 
       return {
         "Index": idx + 1,
@@ -486,11 +492,12 @@ export function FullTripDetailsClient({
         "Total Boxes": totalBoxes,
         "Total Weight (KG)": totalKg,
         "Total Volume (CBM)": parseFloat(totalCbm.toFixed(3)),
-        "Vehicle Number": t.vehicle?.vehicleNumber || "Unassigned",
-        "Vehicle Category": t.vehicle?.vehicleCategory || t.vehicle?.vehicleType || "Standard",
-        "Fleet Ownership / Basis": isAdhoc ? "Outside Ad-Hoc Hire" : (t.paymentBasis || "KM_BASED"),
-        "Driver Name": t.driver?.name || "Unassigned",
-        "Driver Mobile": t.driver?.mobile || "",
+        "Total Meters (MTR)": parseFloat(totalMtr.toFixed(2)),
+        "Vehicle Number": t.vehicle?.vehicleNumber || t.pickupVehicleNo || "Unassigned",
+        "Vehicle Category": t.vehicle?.vehicleCategory || t.vehicle?.vehicleType || t.pickupVehicleType || "Standard",
+        "Fleet Ownership / Basis": isPickup ? "External Pickup" : isAdhoc ? "Outside Ad-Hoc Hire" : (t.paymentBasis || "KM_BASED"),
+        "Driver Name": t.driver?.name || t.pickupDriverName || t.pickupPartyName || "Unassigned",
+        "Driver Mobile": t.driver?.mobile || t.pickupDriverMobile || "",
         "Driver NIC": t.driver?.nic || "",
         "Departure Time": t.actualStart ? new Date(t.actualStart).toLocaleString() : "",
         "Completion Time": t.actualEnd ? new Date(t.actualEnd).toLocaleString() : "",
@@ -849,6 +856,7 @@ export function FullTripDetailsClient({
                 <option value="FIXED">Fixed Fleet</option>
                 <option value="KM_BASED">KM-Based Fleet</option>
                 <option value="ADHOC">Outside Ad-Hoc</option>
+                <option value="PICKUP">External Pickup</option>
               </select>
             </div>
 
@@ -1088,10 +1096,12 @@ export function FullTripDetailsClient({
                     const cargoDescriptions = Array.from(new Set(reqList.map((r: any) => r.itemDescription).filter(Boolean))).join(" | ");
                     const lastRec = t.reconciliations?.[0];
 
-                    const isAdhoc =
+                    const isPickup = t.allocationMode === "PICKUP" || t.paymentBasis === "PICKUP";
+                    const isAdhoc = !isPickup && (
                       t.paymentBasis === "ADHOC" ||
                       t.vehicle?.ownershipType === "ADHOC" ||
-                      (t.vehicle?.vehicleType || "").toUpperCase().includes("AD-HOC");
+                      (t.vehicle?.vehicleType || "").toUpperCase().includes("AD-HOC")
+                    );
 
                     const isSelected = selectedTrip?.id === t.id;
 
@@ -1176,17 +1186,21 @@ export function FullTripDetailsClient({
 
                         {/* Vehicle Plate */}
                         <td className="py-2 px-3.5 whitespace-nowrap font-bold text-slate-900 border-b border-r border-slate-200 bg-inherit">
-                          {t.vehicle?.vehicleNumber || "Unassigned"}
+                          {t.vehicle?.vehicleNumber || t.pickupVehicleNo || "Unassigned"}
                         </td>
 
                         {/* Vehicle Category */}
                         <td className="py-2 px-3.5 whitespace-nowrap text-[11px] text-slate-600 border-b border-r border-slate-200 bg-inherit">
-                          {t.vehicle?.vehicleCategory || t.vehicle?.vehicleType || "-"}
+                          {t.vehicle?.vehicleCategory || t.vehicle?.vehicleType || t.pickupVehicleType || "-"}
                         </td>
 
                         {/* Ownership / Basis */}
                         <td className="py-2 px-3.5 whitespace-nowrap border-b border-r border-slate-200 bg-inherit">
-                          {isAdhoc ? (
+                          {isPickup ? (
+                            <span className="text-emerald-700 font-bold bg-emerald-50 px-1.5 py-0.5 rounded text-[10px] border border-emerald-200">
+                              External Pickup
+                            </span>
+                          ) : isAdhoc ? (
                             <span className="text-amber-700 font-bold bg-amber-50 px-1.5 py-0.5 rounded text-[10px] border border-amber-200">
                               Outside Ad-Hoc
                             </span>
@@ -1199,12 +1213,12 @@ export function FullTripDetailsClient({
 
                         {/* Driver */}
                         <td className="py-2 px-3.5 whitespace-nowrap font-medium text-slate-900 border-b border-r border-slate-200 bg-inherit">
-                          {t.driver?.name || "Unassigned"}
+                          {t.driver?.name || t.pickupDriverName || t.pickupPartyName || "Unassigned"}
                         </td>
 
                         {/* Driver Mobile */}
                         <td className="py-2 px-3.5 whitespace-nowrap text-slate-500 font-mono text-[11px] border-b border-r border-slate-200 bg-inherit">
-                          {t.driver?.mobile || "-"}
+                          {t.driver?.mobile || t.pickupDriverMobile || "-"}
                         </td>
 
                         {/* Departure Time */}
@@ -1886,7 +1900,7 @@ export function FullTripDetailsClient({
                   <div>
                     <span className="text-[10px] text-slate-400 uppercase font-bold block">Vehicle Plate</span>
                     <span className="font-bold text-slate-900 text-sm">
-                      {selectedTrip.vehicle?.vehicleNumber || "Unassigned"}
+                      {selectedTrip.vehicle?.vehicleNumber || selectedTrip.pickupVehicleNo || "Unassigned"}
                     </span>
                     <span className="text-[10px] text-slate-500 block">
                       {selectedTrip.vehicle?.vehicleCategory || selectedTrip.vehicle?.vehicleType || "-"} (
@@ -1897,7 +1911,7 @@ export function FullTripDetailsClient({
                   <div>
                     <span className="text-[10px] text-slate-400 uppercase font-bold block">Driver</span>
                     <span className="font-bold text-slate-900 text-sm">
-                      {selectedTrip.driver?.name || "Unassigned"}
+                      {selectedTrip.driver?.name || selectedTrip.pickupDriverName || selectedTrip.pickupPartyName || "Unassigned"}
                     </span>
                     {selectedTrip.driver?.mobile && (
                       <span className="text-[10px] text-slate-600 flex items-center gap-1 font-mono">

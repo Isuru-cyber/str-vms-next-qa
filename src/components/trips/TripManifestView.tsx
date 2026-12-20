@@ -119,6 +119,10 @@ export const TripManifestView: React.FC<TripManifestProps> = ({
     (sum: number, tr: any) => sum + (Number(tr.request?.requiredCbm) || 0),
     0
   );
+  const totalMtr = requests.reduce(
+    (sum: number, tr: any) => sum + (Number(tr.request?.requiredMtr) || 0),
+    0
+  );
 
   const getLoadingSequenceLabel = (idx: number, total: number) => {
     if (total === 1) return "1st & Door Loading";
@@ -174,6 +178,8 @@ export const TripManifestView: React.FC<TripManifestProps> = ({
         const subOp = r.subOperation?.name || r.sub_operation_name || "Finished Goods";
         const cbm = Number(r.requiredCbm || 0).toFixed(2);
         const kg = Math.round(Number(r.requiredKg || 0)).toLocaleString();
+        const mtr = Number(r.requiredMtr || 0);
+        const mtrStr = mtr > 0 ? ` | ${mtr.toLocaleString()} MTR` : "";
         const reqName = r.requester?.name || "Requester";
         const reqEmail = r.requester?.email ? ` (${r.requester.email})` : "";
         const reqPerson = `${reqName}${reqEmail}`;
@@ -184,7 +190,7 @@ export const TripManifestView: React.FC<TripManifestProps> = ({
           `   • Invoice No(s)     : ${invoiceText}`,
           `   • Route / Locations : ${origin} -> ${dest}`,
           `   • Sub-Operation     : ${subOp}`,
-          `   • Cargo Details     : ${cbm} CBM | ${kg} KG`,
+          `   • Cargo Details     : ${cbm} CBM | ${kg} KG${mtrStr}`,
           `   • Requested By      : ${reqPerson}`,
         ].join("\n");
       })
@@ -196,21 +202,22 @@ export const TripManifestView: React.FC<TripManifestProps> = ({
       route_name: trip.route?.routeName || "Combined Fleet Route",
       status: trip.status || "ALLOCATED",
       planned_km: String(trip.plannedKm || 0),
-      vehicle_number: trip.vehicle?.vehicleNumber || "Unassigned",
-      vehicle_type: trip.vehicle?.vehicleCategory || trip.vehicle?.vehicleType || "Standard Fleet",
-      driver_name: trip.driver?.name || "Assigned Driver",
+      vehicle_number: trip.vehicle?.vehicleNumber || trip.pickupVehicleNo || "Unassigned",
+      vehicle_type: trip.vehicle?.vehicleCategory || trip.vehicle?.vehicleType || trip.pickupVehicleType || "Standard Fleet",
+      driver_name: trip.driver?.name || trip.pickupDriverName || "Assigned Driver",
       driver_nic: (trip.driver?.nic ? String(trip.driver.nic).trim() : null) || (trip as any)?.driverNic || (trip.driver?.licenseNumber ? String(trip.driver.licenseNumber).trim() : null) || "N/A",
       drivernic: (trip.driver?.nic ? String(trip.driver.nic).trim() : null) || (trip as any)?.driverNic || "N/A",
       driver_nic_id: (trip.driver?.nic ? String(trip.driver.nic).trim() : null) || (trip as any)?.driverNic || "N/A",
       driver_nic_no: (trip.driver?.nic ? String(trip.driver.nic).trim() : null) || (trip as any)?.driverNic || "N/A",
       driver_id: (trip.driver?.nic ? String(trip.driver.nic).trim() : null) || (trip as any)?.driverNic || "N/A",
       nic: (trip.driver?.nic ? String(trip.driver.nic).trim() : null) || (trip as any)?.driverNic || "N/A",
-      driver_mobile: trip.driver?.mobile || "N/A",
-      drivermobile: trip.driver?.mobile || "N/A",
-      driver_phone: trip.driver?.mobile || "N/A",
+      driver_mobile: trip.driver?.mobile || trip.pickupDriverMobile || "N/A",
+      drivermobile: trip.driver?.mobile || trip.pickupDriverMobile || "N/A",
+      driver_phone: trip.driver?.mobile || trip.pickupDriverMobile || "N/A",
       driver_license: trip.driver?.licenseNumber || trip.driver?.license || "N/A",
       total_cbm: totalCbm.toFixed(2),
       total_kg: Math.round(totalWeight).toLocaleString(),
+      total_mtr: totalMtr.toLocaleString(),
       requests_breakdown: breakdownText || "No requests linked yet",
       plant_name: requestsList[0]?.plant?.name || requestsList[0]?.plantCode || "STR Plant",
       from_location: requestsList[0]?.fromLocation?.locationName || "STR Plant Origin",

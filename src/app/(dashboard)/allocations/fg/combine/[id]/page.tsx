@@ -231,6 +231,15 @@ export default async function CombineWorkbenchPage({
           maxPayloadKg: Number(t.vehicle.maxPayloadKg || 0),
           maxVolumeCbm: Number(t.vehicle.maxVolumeCbm || 0),
         }
+      : t.pickupVehicleNo
+      ? {
+          id: 0,
+          vehicleNumber: `${t.pickupVehicleNo} (PICKUP)`,
+          registrationNo: t.pickupVehicleNo,
+          vehicleType: t.pickupVehicleType || "External Pickup",
+          maxPayloadKg: 0,
+          maxVolumeCbm: 0,
+        }
       : null,
     driver: t.driver
       ? {
@@ -239,6 +248,14 @@ export default async function CombineWorkbenchPage({
           fullName: t.driver.name,
           mobile: t.driver.mobile,
           phone: t.driver.mobile,
+        }
+      : t.pickupDriverName || t.pickupPartyName
+      ? {
+          id: 0,
+          name: t.pickupDriverName || t.pickupPartyName || "Pickup Driver",
+          fullName: t.pickupDriverName || t.pickupPartyName || "Pickup Driver",
+          mobile: t.pickupDriverMobile || "-",
+          phone: t.pickupDriverMobile || "-",
         }
       : null,
     route: t.route

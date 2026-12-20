@@ -119,9 +119,10 @@ export function ReportsHubClient({
       const dayTripsCount = vehicleDayTripCounts[vId]?.[tripDate] || 1;
       const workingDaysShare = dayTripsCount > 0 ? 1.0 / dayTripsCount : 1.0;
 
-      const isAdhoc = v.ownershipType === 'ADHOC' || t.paymentBasis === 'ADHOC';
+      const isPickup = t.allocationMode === 'PICKUP' || t.paymentBasis === 'PICKUP';
+      const isAdhoc = !isPickup && (v.ownershipType === 'ADHOC' || t.paymentBasis === 'ADHOC');
       const tripDieselRate = CostCalculator.resolveTripDieselRate(t, fuelRatesMap, dieselRate);
-      const costComp = isAdhoc
+      const costComp = isAdhoc || isPickup
         ? {
             km,
             diesel_rate: 0,
@@ -150,6 +151,7 @@ export function ReportsHubClient({
           directKm: resolved.km ?? 0,
           required_cbm: Number(r.requiredCbm || 0),
           required_kg: Number(r.requiredKg || 0),
+          required_mtr: Number(r.requiredMtr || 0),
           item_description: r.itemDescription || '-',
           required_date: (r.requiredDate || '').substring(0, 10),
           plant_name: r.plant?.code || 'Plant',
@@ -158,9 +160,9 @@ export function ReportsHubClient({
         };
       });
 
-      const isFixed = !isAdhoc && (v.paymentBasis === 'FIXED' || v.ownershipType === 'FIXED_CONTRACT');
+      const isFixed = !isAdhoc && !isPickup && (v.paymentBasis === 'FIXED' || v.ownershipType === 'FIXED_CONTRACT');
       const reqShares = CostCalculator.allocateRequestCostShare(costComp.total_trip_cost, linkedReqs);
-      const savings = isAdhoc || isFixed
+      const savings = isAdhoc || isPickup || isFixed
         ? {
             standalone_total_cost: costComp.total_trip_cost,
             actual_combined_cost: costComp.total_trip_cost,
@@ -173,12 +175,12 @@ export function ReportsHubClient({
 
       return {
         ...t,
-        vehicle_number: v.vehicleNumber || 'Unknown',
-        vehicle_type: v.vehicleCategory || v.vehicleType || 'Standard',
-        payment_basis: isAdhoc ? 'ADHOC' : (v.paymentBasis || 'KM_BASED'),
-        driver_name: t.driver?.name || 'Assigned Driver',
+        vehicle_number: v.vehicleNumber || t.pickupVehicleNo || 'Unknown',
+        vehicle_type: v.vehicleCategory || v.vehicleType || t.pickupVehicleType || 'Standard',
+        payment_basis: isPickup ? 'PICKUP' : isAdhoc ? 'ADHOC' : (v.paymentBasis || 'KM_BASED'),
+        driver_name: t.driver?.name || t.pickupDriverName || t.pickupPartyName || 'Assigned Driver',
         driver_nic: t.driver?.nic || 'N/A',
-        driver_mobile: t.driver?.mobile || 'N/A',
+        driver_mobile: t.driver?.mobile || t.pickupDriverMobile || 'N/A',
         route_name: t.route?.routeName || 'Custom Route',
         calc_km: km,
         ...costComp,
@@ -203,6 +205,7 @@ export function ReportsHubClient({
           to_name: lr.to_name,
           item_description: lr.item_description,
           cbm: lr.required_cbm,
+          mtr: lr.required_mtr,
           kg: lr.required_kg,
           required_date: lr.required_date,
           trip_no: t.tripNo || `TRIP-${t.id}`,

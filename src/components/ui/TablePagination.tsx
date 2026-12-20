@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useMemo, useEffect, useRef } from "react";
-import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Maximize2, Minimize2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Maximize2, Minimize2, Rows3, Check } from "lucide-react";
 import { GridColumnManager } from "@/components/ui/GridColumnManager";
 
 const PAGE_SIZE_OPTIONS = [25, 50, 100, 200];
@@ -90,7 +90,56 @@ export function TablePagination({
   itemLabel = "records",
 }: TablePaginationProps) {
   const barRef = useRef<HTMLDivElement>(null);
+  const densityRef = useRef<HTMLDivElement>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [densityOpen, setDensityOpen] = useState(false);
+  const [density, setDensity] = useState<"spacious" | "comfortable" | "compact">("comfortable");
+
+  useEffect(() => {
+    const readDensity = () => {
+      const attr = document.documentElement.getAttribute("data-density");
+      if (attr === "compact" || attr === "comfortable" || attr === "spacious") {
+        setDensity(attr);
+      }
+    };
+    readDensity();
+    const onChanged = (e: Event) => {
+      const next = (e as CustomEvent<string>).detail;
+      if (next === "compact" || next === "comfortable" || next === "spacious") {
+        setDensity(next);
+      }
+    };
+    window.addEventListener("str-vms-density-changed", onChanged);
+    return () => window.removeEventListener("str-vms-density-changed", onChanged);
+  }, []);
+
+  useEffect(() => {
+    if (!densityOpen) return;
+    const onDocClick = (e: MouseEvent) => {
+      if (densityRef.current && !densityRef.current.contains(e.target as Node)) {
+        setDensityOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onDocClick);
+    return () => document.removeEventListener("mousedown", onDocClick);
+  }, [densityOpen]);
+
+  const handleSelectDensity = async (next: "spacious" | "comfortable" | "compact") => {
+    setDensity(next);
+    setDensityOpen(false);
+    document.documentElement.setAttribute("data-density", next);
+    localStorage.setItem("str_vms_table_density", next);
+    window.dispatchEvent(new CustomEvent("str-vms-density-changed", { detail: next }));
+    try {
+      await fetch("/api/settings/ui-preferences", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tableDensity: next }),
+      });
+    } catch {
+      // ignore
+    }
+  };
 
   useEffect(() => {
     const parent =
@@ -145,6 +194,42 @@ export function TablePagination({
           </select>
         </div>
         <GridColumnManager containerRef={barRef} tableId={itemLabel} />
+        <div className="relative" ref={densityRef}>
+          <button
+            type="button"
+            onClick={() => setDensityOpen((v) => !v)}
+            className={`h-5 w-5 inline-flex items-center justify-center rounded border transition cursor-pointer ${
+              density === "compact"
+                ? "bg-indigo-50 text-indigo-700 border-indigo-200"
+                : density === "spacious"
+                ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
+            }`}
+            title={`Row Density: ${density}`}
+          >
+            <Rows3 className="w-3 h-3" />
+          </button>
+          {densityOpen && (
+            <div className="absolute bottom-7 left-0 z-50 w-36 bg-white border border-slate-200 rounded-xl shadow-lg p-1 text-[11px]">
+              <div className="px-2 py-1 text-[9.5px] font-bold uppercase tracking-wider text-slate-400">
+                Row Density
+              </div>
+              {(["compact", "comfortable", "spacious"] as const).map((opt) => (
+                <button
+                  key={opt}
+                  type="button"
+                  onClick={() => handleSelectDensity(opt)}
+                  className={`w-full flex items-center justify-between px-2 py-1 rounded-lg text-left font-semibold capitalize transition cursor-pointer ${
+                    density === opt ? "bg-indigo-50 text-indigo-700" : "text-slate-700 hover:bg-slate-100"
+                  }`}
+                >
+                  <span>{opt}</span>
+                  {density === opt && <Check className="w-3 h-3 text-indigo-600" />}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
 
       <div className="flex items-center gap-1 shrink-0">

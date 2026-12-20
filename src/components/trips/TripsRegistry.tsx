@@ -226,8 +226,8 @@ export const TripsRegistry: React.FC<TripsRegistryProps> = ({
       const matchesSearch =
         !query ||
         t.tripNo.toLowerCase().includes(query) ||
-        (t.vehicle?.vehicleNumber || "").toLowerCase().includes(query) ||
-        (t.driver?.name || "").toLowerCase().includes(query) ||
+        (t.vehicle?.vehicleNumber || t.pickupVehicleNo || "").toLowerCase().includes(query) ||
+        (t.driver?.name || t.pickupDriverName || t.pickupPartyName || "").toLowerCase().includes(query) ||
         (t.route?.routeName || "").toLowerCase().includes(query) ||
         (t.gatePasses && t.gatePasses.some((gp) => gp.gatePassNo.toLowerCase().includes(query))) ||
         t.tripRequests.some((tr) => tr.request.requestCode.toLowerCase().includes(query));
@@ -486,10 +486,11 @@ export const TripsRegistry: React.FC<TripsRegistryProps> = ({
         "Created Date": new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Colombo" }).format(new Date(t.createdAt)),
         "Plant": plantCodes || "-",
         "Status": t.status,
-        "Vehicle Number": t.vehicle?.vehicleNumber || "-",
-        "Vehicle Type": t.vehicle?.vehicleType || "-",
-        "Driver Name": t.driver?.name || "-",
-        "Driver Mobile": t.driver?.mobile || "-",
+        "Vehicle Number": t.vehicle?.vehicleNumber || t.pickupVehicleNo || "-",
+        "Allocation Mode": t.allocationMode || (t.paymentBasis === "PICKUP" ? "PICKUP" : t.paymentBasis === "ADHOC" ? "ADHOC" : "FLEET"),
+        "Vehicle Type": t.vehicle?.vehicleType || t.pickupVehicleType || "-",
+        "Driver Name": t.driver?.name || t.pickupDriverName || t.pickupPartyName || "-",
+        "Driver Mobile": t.driver?.mobile || t.pickupDriverMobile || "-",
         "Route Corridor": t.route?.routeName || "-",
         "Cargo Requests": t.tripRequests.length,
         "Total Weight (KG)": Number(totalKg.toFixed(1)),
@@ -734,10 +735,15 @@ export const TripsRegistry: React.FC<TripsRegistryProps> = ({
                       <td className="py-2.5 px-3 w-36 whitespace-nowrap">
                         <div className="flex items-center gap-1.5 font-bold text-gray-900 text-xs">
                           <Truck className="w-3.5 h-3.5 text-gray-400 shrink-0" />
-                          <span>{t.vehicle?.vehicleNumber || "Unassigned"}</span>
-                          {t.vehicle?.vehicleType && (
+                          <span>{t.vehicle?.vehicleNumber || t.pickupVehicleNo || "Unassigned"}</span>
+                          {(t.allocationMode === "PICKUP" || t.paymentBasis === "PICKUP") && (
+                            <span className="text-[9.5px] font-bold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
+                              PICKUP
+                            </span>
+                          )}
+                          {(t.vehicle?.vehicleType || t.pickupVehicleType) && (
                             <span className="text-[10px] font-normal text-gray-500">
-                              ({t.vehicle.vehicleType})
+                              ({t.vehicle?.vehicleType || t.pickupVehicleType})
                             </span>
                           )}
                         </div>
@@ -747,10 +753,10 @@ export const TripsRegistry: React.FC<TripsRegistryProps> = ({
                       <td className="py-2.5 px-3 w-40 whitespace-nowrap">
                         <div className="flex items-center gap-1.5 text-gray-800 text-xs">
                           <User className="w-3.5 h-3.5 text-gray-400 shrink-0" />
-                          <span className="font-medium">{t.driver?.name || "Unassigned"}</span>
-                          {t.driver?.mobile && (
+                          <span className="font-medium">{t.driver?.name || t.pickupDriverName || t.pickupPartyName || "Unassigned"}</span>
+                          {(t.driver?.mobile || t.pickupDriverMobile) && (
                             <span className="text-[11px] text-gray-400 tabular-nums">
-                              · {t.driver.mobile}
+                              · {t.driver?.mobile || t.pickupDriverMobile}
                             </span>
                           )}
                         </div>

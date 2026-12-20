@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { authorizeApi, canAccessPlant } from "@/lib/permissions";
 import { ActivityLogger } from "@/lib/logger";
 import { generateNextRequestCode } from "@/lib/sequence";
+import { getSystemRules } from "@/lib/system-rules";
 
 export async function POST(req: NextRequest) {
   try {
@@ -22,6 +23,7 @@ export async function POST(req: NextRequest) {
       requiredTime,
       requiredKg,
       requiredCbm,
+      requiredMtr,
       boxCount,
       goodsReadyStatus,
       invoiceNumbers,
@@ -32,6 +34,20 @@ export async function POST(req: NextRequest) {
 
     if (!plantId || !operationId || !fromLocationId || !toLocationId || !requiredDate || !requiredTime || !itemDescription) {
       return NextResponse.json({ success: false, message: "Please fill in all mandatory fields." }, { status: 400 });
+    }
+
+    const rules = await getSystemRules();
+    if (rules.requireBoxCount && (!boxCount || Number(boxCount) <= 0)) {
+      return NextResponse.json({ success: false, message: "Box Count is required." }, { status: 400 });
+    }
+    if (rules.requireKg && (!requiredKg || Number(requiredKg) <= 0)) {
+      return NextResponse.json({ success: false, message: "Weight (KG) is required." }, { status: 400 });
+    }
+    if (rules.requireMtr && (!requiredMtr || Number(requiredMtr) <= 0)) {
+      return NextResponse.json({ success: false, message: "Meters (MTR) is required." }, { status: 400 });
+    }
+    if (rules.requireInvoiceNo && (!invoiceNumbers || !String(invoiceNumbers).trim())) {
+      return NextResponse.json({ success: false, message: "Invoice Number(s) are required." }, { status: 400 });
     }
 
     // Check plant access scope
@@ -110,7 +126,8 @@ export async function POST(req: NextRequest) {
           requiredDate: parsedDate,
           requiredTime: String(requiredTime),
           requiredKg: requiredKg ? Number(requiredKg) : null,
-          requiredCbm: boxCount ? Number((Number(boxCount) * 0.021).toFixed(3)) : 0,
+          requiredCbm: boxCount ? Number((Number(boxCount) * (rules.cbmBoxFactor || 0.021)).toFixed(3)) : 0,
+          requiredMtr: requiredMtr !== undefined && requiredMtr !== null && requiredMtr !== "" ? Number(requiredMtr) : null,
           boxCount: boxCount ? Number(boxCount) : null,
           goodsReadyStatus: goodsReadyStatus ? String(goodsReadyStatus) : "Ready",
           invoiceNumbers: invoiceNumbers ? String(invoiceNumbers) : null,

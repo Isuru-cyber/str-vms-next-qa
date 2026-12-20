@@ -131,13 +131,21 @@ export function CostOperationReportsClient({
         return (
           isVehicleMatched ||
           t.paymentBasis === "ADHOC" ||
+          t.paymentBasis === "PICKUP" ||
+          t.allocationMode === "PICKUP" ||
           v.paymentBasis === "ADHOC" ||
           v.ownershipType === "ADHOC" ||
           t.transporterName
         );
       }
       // KM_BASED
-      if (v.paymentBasis === "FIXED" || v.ownershipType === "ADHOC" || t.paymentBasis === "ADHOC") {
+      if (
+        v.paymentBasis === "FIXED" ||
+        v.ownershipType === "ADHOC" ||
+        t.paymentBasis === "ADHOC" ||
+        t.paymentBasis === "PICKUP" ||
+        t.allocationMode === "PICKUP"
+      ) {
         return false;
       }
       return isVehicleMatched || t.paymentBasis === "KM_BASED" || v.paymentBasis === "KM_BASED";
@@ -167,7 +175,12 @@ export function CostOperationReportsClient({
       const dayTripsCount = vehicleDayTripCounts[vId]?.[tripDate] || 1;
       const workingDaysShare = dayTripsCount > 0 ? 1.0 / dayTripsCount : 1.0;
 
-      const isAdhoc = operationType === "ADHOC" || v.ownershipType === "ADHOC" || t.paymentBasis === "ADHOC";
+      const isAdhoc =
+        operationType === "ADHOC" ||
+        v.ownershipType === "ADHOC" ||
+        t.paymentBasis === "ADHOC" ||
+        t.paymentBasis === "PICKUP" ||
+        t.allocationMode === "PICKUP";
       const tripDieselRate = CostCalculator.resolveTripDieselRate(t, fuelRatesMap, dieselRate);
 
       const costComp = isAdhoc

@@ -25,7 +25,7 @@ export async function GET() {
           name: "Dispatch & Driver Gate-Pass Notification",
           description: "Driver and vehicle gate-pass dispatch alert for factory security & loading bays.",
           subject: "[DISPATCH & GATE PASS] Vehicle {vehicle_number} | Trip #{trip_no} ({route_name})",
-          body: `GATE PASS & FLEET DISPATCH CLEARANCE NOTICE\n=======================================================\n• Trip Number   : {trip_no}\n• Route         : {route_name}\n• Departure Date: {allocation_date}\n\nFLEET & DRIVER DETAILS\n=======================================================\n• Driver Name   : {driver_name} (NIC: {driver_nic})\n• Contact Mobile: {driver_mobile}\n• Vehicle Plate : {vehicle_number} ({vehicle_type})\n\nCONSOLIDATED CARGO MANIFEST\n=======================================================\n{requests_breakdown}\n\nTotal Net Weight: {total_kg} KG | Total Volume: {total_cbm} CBM\n\nSTR Central Fleet Dispatch Management`,
+          body: `GATE PASS & FLEET DISPATCH CLEARANCE NOTICE\n=======================================================\n• Trip Number   : {trip_no}\n• Route         : {route_name}\n• Departure Date: {allocation_date}\n\nFLEET & DRIVER DETAILS\n=======================================================\n• Driver Name   : {driver_name} (NIC: {driver_nic})\n• Contact Mobile: {driver_mobile}\n• Vehicle Plate : {vehicle_number} ({vehicle_type})\n\nCONSOLIDATED CARGO MANIFEST\n=======================================================\n{requests_breakdown}\n\nTotal Net Weight: {total_kg} KG | Total Volume: {total_cbm} CBM | Total Length: {total_mtr} MTR\n\nSTR Central Fleet Dispatch Management`,
         },
         {
           templateKey: "request_rejected",

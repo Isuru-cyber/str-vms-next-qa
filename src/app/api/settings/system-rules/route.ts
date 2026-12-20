@@ -95,6 +95,19 @@ export async function POST(req: NextRequest) {
       updates.push({ key: "sidebar_item_padding_px", value: String(v) });
     }
 
+    if (body.requireMtr !== undefined) {
+      updates.push({ key: "require_mtr", value: body.requireMtr ? "true" : "false" });
+    }
+    if (body.requireBoxCount !== undefined) {
+      updates.push({ key: "require_box_count", value: body.requireBoxCount ? "true" : "false" });
+    }
+    if (body.requireKg !== undefined) {
+      updates.push({ key: "require_kg", value: body.requireKg ? "true" : "false" });
+    }
+    if (body.requireInvoiceNo !== undefined) {
+      updates.push({ key: "require_invoice_no", value: body.requireInvoiceNo ? "true" : "false" });
+    }
+
     for (const u of updates) {
       await prisma.systemSetting.upsert({
         where: { settingKey: u.key },

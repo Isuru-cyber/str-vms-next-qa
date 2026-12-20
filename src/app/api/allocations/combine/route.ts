@@ -161,39 +161,68 @@ export async function POST(req: NextRequest) {
 
     switch (action) {
       case "create-empty": {
-        const { vehicleId, driverId, routeId, adminRemarks, agreedCost } = body;
-        if (!vehicleId || !driverId) {
+        const {
+          vehicleId,
+          driverId,
+          routeId,
+          adminRemarks,
+          agreedCost,
+          allocationMode,
+          pickupVehicleNo,
+          pickupVehicleType,
+          pickupDriverName,
+          pickupDriverMobile,
+          pickupPartyName,
+        } = body;
+        const isPickup = allocationMode === "PICKUP";
+
+        if (isPickup) {
+          if (!pickupVehicleNo || !String(pickupVehicleNo).trim()) {
+            return NextResponse.json({ success: false, message: "Pickup Vehicle Number is required." }, { status: 400 });
+          }
+        } else if (!vehicleId || !driverId) {
           return NextResponse.json({ success: false, message: "Vehicle and driver are required." }, { status: 400 });
         }
 
-        // Verify vehicle is not already in an active trip
-        const activeVehTrip = await prisma.deliveryTrip.findFirst({
-          where: {
-            vehicleId: Number(vehicleId),
-            status: { in: [...ACTIVE_TRIP_STATUSES] },
-          },
-          select: { tripNo: true },
-        });
-        if (activeVehTrip) {
-          return NextResponse.json(
-            { success: false, message: `Vehicle is already assigned to active Trip #${activeVehTrip.tripNo}.` },
-            { status: 400 }
-          );
-        }
+        let isAdhoc = false;
+        let targetVeh: any = null;
 
-        // Verify driver is not already in an active trip
-        const activeDriverTrip = await prisma.deliveryTrip.findFirst({
-          where: {
-            driverId: Number(driverId),
-            status: { in: [...ACTIVE_TRIP_STATUSES] },
-          },
-          select: { tripNo: true },
-        });
-        if (activeDriverTrip) {
-          return NextResponse.json(
-            { success: false, message: `Driver is already assigned to active Trip #${activeDriverTrip.tripNo}.` },
-            { status: 400 }
-          );
+        if (!isPickup) {
+          // Verify vehicle is not already in an active trip
+          const activeVehTrip = await prisma.deliveryTrip.findFirst({
+            where: {
+              vehicleId: Number(vehicleId),
+              status: { in: [...ACTIVE_TRIP_STATUSES] },
+            },
+            select: { tripNo: true },
+          });
+          if (activeVehTrip) {
+            return NextResponse.json(
+              { success: false, message: `Vehicle is already assigned to active Trip #${activeVehTrip.tripNo}.` },
+              { status: 400 }
+            );
+          }
+
+          // Verify driver is not already in an active trip
+          const activeDriverTrip = await prisma.deliveryTrip.findFirst({
+            where: {
+              driverId: Number(driverId),
+              status: { in: [...ACTIVE_TRIP_STATUSES] },
+            },
+            select: { tripNo: true },
+          });
+          if (activeDriverTrip) {
+            return NextResponse.json(
+              { success: false, message: `Driver is already assigned to active Trip #${activeDriverTrip.tripNo}.` },
+              { status: 400 }
+            );
+          }
+
+          targetVeh = await prisma.vehicle.findUnique({
+            where: { id: Number(vehicleId) },
+            select: { id: true, ownershipType: true, paymentBasis: true },
+          });
+          isAdhoc = targetVeh?.ownershipType === "ADHOC" || targetVeh?.paymentBasis === "ADHOC";
         }
 
         let plannedKm = 0;
@@ -204,15 +233,13 @@ export async function POST(req: NextRequest) {
           }
         }
 
-        const targetVeh = await prisma.vehicle.findUnique({
-          where: { id: Number(vehicleId) },
-          select: { id: true, ownershipType: true, paymentBasis: true },
-        });
-        const isAdhoc = targetVeh?.ownershipType === "ADHOC" || targetVeh?.paymentBasis === "ADHOC";
-        const paymentBasis = isAdhoc ? "ADHOC" : (targetVeh?.paymentBasis || "KM_BASED");
-        const costValue = isAdhoc && agreedCost !== undefined && agreedCost !== null && agreedCost !== ""
-          ? Number(agreedCost)
-          : null;
+        const paymentBasis = isPickup ? "PICKUP" : isAdhoc ? "ADHOC" : (targetVeh?.paymentBasis || "KM_BASED");
+        const costValue =
+          (isAdhoc || isPickup) && agreedCost !== undefined && agreedCost !== null && agreedCost !== ""
+            ? Number(agreedCost)
+            : isPickup
+            ? 0
+            : null;
 
         const currentFuel = await ensureCurrentMonthFuelRate();
 
@@ -222,12 +249,18 @@ export async function POST(req: NextRequest) {
           const newTrip = await tx.deliveryTrip.create({
             data: {
               tripNo,
-              vehicleId: Number(vehicleId),
-              driverId: Number(driverId),
+              vehicleId: isPickup ? null : Number(vehicleId),
+              driverId: isPickup ? null : Number(driverId),
+              allocationMode: isPickup ? "PICKUP" : isAdhoc ? "ADHOC" : "FLEET",
+              pickupVehicleNo: isPickup ? String(pickupVehicleNo).trim().toUpperCase() : null,
+              pickupVehicleType: isPickup && pickupVehicleType ? String(pickupVehicleType).trim() : null,
+              pickupDriverName: isPickup && pickupDriverName ? String(pickupDriverName).trim() : null,
+              pickupDriverMobile: isPickup && pickupDriverMobile ? String(pickupDriverMobile).trim() : null,
+              pickupPartyName: isPickup && pickupPartyName ? String(pickupPartyName).trim() : null,
               routeId: routeId ? Number(routeId) : null,
               status: "ASSIGNED",
               paymentBasis,
-              dieselRateApplied: isAdhoc ? null : currentFuel.dieselRate,
+              dieselRateApplied: isAdhoc || isPickup ? null : currentFuel.dieselRate,
               totalTripCost: costValue,
               estimatedCost: costValue,
               actualCost: costValue,
@@ -241,20 +274,22 @@ export async function POST(req: NextRequest) {
             },
           });
 
-          await tx.vehicle.update({
-            where: { id: Number(vehicleId) },
-            data: { status: "ALLOCATED" },
-          });
+          if (!isPickup) {
+            await tx.vehicle.update({
+              where: { id: Number(vehicleId) },
+              data: { status: "ALLOCATED" },
+            });
 
-          await tx.driver.update({
-            where: { id: Number(driverId) },
-            data: { status: "ON_TRIP" },
-          });
+            await tx.driver.update({
+              where: { id: Number(driverId) },
+              data: { status: "ON_TRIP" },
+            });
+          }
 
           return { trip: newTrip, tripNo };
         });
 
-        await ActivityLogger.log("ALLOCATION", "COMBINE_CREATE", tripNo, `Created Combine Trip ${tripNo}`, user.id);
+        await ActivityLogger.log("ALLOCATION", "COMBINE_CREATE", tripNo, `Created Combine Trip ${tripNo} (${isPickup ? "PICKUP" : isAdhoc ? "ADHOC" : "FLEET"})`, user.id);
 
         return NextResponse.json({ success: true, trip });
       }

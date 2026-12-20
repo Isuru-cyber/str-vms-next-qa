@@ -140,6 +140,7 @@ export async function PUT(
       urgency,
       requiredKg,
       requiredCbm,
+      requiredMtr,
       boxCount,
       goodsReadyStatus,
       invoiceNumbers,
@@ -151,6 +152,7 @@ export async function PUT(
     const updateData: any = {
       requiredKg: requiredKg !== undefined ? parseFloat(requiredKg) || 0 : existing.requiredKg,
       requiredCbm: Number((resolvedBoxes * 0.021).toFixed(3)),
+      requiredMtr: requiredMtr !== undefined ? (requiredMtr === "" || requiredMtr === null ? null : parseFloat(requiredMtr) || 0) : existing.requiredMtr,
       boxCount: resolvedBoxes,
       goodsReadyStatus: goodsReadyStatus ?? existing.goodsReadyStatus,
       invoiceNumbers: invoiceNumbers !== undefined ? invoiceNumbers : existing.invoiceNumbers,

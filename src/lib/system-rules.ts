@@ -11,6 +11,10 @@ export interface SystemRulesConfig {
   sidebarSectionGapPx: number;
   sidebarItemGapPx: number;
   sidebarItemPaddingPx: number;
+  requireMtr: boolean;
+  requireBoxCount: boolean;
+  requireKg: boolean;
+  requireInvoiceNo: boolean;
 }
 
 export const DEFAULT_SYSTEM_RULES: SystemRulesConfig = {
@@ -24,6 +28,10 @@ export const DEFAULT_SYSTEM_RULES: SystemRulesConfig = {
   sidebarSectionGapPx: 12,
   sidebarItemGapPx: 4,
   sidebarItemPaddingPx: 6,
+  requireMtr: false,
+  requireBoxCount: true,
+  requireKg: true,
+  requireInvoiceNo: false,
 };
 
 export const SYSTEM_RULE_KEYS = [
@@ -37,6 +45,10 @@ export const SYSTEM_RULE_KEYS = [
   "sidebar_section_gap_px",
   "sidebar_item_gap_px",
   "sidebar_item_padding_px",
+  "require_mtr",
+  "require_box_count",
+  "require_kg",
+  "require_invoice_no",
 ];
 
 function clampNum(raw: string, min: number, max: number, fallback: number, isInt = false): number {
@@ -77,6 +89,14 @@ export async function getSystemRules(): Promise<SystemRulesConfig> {
         rules.sidebarItemGapPx = clampNum(r.settingValue, 0, 12, DEFAULT_SYSTEM_RULES.sidebarItemGapPx, true);
       } else if (r.settingKey === "sidebar_item_padding_px") {
         rules.sidebarItemPaddingPx = clampNum(r.settingValue, 3, 12, DEFAULT_SYSTEM_RULES.sidebarItemPaddingPx, true);
+      } else if (r.settingKey === "require_mtr") {
+        rules.requireMtr = r.settingValue === "true" || r.settingValue === "1";
+      } else if (r.settingKey === "require_box_count") {
+        rules.requireBoxCount = r.settingValue !== "false" && r.settingValue !== "0";
+      } else if (r.settingKey === "require_kg") {
+        rules.requireKg = r.settingValue !== "false" && r.settingValue !== "0";
+      } else if (r.settingKey === "require_invoice_no") {
+        rules.requireInvoiceNo = r.settingValue === "true" || r.settingValue === "1";
       }
     }
   } catch (err) {
