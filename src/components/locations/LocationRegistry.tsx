@@ -17,6 +17,7 @@ import {
   AlertTriangle,
   Info,
 } from "lucide-react";
+import { TablePagination, usePagination } from "@/components/ui/TablePagination";
 
 interface PlantItem {
   id: number;
@@ -129,6 +130,8 @@ export function LocationRegistry({
       return true;
     });
   }, [locations, activeTab, typeFilter, statusFilter, search]);
+
+  const locPagination = usePagination(filteredLocations, 50, "locations_master");
 
   // Open Create Modal
   const openCreateModal = () => {
@@ -428,8 +431,8 @@ export function LocationRegistry({
       )}
 
       {/* Data Table */}
-      <div className="bg-white border border-slate-200 rounded-xl shadow-2xs overflow-hidden flex-1 flex flex-col min-h-0">
-        <div className="overflow-x-auto overflow-y-auto flex-1 max-h-[calc(100vh-210px)]">
+      <div data-fullscreen-root="true" className="bg-white border border-slate-200 rounded-xl shadow-2xs overflow-hidden flex-1 flex flex-col min-h-0">
+        <div data-table-scroll="true" className="overflow-x-auto overflow-y-auto flex-1 max-h-[calc(100vh-215px)]">
           <table className="w-full text-left text-xs border-collapse">
             <thead className="sticky top-0 z-10 bg-slate-50 border-b border-slate-200 text-slate-600 font-bold tracking-wider uppercase text-[11px]">
               <tr>
@@ -454,7 +457,7 @@ export function LocationRegistry({
                   </td>
                 </tr>
               ) : (
-                filteredLocations.map((loc) => {
+                locPagination.paginatedItems.map((loc) => {
                   return (
                     <tr
                       key={loc.id}
@@ -575,6 +578,14 @@ export function LocationRegistry({
             </tbody>
           </table>
         </div>
+        <TablePagination
+          totalItems={locPagination.totalItems}
+          currentPage={locPagination.currentPage}
+          pageSize={locPagination.pageSize}
+          onPageChange={locPagination.setCurrentPage}
+          onPageSizeChange={locPagination.setPageSize}
+          itemLabel="locations"
+        />
       </div>
 
       {/* Modal Form: Add or Edit Location (Clean, Spacious, Small Font) */}

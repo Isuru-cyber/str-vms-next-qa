@@ -17,18 +17,23 @@ export default async function TripsPage() {
   if (!hasFgAccess(user)) {
     redirect(hasShuttleAccess(user) ? "/shuttle/gate" : "/login");
   }
+  if (!can(user, "view_trips")) {
+    redirect("/");
+  }
 
   const where: any = {};
-  if (!isAdmin(user) && user.plantIds && user.plantIds.length > 0) {
-    where.tripRequests = {
-      some: {
-        request: {
-          plantId: { in: user.plantIds },
+  if (!isAdmin(user)) {
+    if (!user.plantIds || user.plantIds.length === 0) {
+      where.id = -1;
+    } else {
+      where.tripRequests = {
+        some: {
+          request: {
+            plantId: { in: user.plantIds },
+          },
         },
-      },
-    };
-  } else if (!isAdmin(user) && (!user.plantIds || user.plantIds.length === 0)) {
-    where.id = -1;
+      };
+    }
   }
 
   let trips: any[] = [];

@@ -42,7 +42,7 @@ export default async function EditRequestPage({
     if (!can(user, "allocate_trips") && request.requesterId !== user.id) {
       notFound();
     }
-    if (user.plantIds && user.plantIds.length > 0 && !canAccessPlant(user, request.plantId)) {
+    if (!canAccessPlant(user, request.plantId)) {
       notFound();
     }
   }

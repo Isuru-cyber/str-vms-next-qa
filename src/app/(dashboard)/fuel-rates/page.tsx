@@ -1,11 +1,15 @@
 import React from "react";
+import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
+import { can } from "@/lib/permission-utils";
 import { ensureCurrentMonthFuelRate } from "@/lib/fuel-rate";
 import { FuelRateManager } from "@/components/fuel-rates/FuelRateManager";
 
 export default async function FuelRatesPage() {
-  await getSession();
+  const user = await getSession();
+  if (!user) redirect("/login");
+  if (!can(user, "manage_fuel_rates")) redirect("/");
   await ensureCurrentMonthFuelRate();
 
   let rates: any[] = [];

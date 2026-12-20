@@ -106,7 +106,7 @@ export async function POST(request: Request) {
       if (!targetUser) {
         return NextResponse.json({ success: false, message: "User not found" }, { status: 404 });
       }
-      if (!canManageRole(user.roleCode, targetUser.role.code)) {
+      if (!canManageRole(user, targetUser.role.code)) {
         return NextResponse.json(
           { success: false, message: "Insufficient authority to configure this user." },
           { status: 403 }

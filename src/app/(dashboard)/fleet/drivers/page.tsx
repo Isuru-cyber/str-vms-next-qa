@@ -1,8 +1,14 @@
 import React from "react";
+import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
+import { getSession } from "@/lib/auth";
+import { can } from "@/lib/permission-utils";
 import { DriverRegistry } from "@/components/fleet/DriverRegistry";
 
 export default async function DriversPage() {
+  const user = await getSession();
+  if (!user) redirect("/login");
+  if (!can(user, "view_fleet")) redirect("/");
   let drivers: any[] = [];
   let vehicles: any[] = [];
   let plants: any[] = [];

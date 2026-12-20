@@ -761,7 +761,7 @@ export function FullTripDetailsClient({
       className={
         isTableFullscreen
           ? "vms-table-fullscreen w-full flex flex-col space-y-2 overflow-hidden bg-slate-50"
-          : "w-full h-[calc(100vh-68px)] flex flex-col space-y-2 overflow-hidden bg-slate-50 relative"
+          : "w-full md:h-[calc(100vh-68px)] flex flex-col space-y-2 md:overflow-hidden bg-slate-50 relative"
       }
     >
       {/* COMPACT TOP TOOLBAR: Minimal height, full horizontal space */}
@@ -2153,7 +2153,7 @@ export function FullTripDetailsClient({
                       {selectedTrip.vehicle?.vehicleNumber || selectedTrip.pickupVehicleNo || "Unassigned"}
                     </span>
                     <span className="text-[10px] text-slate-500 block">
-                      {selectedTrip.vehicle?.vehicleCategory || selectedTrip.vehicle?.vehicleType || "-"} (
+                      {selectedTrip.vehicle?.vehicleCategory || selectedTrip.vehicle?.vehicleType || selectedTrip.pickupVehicleType || "-"} (
                       {selectedTrip.paymentBasis || "KM_BASED"})
                     </span>
                   </div>
@@ -2163,10 +2163,10 @@ export function FullTripDetailsClient({
                     <span className="font-bold text-slate-900 text-sm">
                       {selectedTrip.driver?.name || selectedTrip.pickupDriverName || selectedTrip.pickupPartyName || "Unassigned"}
                     </span>
-                    {selectedTrip.driver?.mobile && (
+                    {(selectedTrip.driver?.mobile || selectedTrip.pickupDriverMobile) && (
                       <span className="text-[10px] text-slate-600 flex items-center gap-1 font-mono">
                         <Phone className="w-2.5 h-2.5" />
-                        {selectedTrip.driver.mobile}
+                        {selectedTrip.driver?.mobile || selectedTrip.pickupDriverMobile}
                       </span>
                     )}
                   </div>

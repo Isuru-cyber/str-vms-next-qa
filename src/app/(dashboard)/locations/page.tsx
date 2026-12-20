@@ -1,8 +1,14 @@
 import React from "react";
+import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
+import { getSession } from "@/lib/auth";
+import { can } from "@/lib/permission-utils";
 import { LocationRegistry } from "@/components/locations/LocationRegistry";
 
 export default async function LocationMasterPage() {
+  const user = await getSession();
+  if (!user) redirect("/login");
+  if (!can(user, "view_locations")) redirect("/");
   let locations: any[] = [];
   let plants: any[] = [];
   try {

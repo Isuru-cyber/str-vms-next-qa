@@ -39,13 +39,15 @@ export default async function FleetMatrixPage({
   const endDate = new Date(year, month, 0, 23, 59, 59, 999);
   const daysInMonth = new Date(year, month, 0).getDate();
 
-  const plantWhere = !isAdmin(user) && user.plantIds?.length
-    ? {
-        OR: [
-          { defaultLocation: { plantId: { in: user.plantIds } } },
-          { drivers: { some: { linkedPlantId: { in: user.plantIds } } } },
-        ],
-      }
+  const plantWhere = !isAdmin(user)
+    ? user.plantIds?.length
+      ? {
+          OR: [
+            { defaultLocation: { plantId: { in: user.plantIds } } },
+            { drivers: { some: { linkedPlantId: { in: user.plantIds } } } },
+          ],
+        }
+      : { id: -1 }
     : {};
 
   let matrixData: any[] = [];

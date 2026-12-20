@@ -100,8 +100,8 @@ export async function PUT(
     }
 
     if (!isAdmin(user)) {
-      if (!can(user, "allocate_trips") && existing.requesterId !== user.id) {
-        return NextResponse.json({ message: "Forbidden: You cannot modify requests created by other users." }, { status: 403 });
+      if (!can(user, "edit_requests") && existing.requesterId !== user.id) {
+        return NextResponse.json({ message: "Forbidden: You do not have permission to edit other users' requests." }, { status: 403 });
       }
       if (!canAccessPlant(user, existing.plantId)) {
         return NextResponse.json({ message: "Forbidden: Plant access restricted." }, { status: 403 });

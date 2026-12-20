@@ -113,6 +113,8 @@ export default async function DashboardPage() {
           plannedKm: true,
           actualKm: true,
           paymentBasis: true,
+          allocationMode: true,
+          routeId: true,
           totalTripCost: true,
           actualCost: true,
           estimatedCost: true,
@@ -182,7 +184,7 @@ export default async function DashboardPage() {
     if (currentFuel?.dieselRate) {
       dieselRate = Number(currentFuel.dieselRate);
     }
-    fuelRatesMap = rateMap;
+    fuelRatesMap = (rateMap as any)?.map || {};
     vehicles = JSON.parse(JSON.stringify(dbVehicles));
     plants = JSON.parse(JSON.stringify(dbPlants));
     routes = JSON.parse(JSON.stringify(dbRoutes));

@@ -354,13 +354,21 @@ export const TripManifestView: React.FC<TripManifestProps> = ({
               <Truck className="w-3.5 h-3.5" />
               <span>Assigned Vehicle</span>
             </div>
-            <p className="font-bold text-sm text-gray-900 tracking-tight">
-              {trip.vehicle?.vehicleNumber || "Unassigned"}
+            <p className="font-bold text-sm text-gray-900 tracking-tight flex items-center gap-1.5">
+              <span>{trip.vehicle?.vehicleNumber || trip.pickupVehicleNo || "Unassigned"}</span>
+              {(trip.allocationMode === "PICKUP" || trip.paymentBasis === "PICKUP") && (
+                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  PICKUP
+                </span>
+              )}
             </p>
             <div className="space-y-0.5 text-gray-600 text-[11px]">
-              <p>Type: <strong className="text-gray-800">{trip.vehicle?.vehicleType}</strong></p>
+              <p>Type: <strong className="text-gray-800">{trip.vehicle?.vehicleType || trip.pickupVehicleType || "-"}</strong></p>
               <p>Max Payload: <strong className="text-gray-800 tabular-nums">{trip.vehicle?.maxPayloadKg || "-"} kg</strong></p>
               <p>Basis: <strong className="text-gray-800">{trip.paymentBasis || trip.vehicle?.paymentBasis || "KM-Based"}</strong></p>
+              {trip.pickupPartyName && (
+                <p>Party: <strong className="text-emerald-800">{trip.pickupPartyName}</strong></p>
+              )}
             </div>
           </div>
 
@@ -371,10 +379,10 @@ export const TripManifestView: React.FC<TripManifestProps> = ({
               <span>Authorized Driver</span>
             </div>
             <p className="font-bold text-sm text-gray-900">
-              {trip.driver?.name || "Unassigned"}
+              {trip.driver?.name || trip.pickupDriverName || trip.pickupPartyName || "Unassigned"}
             </p>
             <div className="space-y-0.5 text-gray-600 text-[11px] tabular-nums">
-              <p>Mobile: <strong className="text-gray-800">{trip.driver?.mobile || "-"}</strong></p>
+              <p>Mobile: <strong className="text-gray-800">{trip.driver?.mobile || trip.pickupDriverMobile || "-"}</strong></p>
               <p>NIC: <strong className="text-gray-800">{trip.driver?.nic || "-"}</strong></p>
               <p>License: <strong className="text-gray-800">{trip.driver?.licenseNumber || "-"}</strong></p>
             </div>
@@ -420,12 +428,13 @@ export const TripManifestView: React.FC<TripManifestProps> = ({
                   <th className="py-2.5 px-3 text-right whitespace-nowrap">Boxes</th>
                   <th className="py-2.5 px-3 text-right whitespace-nowrap">Weight (KG)</th>
                   <th className="py-2.5 px-3 text-right whitespace-nowrap">CBM</th>
+                  <th className="py-2.5 px-3 text-right whitespace-nowrap">MTR</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
                 {requests.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="p-6 text-center text-gray-400">
+                    <td colSpan={9} className="p-6 text-center text-gray-400">
                       No cargo requests currently linked to this trip.
                     </td>
                   </tr>
@@ -467,6 +476,9 @@ export const TripManifestView: React.FC<TripManifestProps> = ({
                         <td className="py-2.5 px-3 text-right font-semibold tabular-nums">
                           {formatNumber(Number(r?.requiredCbm) || 0, 2)}
                         </td>
+                        <td className="py-2.5 px-3 text-right font-semibold tabular-nums">
+                          {Number(r?.requiredMtr || 0) > 0 ? formatNumber(Number(r?.requiredMtr), 2) : "-"}
+                        </td>
                       </tr>
                     );
                   })
@@ -480,6 +492,7 @@ export const TripManifestView: React.FC<TripManifestProps> = ({
                   <td className="py-2.5 px-3 text-right text-gray-900 tabular-nums">{totalBoxes}</td>
                   <td className="py-2.5 px-3 text-right text-gray-900 tabular-nums">{formatNumber(totalWeight, 1)} kg</td>
                   <td className="py-2.5 px-3 text-right text-gray-900 tabular-nums">{formatNumber(totalCbm, 2)} cbm</td>
+                  <td className="py-2.5 px-3 text-right text-gray-900 tabular-nums">{totalMtr > 0 ? `${formatNumber(totalMtr, 2)} mtr` : "-"}</td>
                 </tr>
               </tfoot>
             </table>

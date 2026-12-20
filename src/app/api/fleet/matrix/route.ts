@@ -219,6 +219,34 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, message: "Missing required fields" }, { status: 400 });
     }
 
+    const ALLOWED_MATRIX_STATUSES = [
+      "RUNNING",
+      "NIGHT_PARK_HELDUP",
+      "DID_NOT_REPORT",
+      "ABSENT",
+      "STANDBY",
+      "MAINTENANCE",
+      "CLEAR",
+    ];
+    if (!ALLOWED_MATRIX_STATUSES.includes(String(status))) {
+      return NextResponse.json({ success: false, message: `Invalid status value: '${status}'` }, { status: 400 });
+    }
+
+    // Plant scoping check for non-admin users
+    if (!isAdmin(user)) {
+      if (!user.plantIds || user.plantIds.length === 0) {
+        return NextResponse.json({ success: false, message: "Forbidden: No plant access assigned." }, { status: 403 });
+      }
+      const veh = await prisma.vehicle.findUnique({
+        where: { id: Number(vehicleId) },
+        select: { id: true, defaultLocation: { select: { plantId: true } } },
+      });
+      const vehPlantId = veh?.defaultLocation?.plantId;
+      if (!veh || (vehPlantId && !user.plantIds.includes(vehPlantId))) {
+        return NextResponse.json({ success: false, message: "Forbidden: Vehicle does not belong to your assigned plant(s)." }, { status: 403 });
+      }
+    }
+
     const logDate = new Date(date);
     if (isNaN(logDate.getTime())) {
       return NextResponse.json({ success: false, message: "Invalid date format" }, { status: 400 });

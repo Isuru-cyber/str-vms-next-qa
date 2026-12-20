@@ -96,7 +96,10 @@ export default async function TripDetailPage({
   }
 
   // Authorization Check: Non-admins must have access to at least one plant in the trip
-  if (!isAdmin(user) && user.plantIds && user.plantIds.length > 0) {
+  if (!isAdmin(user)) {
+    if (!user.plantIds || user.plantIds.length === 0) {
+      notFound();
+    }
     const hasPlantAccess = trip.tripRequests?.some(
       (tr: any) => tr.request && canAccessPlant(user, tr.request.plantId)
     );

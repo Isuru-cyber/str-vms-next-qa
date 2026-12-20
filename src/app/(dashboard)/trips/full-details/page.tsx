@@ -151,7 +151,7 @@ export default async function FullTripDetailsPage() {
     plants = JSON.parse(JSON.stringify(dbPlants));
     vehicles = JSON.parse(JSON.stringify(dbVehicles));
     masterOptions = JSON.parse(JSON.stringify(dbMaster));
-    fuelRatesMap = dbFuelRatesMap;
+    fuelRatesMap = (dbFuelRatesMap as any)?.map || {};
     dieselRate = currentFuel.dieselRate;
   } catch (error) {
     console.error("Error loading full trip details in SSR:", error);

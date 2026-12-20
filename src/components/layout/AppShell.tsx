@@ -60,8 +60,10 @@ export const AppShell: React.FC<AppShellProps> = ({
       .then((d) => {
         if (d?.success && d.preferences) {
           setUiPrefs(d.preferences);
-          document.documentElement.setAttribute("data-density", d.preferences.tableDensity || "comfortable");
-          localStorage.setItem("str_vms_table_density", d.preferences.tableDensity || "comfortable");
+          const resolvedDensity = d.preferences.tableDensity || "comfortable";
+          document.documentElement.setAttribute("data-density", resolvedDensity);
+          localStorage.setItem("str_vms_table_density", resolvedDensity);
+          window.dispatchEvent(new CustomEvent("str-vms-density-changed", { detail: resolvedDensity }));
         }
       })
       .catch(() => {});

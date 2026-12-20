@@ -303,6 +303,32 @@ export async function POST(req: NextRequest) {
           ? requestIds.map(Number).filter((n) => !isNaN(n) && n > 0)
           : [];
 
+        // Validate that any newly added requests are in an allocatable status (SUBMITTED/PENDING)
+        if (validRequestIds.length > 0) {
+          const currentLinked = await prisma.tripRequest.findMany({
+            where: { tripId: Number(tripId) },
+            select: { requestId: true },
+          });
+          const alreadyLinkedSet = new Set(currentLinked.map((c) => c.requestId));
+          const newlyAddedIds = validRequestIds.filter((id) => !alreadyLinkedSet.has(id));
+          if (newlyAddedIds.length > 0) {
+            const newReqs = await prisma.vehicleRequest.findMany({
+              where: { id: { in: newlyAddedIds } },
+              select: { id: true, requestCode: true, status: true },
+            });
+            const invalidReq = newReqs.find((r) => r.status !== "SUBMITTED" && r.status !== "PENDING");
+            if (invalidReq) {
+              return NextResponse.json(
+                {
+                  success: false,
+                  message: `Request ${invalidReq.requestCode} is in '${invalidReq.status}' state and cannot be added to this trip.`,
+                },
+                { status: 400 }
+              );
+            }
+          }
+        }
+
         const existingForCheck = await prisma.deliveryTrip.findUnique({
           where: { id: Number(tripId) },
           select: { allocationMode: true, paymentBasis: true, vehicle: { select: { ownershipType: true } } },

@@ -18,9 +18,22 @@ export default async function ReportsPage() {
   if (!hasFgAccess(user)) redirect(hasShuttleAccess(user) ? "/shuttle/gate" : "/login");
   if (!isAdmin(user) && !can(user, "view_cost_reports")) redirect("/");
 
+  const plantIds = user.plantIds || [];
+  const tripWhere = !isAdmin(user)
+    ? plantIds.length > 0
+      ? { tripRequests: { some: { request: { plantId: { in: plantIds } } } } }
+      : { id: -1 }
+    : {};
+  const reqWhere = !isAdmin(user)
+    ? plantIds.length > 0
+      ? { plantId: { in: plantIds } }
+      : { id: -1 }
+    : {};
+
   const [trips, requests, vehicles, plants, routes, fuelRateInfo] = await Promise.all([
     prisma.deliveryTrip
       .findMany({
+        where: tripWhere,
         take: 1500,
         orderBy: { createdAt: "desc" },
         include: {
@@ -43,6 +56,7 @@ export default async function ReportsPage() {
       .catch(() => [] as any[]),
     prisma.vehicleRequest
       .findMany({
+        where: reqWhere,
         take: 2000,
         orderBy: { createdAt: "desc" },
         include: {
