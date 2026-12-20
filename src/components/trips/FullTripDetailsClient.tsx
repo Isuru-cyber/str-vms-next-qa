@@ -46,6 +46,7 @@ import { formatNumber, formatCurrency } from "@/lib/utils";
 import { DualExcelExportButton, downloadExcelSheet } from "@/components/ui/DualExcelExportButton";
 import { GridColumnManager } from "@/components/ui/GridColumnManager";
 import { useToast } from "@/components/ui/ToastProvider";
+import { CostCalculator } from "@/lib/cost-calculator";
 
 interface MasterOption {
   code: string;
@@ -61,6 +62,8 @@ interface FullTripDetailsClientProps {
     planningTypes: MasterOption[];
     requestedByDepts: MasterOption[];
   };
+  fuelRatesMap?: Record<string, number>;
+  dieselRate?: number;
 }
 
 const PAGE_SIZE = 200;
@@ -70,6 +73,8 @@ export function FullTripDetailsClient({
   plants,
   vehicles,
   masterOptions,
+  fuelRatesMap = {},
+  dieselRate = 382.0,
 }: FullTripDetailsClientProps) {
   const [activeTab, setActiveTab] = useState<"REGISTRY" | "ANALYTICS">("REGISTRY");
   const toast = useToast();
@@ -205,8 +210,11 @@ export function FullTripDetailsClient({
     setCurrentPage(1);
   };
 
-  // Reset all filters
+  // Reset all filters back to default (This Month)
   const handleResetFilters = () => {
+    const now = new Date();
+    const firstDay = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split("T")[0];
+    const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).toISOString().split("T")[0];
     setSearch("");
     setSelectedPlant("ALL");
     setSelectedVehicle("ALL");
@@ -215,10 +223,57 @@ export function FullTripDetailsClient({
     setSelectedPlanningType("ALL");
     setSelectedRequestedBy("ALL");
     setSelectedStatus("ALL");
-    setDateRangePreset("ALL");
-    setStartDate("");
-    setEndDate("");
+    setDateRangePreset("THIS_MONTH");
+    setStartDate(firstDay);
+    setEndDate(lastDay);
     setCurrentPage(1);
+  };
+
+  // Helper: compute accurate trip costs (DB snapshot or CostCalculator fallback)
+  const resolveTripCosts = (t: any, isPickup: boolean, isAdhoc: boolean) => {
+    if (isPickup) {
+      return {
+        dieselRateVal: 0,
+        fuelCostVal: 0,
+        runningCostVal: 0,
+        driverProfitVal: 0,
+        fixedDailyCostVal: 0,
+        totalTripCostVal: 0,
+      };
+    }
+    if (isAdhoc) {
+      const adhocTotal = Number(t.totalTripCost ?? t.actualCost ?? t.estimatedCost ?? 0);
+      return {
+        dieselRateVal: 0,
+        fuelCostVal: 0,
+        runningCostVal: 0,
+        driverProfitVal: 0,
+        fixedDailyCostVal: 0,
+        totalTripCostVal: adhocTotal,
+      };
+    }
+    const dbTotal = Number(t.totalTripCost || 0);
+    if (dbTotal > 0) {
+      return {
+        dieselRateVal: Number(t.dieselRateApplied || 0),
+        fuelCostVal: Number(t.fuelCost || 0),
+        runningCostVal: Number(t.runningCost || 0),
+        driverProfitVal: Number(t.driverProfit || 0),
+        fixedDailyCostVal: Number(t.fixedDailyCost || 0),
+        totalTripCostVal: dbTotal,
+      };
+    }
+    const effectiveKm = Number(t.actualKm) > 0 ? Number(t.actualKm) : Number(t.plannedKm || 0);
+    const rate = CostCalculator.resolveTripDieselRate(t, fuelRatesMap, dieselRate);
+    const calc = CostCalculator.calculateTripCost(effectiveKm, t.vehicle, rate, 1);
+    return {
+      dieselRateVal: calc.diesel_rate,
+      fuelCostVal: calc.fuel_cost,
+      runningCostVal: calc.running_cost,
+      driverProfitVal: calc.driver_profit,
+      fixedDailyCostVal: calc.fixed_daily_cost,
+      totalTripCostVal: calc.total_trip_cost,
+    };
   };
 
   // Reload data from API
@@ -478,6 +533,9 @@ export function FullTripDetailsClient({
         t.vehicle?.ownershipType === "ADHOC" ||
         (t.vehicle?.vehicleType || "").toUpperCase().includes("AD-HOC")
       );
+      const costs = resolveTripCosts(t, isPickup, isAdhoc);
+      const compTime = t.completedAt || t.actualEnd;
+      const invoiceList = (t.tripRequests || []).map((tr: any) => tr.request?.invoiceNumbers).filter(Boolean).join(", ");
 
       return {
         "Index": idx + 1,
@@ -485,7 +543,7 @@ export function FullTripDetailsClient({
         "Status": t.status,
         "Allocation Date": t.createdAt ? new Date(t.createdAt).toLocaleDateString() : "",
         "Origin Plant": plants || "",
-        "Corridor Route": t.route?.routeName || "Consolidated Route",
+        "Corridor Route": t.route?.routeName || (isPickup ? "External Pickup" : "Consolidated Route"),
         "Origin Location": origins || "",
         "Destination Locations": destinations || "",
         "Cargo Description": cargoDescriptions || "",
@@ -499,19 +557,20 @@ export function FullTripDetailsClient({
         "Driver Name": t.driver?.name || t.pickupDriverName || t.pickupPartyName || "Unassigned",
         "Driver Mobile": t.driver?.mobile || t.pickupDriverMobile || "",
         "Driver NIC": t.driver?.nic || "",
-        "Departure Time": t.actualStart ? new Date(t.actualStart).toLocaleString() : "",
-        "Completion Time": t.actualEnd ? new Date(t.actualEnd).toLocaleString() : "",
-        "Route Distance (KM)": plannedKm,
-        "Actual Distance (KM)": actualKm > 0 ? actualKm : "-",
-        "Effective Distance (KM)": effectiveKm,
-        "Variance (KM)": varianceKm,
+        "Departure Time": t.actualStart ? new Date(t.actualStart).toLocaleString() : "-",
+        "Completion Time": compTime ? new Date(compTime).toLocaleString() : "-",
+        "Route Distance (KM)": isPickup ? 0 : plannedKm,
+        "Actual Distance (KM)": isPickup ? "-" : actualKm > 0 ? actualKm : "-",
+        "Effective Distance (KM)": isPickup ? 0 : effectiveKm,
+        "Variance (KM)": isPickup ? "-" : varianceKm,
         "Variance Reason": t.varianceReason || "-",
-        "Diesel Rate (Rs)": Number(t.dieselRateApplied || 0),
-        "Fuel Cost (Rs)": Number(t.fuelCost || 0),
-        "Running Cost (Rs)": Number(t.runningCost || 0),
-        "Driver Profit (Rs)": Number(t.driverProfit || 0),
-        "Daily Fixed Cost Share (Rs)": Number(t.fixedDailyCost || 0),
-        "Total Trip Cost (Rs)": Number(t.totalTripCost || 0),
+        "Diesel Rate (Rs)": costs.dieselRateVal,
+        "Fuel Cost (Rs)": costs.fuelCostVal,
+        "Running Cost (Rs)": costs.runningCostVal,
+        "Driver Profit (Rs)": costs.driverProfitVal,
+        "Daily Fixed Cost Share (Rs)": costs.fixedDailyCostVal,
+        "Total Trip Cost (Rs)": costs.totalTripCostVal,
+        "Commercial Invoices": invoiceList || "-",
         "Completed By": t.completedByUser?.name || "",
         "Delivery Window / Shift": t.deliveryWindow || "Not Specified",
         "Planning Type": t.planningType || "Planned",
@@ -556,13 +615,15 @@ export function FullTripDetailsClient({
         planned++;
       }
 
-      const isAdhoc =
+      const isPickup = t.allocationMode === "PICKUP" || t.paymentBasis === "PICKUP";
+      const isAdhoc = !isPickup && (
         t.paymentBasis === "ADHOC" ||
         t.vehicle?.ownershipType === "ADHOC" ||
-        (t.vehicle?.vehicleType || "").toUpperCase().includes("AD-HOC");
+        (t.vehicle?.vehicleType || "").toUpperCase().includes("AD-HOC")
+      );
       if (isAdhoc) {
         adhoc++;
-      } else {
+      } else if (!isPickup) {
         company++;
       }
 
@@ -572,8 +633,11 @@ export function FullTripDetailsClient({
       const dept = t.requestedByDept || "General Logistics";
       deptCounts[dept] = (deptCounts[dept] || 0) + 1;
 
-      totalCost += Number(t.totalTripCost || 0);
-      totalPlannedKm += Number(t.plannedKm || 0);
+      if (!isPickup) {
+        const costs = resolveTripCosts(t, false, isAdhoc);
+        totalCost += costs.totalTripCostVal;
+        totalPlannedKm += Number(t.plannedKm || 0);
+      }
       totalActualKm += Number(t.actualKm || 0);
 
       for (const tr of t.tripRequests || []) {
@@ -674,6 +738,36 @@ export function FullTripDetailsClient({
             />
           </div>
 
+          {/* Quick Search Input + Search Button */}
+          <div className="flex items-center gap-1">
+            <div className="relative w-40 sm:w-48">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setCurrentPage(1);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") handleRefreshData();
+                }}
+                placeholder="Search trip, plate, req..."
+                className="w-full h-7 pl-7 pr-2 rounded-lg border border-slate-300 text-xs focus:ring-1 focus:ring-indigo-500 outline-none bg-slate-50/70"
+              />
+            </div>
+            <button
+              type="button"
+              onClick={handleRefreshData}
+              disabled={isLoading}
+              className="h-7 px-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold inline-flex items-center gap-1 transition cursor-pointer disabled:opacity-50 shrink-0"
+              title="Search & Reload Trips"
+            >
+              <Search className="w-3 h-3" />
+              <span className="hidden sm:inline">Search</span>
+            </button>
+          </div>
+
           {/* Advanced Filters Toggle Button */}
           <button
             type="button"
@@ -698,12 +792,12 @@ export function FullTripDetailsClient({
             )}
           </button>
 
-          {(startDate || endDate || activeAdvancedFiltersCount > 0) && (
+          {(dateRangePreset !== "THIS_MONTH" || activeAdvancedFiltersCount > 0) && (
             <button
               type="button"
               onClick={handleResetFilters}
-              className="text-xs text-rose-600 hover:text-rose-800 font-semibold px-1.5 py-0.5 rounded hover:bg-rose-50 transition"
-              title="Reset all filters"
+              className="text-xs text-rose-600 hover:text-rose-800 font-semibold px-1.5 py-0.5 rounded hover:bg-rose-50 transition cursor-pointer"
+              title="Reset filters to This Month"
             >
               Reset
             </button>
@@ -1015,7 +1109,10 @@ export function FullTripDetailsClient({
                     Completion Time
                   </th>
                   <th className="sticky top-0 z-20 bg-slate-200 text-slate-800 font-bold uppercase text-[10px] tracking-wider border-b-2 border-slate-400 border-r border-slate-300 bg-clip-padding py-2.5 px-3.5 min-w-[110px] text-right whitespace-nowrap">
-                    Distance (KM)
+                    Route (KM)
+                  </th>
+                  <th className="sticky top-0 z-20 bg-slate-200 text-slate-800 font-bold uppercase text-[10px] tracking-wider border-b-2 border-slate-400 border-r border-slate-300 bg-clip-padding py-2.5 px-3.5 min-w-[110px] text-right whitespace-nowrap">
+                    Actual (KM)
                   </th>
                   
                   {/* FINANCIAL / COST DETAILS (STRICT READ-ONLY) */}
@@ -1106,6 +1203,8 @@ export function FullTripDetailsClient({
                       t.vehicle?.ownershipType === "ADHOC" ||
                       (t.vehicle?.vehicleType || "").toUpperCase().includes("AD-HOC")
                     );
+                    const costs = resolveTripCosts(t, isPickup, isAdhoc);
+                    const compTime = t.completedAt || t.actualEnd;
 
                     const isSelected = selectedTrip?.id === t.id;
 
@@ -1239,44 +1338,49 @@ export function FullTripDetailsClient({
 
                         {/* Completion Time */}
                         <td className="py-2 px-3.5 whitespace-nowrap text-slate-600 text-[11px] border-b border-r border-slate-200 bg-inherit">
-                          {t.actualEnd
-                            ? new Date(t.actualEnd).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                          {compTime
+                            ? new Date(compTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
                             : "-"}
                         </td>
 
                         {/* Route Distance (KM) */}
                         <td className="py-2 px-3.5 text-right font-mono font-medium text-slate-700 whitespace-nowrap border-b border-r border-slate-200 bg-inherit">
-                          {formatNumber(t.plannedKm || 0, 1)} km
+                          {isPickup ? "-" : `${formatNumber(t.plannedKm || 0, 1)} km`}
+                        </td>
+
+                        {/* Actual Distance (KM) */}
+                        <td className="py-2 px-3.5 text-right font-mono font-bold text-slate-900 whitespace-nowrap border-b border-r border-slate-200 bg-inherit">
+                          {isPickup ? "-" : Number(t.actualKm || 0) > 0 ? `${formatNumber(t.actualKm, 1)} km` : "-"}
                         </td>
 
                         {/* Diesel Rate */}
                         <td className="py-2 px-3.5 text-right font-mono text-slate-600 whitespace-nowrap border-b border-r border-slate-200 bg-inherit">
-                          {t.dieselRateApplied ? `Rs. ${formatNumber(t.dieselRateApplied, 2)}` : "-"}
+                          {costs.dieselRateVal > 0 ? `Rs. ${formatNumber(costs.dieselRateVal, 2)}` : "-"}
                         </td>
 
                         {/* Fuel Cost */}
                         <td className="py-2 px-3.5 text-right font-mono text-slate-700 whitespace-nowrap border-b border-r border-slate-200 bg-inherit">
-                          {t.fuelCost ? `Rs. ${formatNumber(t.fuelCost, 2)}` : "-"}
+                          {costs.fuelCostVal > 0 ? `Rs. ${formatNumber(costs.fuelCostVal, 2)}` : "-"}
                         </td>
 
                         {/* Running Cost */}
                         <td className="py-2 px-3.5 text-right font-mono text-slate-700 whitespace-nowrap border-b border-r border-slate-200 bg-inherit">
-                          {t.runningCost ? `Rs. ${formatNumber(t.runningCost, 2)}` : "-"}
+                          {costs.runningCostVal > 0 ? `Rs. ${formatNumber(costs.runningCostVal, 2)}` : "-"}
                         </td>
 
                         {/* Driver Profit */}
                         <td className="py-2 px-3.5 text-right font-mono text-slate-700 whitespace-nowrap border-b border-r border-slate-200 bg-inherit">
-                          {t.driverProfit ? `Rs. ${formatNumber(t.driverProfit, 2)}` : "-"}
+                          {costs.driverProfitVal > 0 ? `Rs. ${formatNumber(costs.driverProfitVal, 2)}` : "-"}
                         </td>
 
                         {/* Fixed Daily Share */}
                         <td className="py-2 px-3.5 text-right font-mono text-slate-700 whitespace-nowrap border-b border-r border-slate-200 bg-inherit">
-                          {t.fixedDailyCost ? `Rs. ${formatNumber(t.fixedDailyCost, 2)}` : "-"}
+                          {costs.fixedDailyCostVal > 0 ? `Rs. ${formatNumber(costs.fixedDailyCostVal, 2)}` : "-"}
                         </td>
 
                         {/* Total Trip Cost */}
                         <td className="py-2 px-3.5 text-right font-mono font-bold text-slate-900 whitespace-nowrap border-b border-r border-slate-200 bg-inherit">
-                          {t.totalTripCost ? `Rs. ${formatNumber(t.totalTripCost, 2)}` : "-"}
+                          {costs.totalTripCostVal > 0 ? `Rs. ${formatNumber(costs.totalTripCostVal, 2)}` : "-"}
                         </td>
 
                         {/* Commercial Invoices */}

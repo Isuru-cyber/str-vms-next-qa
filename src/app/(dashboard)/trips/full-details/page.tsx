@@ -4,6 +4,7 @@ import { getSession } from "@/lib/auth";
 import { isAdmin, can } from "@/lib/permissions";
 import { redirect } from "next/navigation";
 import { FullTripDetailsClient } from "@/components/trips/FullTripDetailsClient";
+import { ensureCurrentMonthFuelRate, getFuelRateMap } from "@/lib/fuel-rate";
 
 export const dynamic = "force-dynamic";
 
@@ -41,8 +42,11 @@ export default async function FullTripDetailsPage() {
   let vehicles: any[] = [];
   let masterOptions: any[] = [];
 
+  let fuelRatesMap: Record<string, number> = {};
+  let dieselRate = 382.0;
+
   try {
-    const [dbTrips, dbPlants, dbVehicles, dbMaster] = await Promise.all([
+    const [dbTrips, dbPlants, dbVehicles, dbMaster, dbFuelRatesMap, currentFuel] = await Promise.all([
       prisma.deliveryTrip.findMany({
         where,
         take: 200,
@@ -115,12 +119,17 @@ export default async function FullTripDetailsPage() {
         include: { category: true },
         orderBy: { sortOrder: "asc" },
       }),
+
+      getFuelRateMap(),
+      ensureCurrentMonthFuelRate(),
     ]);
 
     trips = JSON.parse(JSON.stringify(dbTrips));
     plants = JSON.parse(JSON.stringify(dbPlants));
     vehicles = JSON.parse(JSON.stringify(dbVehicles));
     masterOptions = JSON.parse(JSON.stringify(dbMaster));
+    fuelRatesMap = dbFuelRatesMap;
+    dieselRate = currentFuel.dieselRate;
   } catch (error) {
     console.error("Error loading full trip details in SSR:", error);
   }
@@ -145,6 +154,8 @@ export default async function FullTripDetailsPage() {
         planningTypes,
         requestedByDepts,
       }}
+      fuelRatesMap={fuelRatesMap}
+      dieselRate={dieselRate}
     />
   );
 }
