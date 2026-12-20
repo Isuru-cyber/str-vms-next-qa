@@ -1115,8 +1115,8 @@ export function FgAllocationHubClient({
       {/* Single Allocation Modal */}
       {singleAllocModalOpen && currentAllocReq && (
         <div className="fixed inset-0 !mt-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-3 sm:p-5">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-3xl lg:max-w-4xl overflow-hidden border border-slate-200 flex flex-col h-[min(680px,92vh)]">
-            <div className="px-6 py-4 border-b border-slate-100 bg-white flex justify-between items-center shrink-0">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-3xl lg:max-w-4xl overflow-hidden border border-slate-200 flex flex-col h-[min(820px,95vh)]">
+            <div className="px-6 py-3.5 border-b border-slate-100 bg-white flex justify-between items-center shrink-0">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center border border-blue-100/80 shadow-2xs">
                   <Truck className="w-5 h-5 font-bold" />
@@ -1137,7 +1137,7 @@ export function FgAllocationHubClient({
               </button>
             </div>
 
-            <form onSubmit={handleSubmitSingleAlloc} className="p-6 sm:p-7 space-y-5 overflow-y-auto flex-1">
+            <form onSubmit={handleSubmitSingleAlloc} className="p-5 sm:p-6 space-y-4 overflow-y-auto flex-1">
               <div className="bg-slate-50/70 border border-slate-200/80 rounded-xl px-5 py-3.5 flex items-center justify-between text-xs">
                 <span className="font-semibold text-slate-700">Allocating for Request:</span>
                 <span className="font-bold text-indigo-700 bg-indigo-50 border border-indigo-200/80 px-3.5 py-1.5 rounded-lg text-xs tracking-tight">
@@ -1528,7 +1528,7 @@ export function FgAllocationHubClient({
       {/* New Combine Trip Modal */}
       {newCombineModalOpen && (
         <div className="fixed inset-0 !mt-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-3 sm:p-5">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl h-[min(600px,90vh)] flex flex-col overflow-hidden border border-slate-200 animate-in fade-in zoom-in-95 duration-150">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl h-[min(700px,95vh)] flex flex-col overflow-hidden border border-slate-200 animate-in fade-in zoom-in-95 duration-150">
             <div className="px-6 py-4 border-b border-slate-100 bg-indigo-50/60 flex justify-between items-center shrink-0">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold shadow-2xs">
