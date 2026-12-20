@@ -66,8 +66,6 @@ interface FullTripDetailsClientProps {
   dieselRate?: number;
 }
 
-const PAGE_SIZE = 200;
-
 export function FullTripDetailsClient({
   initialTrips,
   plants,
@@ -111,6 +109,7 @@ export function FullTripDetailsClient({
 
   // Pagination State
   const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(50);
   const [isTableFullscreen, setIsTableFullscreen] = useState(false);
   const gridBarRef = useRef<HTMLDivElement>(null);
 
@@ -469,13 +468,13 @@ export function FullTripDetailsClient({
   ]);
 
   // Total pages
-  const totalPages = Math.max(1, Math.ceil(filteredTrips.length / PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil(filteredTrips.length / pageSize));
 
-  // Current page items (Strictly max 200 records per page)
+  // Current page items
   const paginatedTrips = useMemo(() => {
-    const startIndex = (currentPage - 1) * PAGE_SIZE;
-    return filteredTrips.slice(startIndex, startIndex + PAGE_SIZE);
-  }, [filteredTrips, currentPage]);
+    const startIndex = (currentPage - 1) * pageSize;
+    return filteredTrips.slice(startIndex, startIndex + pageSize);
+  }, [filteredTrips, currentPage, pageSize]);
 
   // Update classification inline or from drawer
   const handleUpdateClassification = async (
@@ -1239,7 +1238,7 @@ export function FullTripDetailsClient({
                   </tr>
                 ) : (
                   paginatedTrips.map((t, idx) => {
-                    const rowGlobalIndex = (currentPage - 1) * PAGE_SIZE + idx + 1;
+                    const rowGlobalIndex = (currentPage - 1) * pageSize + idx + 1;
                     const reqList = (t.tripRequests || []).map((tr: any) => tr.request).filter(Boolean);
                     const totalBoxes = reqList.reduce((s: number, r: any) => s + (Number(r.boxCount) || 0), 0);
                     const totalKg = reqList.reduce((s: number, r: any) => s + (Number(r.requiredKg) || 0), 0);
@@ -1562,11 +1561,28 @@ export function FullTripDetailsClient({
             <div className="flex items-center gap-2 text-slate-600 text-[11px] min-w-0">
               <span className="tabular-nums whitespace-nowrap">
                 <strong className="text-slate-900">
-                  {filteredTrips.length === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1}–{Math.min(currentPage * PAGE_SIZE, filteredTrips.length)}
+                  {filteredTrips.length === 0 ? 0 : (currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, filteredTrips.length)}
                 </strong>{" "}
                 / <strong className="text-slate-900">{filteredTrips.length}</strong>
                 <span className="hidden sm:inline"> trips</span>
               </span>
+              <div className="flex items-center gap-1 shrink-0">
+                <span className="text-slate-400 font-medium hidden sm:inline">Rows:</span>
+                <select
+                  value={pageSize}
+                  onChange={(e) => {
+                    setPageSize(Number(e.target.value));
+                    setCurrentPage(1);
+                  }}
+                  className="h-5 px-1 rounded border border-slate-200 bg-white text-slate-700 font-semibold text-[11px] focus:outline-none focus:ring-1 focus:ring-indigo-500 cursor-pointer"
+                >
+                  {[25, 50, 100, 200].map((opt) => (
+                    <option key={opt} value={opt}>
+                      {opt}
+                    </option>
+                  ))}
+                </select>
+              </div>
               <GridColumnManager containerRef={gridBarRef} tableId="full_trip_details" />
             </div>
 

@@ -49,7 +49,7 @@ export default async function FullTripDetailsPage() {
     const [dbTrips, dbPlants, dbVehicles, dbMaster, dbFuelRatesMap, currentFuel] = await Promise.all([
       prisma.deliveryTrip.findMany({
         where,
-        take: 200,
+        take: 5000,
         orderBy: { id: "desc" },
         include: {
           vehicle: {

@@ -121,7 +121,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Query DeliveryTrips with complete relations
-    const limit = Math.min(Number(searchParams.get("limit")) || 200, 500);
+    const limit = Math.min(Number(searchParams.get("limit")) || 5000, 5000);
 
     const [trips, masterOptions] = await Promise.all([
       prisma.deliveryTrip.findMany({
