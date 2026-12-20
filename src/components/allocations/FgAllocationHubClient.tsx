@@ -1115,7 +1115,7 @@ export function FgAllocationHubClient({
       {/* Single Allocation Modal */}
       {singleAllocModalOpen && currentAllocReq && (
         <div className="fixed inset-0 !mt-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-3 sm:p-5">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-3xl lg:max-w-4xl overflow-hidden border border-slate-200 flex flex-col max-h-[92vh]">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-3xl lg:max-w-4xl overflow-hidden border border-slate-200 flex flex-col h-[min(680px,92vh)]">
             <div className="px-6 py-4 border-b border-slate-100 bg-white flex justify-between items-center shrink-0">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center border border-blue-100/80 shadow-2xs">
@@ -1528,8 +1528,8 @@ export function FgAllocationHubClient({
       {/* New Combine Trip Modal */}
       {newCombineModalOpen && (
         <div className="fixed inset-0 !mt-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-3 sm:p-5">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto border border-slate-200 animate-in fade-in zoom-in-95 duration-150">
-            <div className="px-6 py-4 border-b border-slate-100 bg-indigo-50/60 flex justify-between items-center">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl h-[min(600px,90vh)] flex flex-col overflow-hidden border border-slate-200 animate-in fade-in zoom-in-95 duration-150">
+            <div className="px-6 py-4 border-b border-slate-100 bg-indigo-50/60 flex justify-between items-center shrink-0">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold shadow-2xs">
                   <Combine className="w-4.5 h-4.5" />
@@ -1554,7 +1554,7 @@ export function FgAllocationHubClient({
               </button>
             </div>
 
-            <form onSubmit={handleSubmitNewCombine} className="p-5 space-y-4">
+            <form onSubmit={handleSubmitNewCombine} className="p-5 space-y-4 overflow-y-auto flex-1">
               {/* Fleet Mode Selector */}
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1.5">
