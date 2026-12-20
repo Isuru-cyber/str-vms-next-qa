@@ -18,7 +18,6 @@ import {
   FileCheck2,
   AlertCircle,
 } from "lucide-react";
-import * as XLSX from "xlsx";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { TablePagination, usePagination } from "@/components/ui/TablePagination";
 
@@ -176,7 +175,8 @@ export function CombineTripsRegistryClient({
   const visibleTrips = pagination.paginatedItems;
 
   // Excel Export
-  const handleExportExcel = () => {
+  const handleExportExcel = async () => {
+    const XLSX = await import("xlsx");
     const targetData =
       selectedTripIds.length > 0
         ? filteredTrips.filter((t) => selectedTripIds.includes(t.id))

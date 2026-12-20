@@ -17,7 +17,6 @@ import {
   AlertTriangle,
   Info,
 } from "lucide-react";
-import * as XLSX from "xlsx";
 
 interface PlantItem {
   id: number;
@@ -249,7 +248,8 @@ export function LocationRegistry({
   };
 
   // Excel Export
-  const exportToExcel = () => {
+  const exportToExcel = async () => {
+    const XLSX = await import("xlsx");
     const exportRows = filteredLocations.map((loc) => ({
       "Location ID": `#${loc.id}`,
       "Location Name": loc.locationName,

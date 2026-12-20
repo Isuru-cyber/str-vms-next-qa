@@ -21,7 +21,6 @@ import {
   Maximize2,
   Minimize2,
 } from "lucide-react";
-import * as XLSX from "xlsx";
 
 interface MatrixTrip {
   id: number;
@@ -352,7 +351,8 @@ export function FleetRunningMatrix({ initialData }: FleetRunningMatrixProps) {
   };
 
   // Export to Excel (100% Matching Layout)
-  const handleExportExcel = () => {
+  const handleExportExcel = async () => {
+    const XLSX = await import("xlsx");
     const headers = [
       "Vehicle Type",
       "Vehicle Plate & Driver",

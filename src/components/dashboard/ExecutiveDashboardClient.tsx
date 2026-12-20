@@ -30,13 +30,29 @@ import {
 import { formatCurrency, formatNumber } from "@/lib/utils";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { CostCalculator } from "@/lib/cost-calculator";
+import dynamic from "next/dynamic";
 import { buildDirectRouteKmMaps, resolveRequestStandaloneKm } from "@/lib/route-distance";
-import {
-  TrendPerformanceChart,
-  FleetUtilDoughnutChart,
-  CostBreakdownDoughnutChart,
-  PlantComparisonBarChart,
-} from "@/components/dashboard/DashboardCharts";
+
+const ChartFallback = () => (
+  <div className="h-56 w-full animate-pulse bg-slate-100/80 rounded-xl" />
+);
+
+const TrendPerformanceChart = dynamic(
+  () => import("@/components/dashboard/DashboardCharts").then((m) => m.TrendPerformanceChart),
+  { ssr: false, loading: ChartFallback }
+);
+const FleetUtilDoughnutChart = dynamic(
+  () => import("@/components/dashboard/DashboardCharts").then((m) => m.FleetUtilDoughnutChart),
+  { ssr: false, loading: ChartFallback }
+);
+const CostBreakdownDoughnutChart = dynamic(
+  () => import("@/components/dashboard/DashboardCharts").then((m) => m.CostBreakdownDoughnutChart),
+  { ssr: false, loading: ChartFallback }
+);
+const PlantComparisonBarChart = dynamic(
+  () => import("@/components/dashboard/DashboardCharts").then((m) => m.PlantComparisonBarChart),
+  { ssr: false, loading: ChartFallback }
+);
 
 type DatePreset =
   | "TODAY"

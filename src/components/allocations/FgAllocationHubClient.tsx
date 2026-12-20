@@ -23,7 +23,6 @@ import {
   AlertCircle,
   Package,
 } from "lucide-react";
-import * as XLSX from "xlsx";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { TablePagination, usePagination } from "@/components/ui/TablePagination";
 
@@ -276,7 +275,8 @@ export function FgAllocationHubClient({
   };
 
   // Excel Export
-  const handleExportExcel = () => {
+  const handleExportExcel = async () => {
+    const XLSX = await import("xlsx");
     const targetData =
       selectedIds.length > 0
         ? filteredRequests.filter((r) => selectedIds.includes(r.id))

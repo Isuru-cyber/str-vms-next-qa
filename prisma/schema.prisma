@@ -342,6 +342,7 @@ model VehicleRequest {
   @@index([subOperationId], map: "idx_vr_sub_operation_id")
   @@index([requesterId], map: "idx_vr_requester_id")
   @@index([requiredDate], map: "idx_vr_required_date")
+  @@index([status, requiredDate], map: "idx_vr_status_required_date")
   @@index([createdAt], map: "idx_vr_created_at")
   @@map("vehicle_requests")
 }
@@ -400,6 +401,7 @@ model DeliveryTrip {
   @@index([vehicleId], map: "idx_dt_vehicle_id")
   @@index([driverId], map: "idx_dt_driver_id")
   @@index([createdAt], map: "idx_dt_created_at")
+  @@index([status, createdAt], map: "idx_dt_status_created_at")
   @@index([deliveryWindow], map: "idx_dt_delivery_window")
   @@index([planningType], map: "idx_dt_planning_type")
   @@map("delivery_trips")

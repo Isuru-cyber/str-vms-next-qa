@@ -24,7 +24,6 @@ import {
   Eye,
   Lock,
 } from "lucide-react";
-import * as XLSX from "xlsx";
 import { formatNumber } from "@/lib/utils";
 import { TablePagination, usePagination } from "@/components/ui/TablePagination";
 
@@ -460,7 +459,8 @@ export const RouteRegistry: React.FC<RouteRegistryProps> = ({
     }
   };
 
-  const handleExportExcel = () => {
+  const handleExportExcel = async () => {
+    const XLSX = await import("xlsx");
     const rows = filteredRoutes.map((rt) => ({
       "Route Code": rt.routeCode,
       "Route Name": rt.routeName,
