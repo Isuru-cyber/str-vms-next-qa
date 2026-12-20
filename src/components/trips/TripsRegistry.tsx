@@ -51,6 +51,13 @@ interface TripItem {
     routeName: string;
     routeCode: string;
   } | null;
+  allocationMode?: string | null;
+  paymentBasis?: string | null;
+  pickupVehicleNo?: string | null;
+  pickupVehicleType?: string | null;
+  pickupDriverName?: string | null;
+  pickupDriverMobile?: string | null;
+  pickupPartyName?: string | null;
   gatePasses?: Array<{
     id: number;
     gatePassNo: string;

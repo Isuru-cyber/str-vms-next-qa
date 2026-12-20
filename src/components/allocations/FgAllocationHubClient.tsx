@@ -21,6 +21,7 @@ import {
   Plus,
   Save,
   AlertCircle,
+  Package,
 } from "lucide-react";
 import * as XLSX from "xlsx";
 import { StatusBadge } from "@/components/ui/StatusBadge";
@@ -170,8 +171,8 @@ export function FgAllocationHubClient({
         const cust = (r.toLocation?.code || "").toLowerCase();
         const reqBy = (r.requester?.name || "").toLowerCase();
         const tripNo = (r.tripRequests?.[0]?.trip?.tripNo || "").toLowerCase();
-        const vPlate = (r.tripRequests?.[0]?.trip?.vehicle?.vehicleNumber || "").toLowerCase();
-        const dName = (r.tripRequests?.[0]?.trip?.driver?.name || "").toLowerCase();
+        const vPlate = (r.tripRequests?.[0]?.trip?.vehicle?.vehicleNumber || r.tripRequests?.[0]?.trip?.pickupVehicleNo || "").toLowerCase();
+        const dName = (r.tripRequests?.[0]?.trip?.driver?.name || r.tripRequests?.[0]?.trip?.pickupDriverName || "").toLowerCase();
         const rCode = (r.tripRequests?.[0]?.trip?.route?.routeCode || "").toLowerCase();
 
         if (
@@ -303,8 +304,8 @@ export function FgAllocationHubClient({
       "Requested By": r.requester?.name || "-",
       "Submitted At": r.createdAt ? new Date(r.createdAt).toLocaleString() : "-",
       "Trip ID": r.tripRequests?.[0]?.trip?.tripNo || "-",
-      "Vehicle Plate": r.tripRequests?.[0]?.trip?.vehicle?.vehicleNumber || "-",
-      "Assigned Driver": r.tripRequests?.[0]?.trip?.driver?.name || "-",
+      "Vehicle Plate": r.tripRequests?.[0]?.trip?.vehicle?.vehicleNumber || r.tripRequests?.[0]?.trip?.pickupVehicleNo || "-",
+      "Assigned Driver": r.tripRequests?.[0]?.trip?.driver?.name || r.tripRequests?.[0]?.trip?.pickupDriverName || "-",
       "Route ID": r.tripRequests?.[0]?.trip?.route?.routeCode || "-",
       "Status": r.status,
     }));
