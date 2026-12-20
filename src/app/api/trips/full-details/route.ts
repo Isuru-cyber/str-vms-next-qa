@@ -90,11 +90,15 @@ export async function GET(request: NextRequest) {
       where.status = status;
     }
 
-    // 8. Text Search
+    // 8. Text Search (includes Invoice No, Pickup, Locations, Cargo)
     if (search && search.trim()) {
       const q = search.trim();
       where.OR = [
         { tripNo: { contains: q, mode: "insensitive" } },
+        { pickupVehicleNo: { contains: q, mode: "insensitive" } },
+        { pickupDriverName: { contains: q, mode: "insensitive" } },
+        { pickupPartyName: { contains: q, mode: "insensitive" } },
+        { adminRemarks: { contains: q, mode: "insensitive" } },
         { vehicle: { vehicleNumber: { contains: q, mode: "insensitive" } } },
         { driver: { name: { contains: q, mode: "insensitive" } } },
         { route: { routeName: { contains: q, mode: "insensitive" } } },
@@ -102,7 +106,13 @@ export async function GET(request: NextRequest) {
           tripRequests: {
             some: {
               request: {
-                requestCode: { contains: q, mode: "insensitive" },
+                OR: [
+                  { requestCode: { contains: q, mode: "insensitive" } },
+                  { invoiceNumbers: { contains: q, mode: "insensitive" } },
+                  { itemDescription: { contains: q, mode: "insensitive" } },
+                  { fromLocation: { locationName: { contains: q, mode: "insensitive" } } },
+                  { toLocation: { locationName: { contains: q, mode: "insensitive" } } },
+                ],
               },
             },
           },

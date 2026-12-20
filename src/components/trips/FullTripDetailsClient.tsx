@@ -99,6 +99,8 @@ export function FullTripDetailsClient({
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(lastDay).padStart(2, "0")}`;
   });
   const [search, setSearch] = useState("");
+  const [invoiceFilter, setInvoiceFilter] = useState("");
+  const [locationFilter, setLocationFilter] = useState("");
   const [selectedPlant, setSelectedPlant] = useState("ALL");
   const [selectedVehicle, setSelectedVehicle] = useState("ALL");
   const [selectedPaymentBasis, setSelectedPaymentBasis] = useState("ALL");
@@ -147,6 +149,8 @@ export function FullTripDetailsClient({
   const activeAdvancedFiltersCount = useMemo(() => {
     let count = 0;
     if (search.trim()) count++;
+    if (invoiceFilter.trim()) count++;
+    if (locationFilter.trim()) count++;
     if (selectedPlant !== "ALL") count++;
     if (selectedVehicle !== "ALL") count++;
     if (selectedPaymentBasis !== "ALL") count++;
@@ -157,6 +161,8 @@ export function FullTripDetailsClient({
     return count;
   }, [
     search,
+    invoiceFilter,
+    locationFilter,
     selectedPlant,
     selectedVehicle,
     selectedPaymentBasis,
@@ -216,6 +222,8 @@ export function FullTripDetailsClient({
     const firstDay = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split("T")[0];
     const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).toISOString().split("T")[0];
     setSearch("");
+    setInvoiceFilter("");
+    setLocationFilter("");
     setSelectedPlant("ALL");
     setSelectedVehicle("ALL");
     setSelectedPaymentBasis("ALL");
@@ -308,16 +316,25 @@ export function FullTripDetailsClient({
   // Filtered trips computation
   const filteredTrips = useMemo(() => {
     return trips.filter((t) => {
-      // 1. Text Search
+      // 1. Text Search (Trip, Plate, Driver, Route, Req, Invoice No, Location, Cargo, GP)
       if (search.trim()) {
         const q = search.trim().toLowerCase();
         const tripNoMatch = (t.tripNo || "").toLowerCase().includes(q);
         const vehMatch = (t.vehicle?.vehicleNumber || t.pickupVehicleNo || "").toLowerCase().includes(q);
         const drvMatch = (t.driver?.name || t.pickupDriverName || t.pickupPartyName || "").toLowerCase().includes(q);
         const routeMatch = (t.route?.routeName || "").toLowerCase().includes(q);
-        const reqMatch = (t.tripRequests || []).some((tr: any) =>
-          (tr.request?.requestCode || "").toLowerCase().includes(q)
-        );
+        const reqMatch = (t.tripRequests || []).some((tr: any) => {
+          const r = tr.request;
+          if (!r) return false;
+          return (
+            (r.requestCode || "").toLowerCase().includes(q) ||
+            (r.invoiceNumbers || "").toLowerCase().includes(q) ||
+            (r.itemDescription || "").toLowerCase().includes(q) ||
+            (r.fromLocation?.locationName || "").toLowerCase().includes(q) ||
+            (r.toLocation?.locationName || "").toLowerCase().includes(q) ||
+            (r.requester?.name || "").toLowerCase().includes(q)
+          );
+        });
         const remarksMatch = (t.adminRemarks || "").toLowerCase().includes(q);
         const gpMatch = (t.gatePasses || []).some((g: any) =>
           (g.gatePassNo || "").toLowerCase().includes(q)
@@ -333,6 +350,29 @@ export function FullTripDetailsClient({
         ) {
           return false;
         }
+      }
+
+      // 1B. Dedicated Invoice Number Filter
+      if (invoiceFilter.trim()) {
+        const invQ = invoiceFilter.trim().toLowerCase();
+        const hasInv = (t.tripRequests || []).some((tr: any) =>
+          (tr.request?.invoiceNumbers || "").toLowerCase().includes(invQ)
+        );
+        if (!hasInv) return false;
+      }
+
+      // 1C. Dedicated Origin / Destination / Route Filter
+      if (locationFilter.trim()) {
+        const locQ = locationFilter.trim().toLowerCase();
+        const routeHit = (t.route?.routeName || "").toLowerCase().includes(locQ);
+        const reqLocHit = (t.tripRequests || []).some((tr: any) => {
+          const r = tr.request;
+          return (
+            (r?.fromLocation?.locationName || "").toLowerCase().includes(locQ) ||
+            (r?.toLocation?.locationName || "").toLowerCase().includes(locQ)
+          );
+        });
+        if (!routeHit && !reqLocHit) return false;
       }
 
       // 2. Plant Filter
@@ -710,37 +750,34 @@ export function FullTripDetailsClient({
             </select>
           </div>
 
-          {/* From Date */}
-          <div className="flex items-center gap-1 text-xs">
-            <span className="text-[11px] font-semibold text-slate-500">From:</span>
-            <input
-              type="date"
-              value={startDate}
-              onChange={(e) => {
-                setDateRangePreset("CUSTOM");
-                setStartDate(e.target.value);
-              }}
-              className="bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs text-slate-700 outline-none focus:ring-1 focus:ring-indigo-500 w-[125px]"
-            />
-          </div>
+          {/* From & To Date (Only visible when Custom Range is selected) */}
+          {dateRangePreset === "CUSTOM" && (
+            <>
+              <div className="flex items-center gap-1 text-xs">
+                <span className="text-[11px] font-semibold text-slate-500">From:</span>
+                <input
+                  type="date"
+                  value={startDate}
+                  onChange={(e) => setStartDate(e.target.value)}
+                  className="bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs text-slate-700 outline-none focus:ring-1 focus:ring-indigo-500 w-[125px]"
+                />
+              </div>
 
-          {/* To Date */}
-          <div className="flex items-center gap-1 text-xs">
-            <span className="text-[11px] font-semibold text-slate-500">To:</span>
-            <input
-              type="date"
-              value={endDate}
-              onChange={(e) => {
-                setDateRangePreset("CUSTOM");
-                setEndDate(e.target.value);
-              }}
-              className="bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs text-slate-700 outline-none focus:ring-1 focus:ring-indigo-500 w-[125px]"
-            />
-          </div>
+              <div className="flex items-center gap-1 text-xs">
+                <span className="text-[11px] font-semibold text-slate-500">To:</span>
+                <input
+                  type="date"
+                  value={endDate}
+                  onChange={(e) => setEndDate(e.target.value)}
+                  className="bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs text-slate-700 outline-none focus:ring-1 focus:ring-indigo-500 w-[125px]"
+                />
+              </div>
+            </>
+          )}
 
           {/* Quick Search Input + Search Button */}
           <div className="flex items-center gap-1">
-            <div className="relative w-40 sm:w-48">
+            <div className="relative w-40 sm:w-52">
               <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
@@ -752,7 +789,7 @@ export function FullTripDetailsClient({
                 onKeyDown={(e) => {
                   if (e.key === "Enter") handleRefreshData();
                 }}
-                placeholder="Search trip, plate, req..."
+                placeholder="Search trip, inv, plate, req..."
                 className="w-full h-7 pl-7 pr-2 rounded-lg border border-slate-300 text-xs focus:ring-1 focus:ring-indigo-500 outline-none bg-slate-50/70"
               />
             </div>
@@ -881,21 +918,38 @@ export function FullTripDetailsClient({
       {showAdvancedFilters && (
         <div className="bg-white rounded-xl border border-indigo-200 p-2.5 shadow-xs shrink-0 animate-in fade-in duration-150">
           <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-8 gap-2 text-xs">
-            {/* 1. Search */}
-            <div className="col-span-2">
+            {/* 1. Invoice No Filter */}
+            <div>
               <label className="block text-[10px] font-bold text-slate-500 mb-0.5">
-                Search (Trip/Plate/Driver/Req/GP)
+                Invoice No
               </label>
-              <div className="relative">
-                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2 top-2" />
-                <input
-                  type="text"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Type keywords..."
-                  className="w-full pl-7 pr-2 py-1 rounded-lg border border-slate-300 text-xs focus:ring-1 focus:ring-indigo-500 outline-none"
-                />
-              </div>
+              <input
+                type="text"
+                value={invoiceFilter}
+                onChange={(e) => {
+                  setInvoiceFilter(e.target.value);
+                  setCurrentPage(1);
+                }}
+                placeholder="e.g. INV-10023"
+                className="w-full px-2 py-1 rounded-lg border border-slate-300 text-xs focus:ring-1 focus:ring-indigo-500 outline-none"
+              />
+            </div>
+
+            {/* 1B. Origin / Destination Filter */}
+            <div>
+              <label className="block text-[10px] font-bold text-slate-500 mb-0.5">
+                Origin / Destination
+              </label>
+              <input
+                type="text"
+                value={locationFilter}
+                onChange={(e) => {
+                  setLocationFilter(e.target.value);
+                  setCurrentPage(1);
+                }}
+                placeholder="Location or route..."
+                className="w-full px-2 py-1 rounded-lg border border-slate-300 text-xs focus:ring-1 focus:ring-indigo-500 outline-none"
+              />
             </div>
 
             {/* 2. Plant */}
