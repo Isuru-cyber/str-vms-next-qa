@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -64,6 +64,30 @@ export default function EditRequestForm({
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [formRules, setFormRules] = useState({
+    cbmBoxFactor: 0.021,
+    requireMtr: false,
+    requireBoxCount: true,
+    requireKg: true,
+    requireInvoiceNo: false,
+  });
+
+  useEffect(() => {
+    fetch('/api/settings/system-rules')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.success && d.rules) {
+          setFormRules({
+            cbmBoxFactor: Number(d.rules.cbmBoxFactor) || 0.021,
+            requireMtr: Boolean(d.rules.requireMtr),
+            requireBoxCount: d.rules.requireBoxCount !== false,
+            requireKg: d.rules.requireKg !== false,
+            requireInvoiceNo: Boolean(d.rules.requireInvoiceNo),
+          });
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const todayStr = new Date().toISOString().split('T')[0];
   const isSelectedDateToday = requiredDate === todayStr;
@@ -368,7 +392,7 @@ export default function EditRequestForm({
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div>
             <label className="block text-xs font-bold text-gray-700 mb-1.5">
-              Total Weight (KG) <span className="text-rose-500">*</span>
+              Total Weight (KG) {formRules.requireKg && <span className="text-rose-500">*</span>}
             </label>
             <input
               type="number"
@@ -376,14 +400,14 @@ export default function EditRequestForm({
               min="0"
               value={requiredKg}
               onChange={(e) => setRequiredKg(e.target.value)}
-              required
+              required={formRules.requireKg}
               className="w-full px-3.5 py-2 text-xs tabular-nums font-medium rounded-xl border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
             />
           </div>
 
           <div>
             <label className="block text-xs font-bold text-gray-700 mb-1.5">
-              Meters (MTR) <span className="text-[10px] font-normal text-gray-400">(Optional)</span>
+              Meters (MTR) {formRules.requireMtr ? <span className="text-rose-500">*</span> : <span className="text-[10px] font-normal text-gray-400">(Optional)</span>}
             </label>
             <input
               type="number"
@@ -391,6 +415,7 @@ export default function EditRequestForm({
               min="0"
               value={requiredMtr}
               onChange={(e) => setRequiredMtr(e.target.value)}
+              required={formRules.requireMtr}
               placeholder="0.00"
               className="w-full px-3.5 py-2 text-xs tabular-nums font-medium rounded-xl border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
             />
@@ -398,7 +423,7 @@ export default function EditRequestForm({
 
           <div>
             <label className="block text-xs font-bold text-gray-700 mb-1.5">
-              Total Volume (CBM) <span className="text-[10px] font-semibold text-indigo-600">(Auto: 0.021/box)</span>
+              Total Volume (CBM) <span className="text-[10px] font-semibold text-indigo-600">(Auto: {formRules.cbmBoxFactor}/box)</span>
             </label>
             <input
               type="number"
@@ -413,7 +438,7 @@ export default function EditRequestForm({
 
           <div>
             <label className="block text-xs font-bold text-gray-700 mb-1.5">
-              Box / Carton Count <span className="text-rose-500">*</span>
+              Box / Carton Count {formRules.requireBoxCount && <span className="text-rose-500">*</span>}
             </label>
             <input
               type="number"
@@ -423,9 +448,9 @@ export default function EditRequestForm({
                 const val = e.target.value;
                 setBoxCount(val);
                 const n = parseInt(val, 10);
-                setRequiredCbm(!isNaN(n) && n > 0 ? (n * 0.021).toFixed(3) : "0.000");
+                setRequiredCbm(!isNaN(n) && n > 0 ? (n * formRules.cbmBoxFactor).toFixed(3) : "0.000");
               }}
-              required
+              required={formRules.requireBoxCount}
               className="w-full px-3.5 py-2 text-xs tabular-nums font-medium rounded-xl border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
             />
           </div>

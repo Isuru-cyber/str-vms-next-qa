@@ -986,6 +986,9 @@ export function FullTripDetailsClient({
                   <th className="sticky top-0 z-20 bg-slate-200 text-slate-800 font-bold uppercase text-[10px] tracking-wider border-b-2 border-slate-400 border-r border-slate-300 bg-clip-padding py-2.5 px-3.5 min-w-[100px] text-right whitespace-nowrap">
                     Volume
                   </th>
+                  <th className="sticky top-0 z-20 bg-slate-200 text-slate-800 font-bold uppercase text-[10px] tracking-wider border-b-2 border-slate-400 border-r border-slate-300 bg-clip-padding py-2.5 px-3.5 min-w-[100px] text-right whitespace-nowrap">
+                    Meters (MTR)
+                  </th>
                   
                   {/* FLEET & DRIVER DETAILS (STRICT READ-ONLY) */}
                   <th className="sticky top-0 z-20 bg-slate-200 text-slate-800 font-bold uppercase text-[10px] tracking-wider border-b-2 border-slate-400 border-r border-slate-300 bg-clip-padding py-2.5 px-3.5 min-w-[140px] whitespace-nowrap">
@@ -1090,6 +1093,7 @@ export function FullTripDetailsClient({
                     const totalBoxes = reqList.reduce((s: number, r: any) => s + (Number(r.boxCount) || 0), 0);
                     const totalKg = reqList.reduce((s: number, r: any) => s + (Number(r.requiredKg) || 0), 0);
                     const totalCbm = reqList.reduce((s: number, r: any) => s + (Number(r.requiredCbm) || 0), 0);
+                    const totalMtr = reqList.reduce((s: number, r: any) => s + (Number(r.requiredMtr) || 0), 0);
                     const plants = Array.from(new Set(reqList.map((r: any) => r.plant?.code).filter(Boolean))).join(", ");
                     const origins = Array.from(new Set(reqList.map((r: any) => r.fromLocation?.locationName).filter(Boolean))).join("; ");
                     const destinations = Array.from(new Set(reqList.map((r: any) => r.toLocation?.locationName).filter(Boolean))).join("; ");
@@ -1182,6 +1186,11 @@ export function FullTripDetailsClient({
                         {/* Volume */}
                         <td className="py-2 px-3.5 text-right whitespace-nowrap text-slate-600 border-b border-r border-slate-200 bg-inherit">
                           {totalCbm ? `${formatNumber(totalCbm, 2)} cbm` : "-"}
+                        </td>
+
+                        {/* Meters (MTR) */}
+                        <td className="py-2 px-3.5 text-right whitespace-nowrap text-slate-600 border-b border-r border-slate-200 bg-inherit">
+                          {totalMtr > 0 ? `${formatNumber(totalMtr, 2)} mtr` : "-"}
                         </td>
 
                         {/* Vehicle Plate */}
@@ -1871,6 +1880,9 @@ export function FullTripDetailsClient({
                           </div>
                           <div>
                             Volume: <strong className="text-slate-800">{req.requiredCbm || 0} cbm</strong>
+                          </div>
+                          <div>
+                            Meters: <strong className="text-slate-800">{Number(req.requiredMtr || 0) > 0 ? `${req.requiredMtr} mtr` : "-"}</strong>
                           </div>
                           <div>
                             Requester: <strong className="text-slate-800">{req.requester?.name || "-"}</strong>

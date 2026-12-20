@@ -64,6 +64,13 @@ export async function PATCH(
       );
     }
 
+    if (trip.allocationMode === "PICKUP" || trip.paymentBasis === "PICKUP") {
+      return NextResponse.json(
+        { success: false, message: "External Pickup trips are dispatch records only and do not track KM or costing." },
+        { status: 400 }
+      );
+    }
+
     // Month-End Lock Protection
     const lockConfig = await getTripLockConfig();
     const refRaw = trip.completedAt || trip.updatedAt || trip.createdAt;

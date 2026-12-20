@@ -222,6 +222,7 @@ export function RequestsRegistryClient({
       "Item Description": r.itemDescription,
       "Quantity (KG)": Number(r.requiredKg) || 0,
       "Volume (CBM)": Number((Number(r.requiredCbm) || 0).toFixed(3)),
+      "Meters (MTR)": Number((Number(r.requiredMtr) || 0).toFixed(2)),
       "Box Count": r.boxCount || 0,
       "Invoice Numbers": r.invoiceNumbers || "-",
       "Required Date": r.requiredDate ? new Date(r.requiredDate).toISOString().slice(0, 10) : "",
@@ -230,8 +231,8 @@ export function RequestsRegistryClient({
       "Requested By": r.requester?.name || "-",
       "Submitted At": r.createdAt ? new Date(r.createdAt).toLocaleString() : "-",
       "Trip ID": r.tripRequests?.[0]?.trip?.tripNo || "-",
-      "Vehicle Plate": r.tripRequests?.[0]?.trip?.vehicle?.vehicleNumber || "-",
-      "Assigned Driver": r.tripRequests?.[0]?.trip?.driver?.name || "-",
+      "Vehicle Plate": r.tripRequests?.[0]?.trip?.vehicle?.vehicleNumber || r.tripRequests?.[0]?.trip?.pickupVehicleNo || "-",
+      "Assigned Driver": r.tripRequests?.[0]?.trip?.driver?.name || r.tripRequests?.[0]?.trip?.pickupDriverName || r.tripRequests?.[0]?.trip?.pickupPartyName || "-",
       "Route ID": r.tripRequests?.[0]?.trip?.route?.routeCode || "-",
       "Status": r.status,
     }));
@@ -387,6 +388,7 @@ export function RequestsRegistryClient({
                 <th className="px-2.5 py-2.5 whitespace-nowrap border-r border-slate-300 text-right min-w-[65px] max-w-[80px]">BOX</th>
                 <th className="px-2.5 py-2.5 whitespace-nowrap border-r border-slate-300 text-right min-w-[90px] max-w-[110px]">WEIGHT (KG)</th>
                 <th className="px-2.5 py-2.5 whitespace-nowrap border-r border-slate-300 text-right min-w-[85px] max-w-[105px]">VOLUME (CBM)</th>
+                <th className="px-2.5 py-2.5 whitespace-nowrap border-r border-slate-300 text-right min-w-[80px] max-w-[100px]">METERS (MTR)</th>
                 <th className="px-2.5 py-2.5 whitespace-nowrap border-r border-slate-300 text-center min-w-[130px] max-w-[150px]">REQUIRED SCHEDULE</th>
                 <th className="px-2.5 py-2.5 whitespace-nowrap border-r border-slate-300 text-center min-w-[100px] max-w-[120px]">TRIP ID</th>
                 <th className="px-2.5 py-2.5 whitespace-nowrap border-r border-slate-300 text-center min-w-[120px] max-w-[140px]">VEHICLE PLATE</th>
@@ -399,7 +401,7 @@ export function RequestsRegistryClient({
             <tbody className="divide-y divide-slate-100 text-xs">
               {filteredRequests.length === 0 ? (
                 <tr>
-                  <td colSpan={17} className="py-10 text-center text-slate-400">
+                  <td colSpan={18} className="py-10 text-center text-slate-400">
                     <p className="font-semibold text-slate-600">No requests found matching current filters.</p>
                     <p className="text-xs text-slate-400 mt-1">Try clearing filters or selecting another status.</p>
                   </td>
@@ -420,10 +422,10 @@ export function RequestsRegistryClient({
                   const assignedTrip = req.tripRequests?.[0]?.trip;
                   const tripId = req.tripRequests?.[0]?.tripId;
                   const tripNo = assignedTrip?.tripNo;
-                  const vehiclePlate = assignedTrip?.vehicle?.vehicleNumber;
-                  const vehicleType = assignedTrip?.vehicle?.vehicleType;
-                  const driverName = assignedTrip?.driver?.name;
-                  const driverMobile = assignedTrip?.driver?.mobile;
+                  const vehiclePlate = assignedTrip?.vehicle?.vehicleNumber || assignedTrip?.pickupVehicleNo;
+                  const vehicleType = assignedTrip?.vehicle?.vehicleType || assignedTrip?.pickupVehicleType;
+                  const driverName = assignedTrip?.driver?.name || assignedTrip?.pickupDriverName || assignedTrip?.pickupPartyName;
+                  const driverMobile = assignedTrip?.driver?.mobile || assignedTrip?.pickupDriverMobile;
                   const routeCode = assignedTrip?.route?.routeCode;
                   const routeName = assignedTrip?.route?.routeName;
 
@@ -494,6 +496,11 @@ export function RequestsRegistryClient({
                       {/* Volume (CBM) */}
                       <td className="px-2.5 py-2.5 tabular-nums font-semibold text-right text-slate-800 border-r border-slate-100 whitespace-nowrap min-w-[85px] max-w-[105px]">
                         {Number(req.requiredCbm || 0).toFixed(3)}
+                      </td>
+
+                      {/* Meters (MTR) */}
+                      <td className="px-2.5 py-2.5 tabular-nums font-semibold text-right text-slate-700 border-r border-slate-100 whitespace-nowrap min-w-[80px] max-w-[100px]">
+                        {Number(req.requiredMtr || 0) > 0 ? Number(req.requiredMtr).toLocaleString(undefined, { maximumFractionDigits: 2 }) : "-"}
                       </td>
 
                       {/* Required Schedule */}

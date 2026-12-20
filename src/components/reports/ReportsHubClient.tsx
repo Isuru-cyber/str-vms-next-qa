@@ -476,6 +476,7 @@ export function ReportsHubClient({
     const allocatedOrCompleted = filteredReqs.filter((r) => ['ALLOCATED', 'COMPLETED', 'FINALIZED', 'CLOSED'].includes(r.status));
     const totalCbm = allocatedOrCompleted.reduce((sum, r) => sum + Number(r.requiredCbm || 0), 0);
     const totalKg = allocatedOrCompleted.reduce((sum, r) => sum + Number(r.requiredKg || 0), 0);
+    const totalMtr = allocatedOrCompleted.reduce((sum, r) => sum + Number(r.requiredMtr || 0), 0);
 
     const plantDemandMap: Record<string, any> = {};
     initialPlants.forEach((p) => {
@@ -484,6 +485,7 @@ export function ReportsHubClient({
         total_requests: 0,
         total_cbm: 0,
         total_kg: 0,
+        total_mtr: 0,
         urgent_requests: 0,
         completed_requests: 0,
       };
@@ -497,6 +499,7 @@ export function ReportsHubClient({
           total_requests: 0,
           total_cbm: 0,
           total_kg: 0,
+          total_mtr: 0,
           urgent_requests: 0,
           completed_requests: 0,
         };
@@ -504,6 +507,7 @@ export function ReportsHubClient({
       plantDemandMap[pCode].total_requests += 1;
       plantDemandMap[pCode].total_cbm += Number(r.requiredCbm || 0);
       plantDemandMap[pCode].total_kg += Number(r.requiredKg || 0);
+      plantDemandMap[pCode].total_mtr += Number(r.requiredMtr || 0);
       if (['URGENT', 'CRITICAL'].includes(r.urgency?.toUpperCase())) {
         plantDemandMap[pCode].urgent_requests += 1;
       }
@@ -517,6 +521,7 @@ export function ReportsHubClient({
       completedRequests,
       totalCbm,
       totalKg,
+      totalMtr,
       plantDemandSummary: Object.values(plantDemandMap).sort((a, b) => b.total_requests - a.total_requests),
     };
   }, [initialRequests, initialPlants, dateRangeMode, selectedMonth, customFrom, customTo]);
@@ -663,6 +668,7 @@ export function ReportsHubClient({
           'To',
           'Item Description',
           'Weight (KG)',
+          'Meters (MTR)',
           'Trip No',
           'Vehicle',
           'Share %',
@@ -676,6 +682,7 @@ export function ReportsHubClient({
           rc.to_name,
           rc.item_description,
           rc.kg.toFixed(0),
+          Number(rc.mtr || 0).toFixed(2),
           rc.trip_no,
           rc.vehicle_number,
           rc.share_pct + '%',
@@ -823,12 +830,13 @@ export function ReportsHubClient({
       ]);
       exportToCsv('Fleet_Performance_Report', headers, rows);
     } else if (activeTab === 'demand') {
-      const headers = ['Plant', 'Total Requests', 'Volume (CBM)', 'Weight (KG)', 'Urgent Requests', 'Completed Requests'];
+      const headers = ['Plant', 'Total Requests', 'Volume (CBM)', 'Weight (KG)', 'Meters (MTR)', 'Urgent Requests', 'Completed Requests'];
       const rows = demandData.plantDemandSummary.map((p) => [
         p.plant_name,
         p.total_requests,
         p.total_cbm.toFixed(3),
         p.total_kg.toFixed(0),
+        Number(p.total_mtr || 0).toFixed(2),
         p.urgent_requests,
         p.completed_requests,
       ]);

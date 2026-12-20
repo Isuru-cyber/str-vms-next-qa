@@ -278,10 +278,10 @@ export default async function RequestDetailPage({
               <p className="text-xs text-slate-600">
                 Assigned Vehicle:{" "}
                 <strong className="text-slate-900 font-bold tracking-tight">
-                  {assignedTrip.vehicle?.vehicleNumber || "N/A"}
+                  {assignedTrip.vehicle?.vehicleNumber || assignedTrip.pickupVehicleNo || "N/A"}
                 </strong>
                 {assignedTrip.vehicle?.vehicleType ? ` (${assignedTrip.vehicle.vehicleType})` : ""} &bull; Driver:{" "}
-                <strong className="text-slate-900">{assignedTrip.driver?.name || "N/A"}</strong>
+                <strong className="text-slate-900">{assignedTrip.driver?.name || assignedTrip.pickupDriverName || assignedTrip.pickupPartyName || "N/A"}</strong>
                 {assignedTrip.driver?.mobile ? ` (${assignedTrip.driver.mobile})` : ""}
               </p>
             </div>
@@ -424,6 +424,22 @@ export default async function RequestDetailPage({
                   <span className="text-xs font-bold text-slate-500 uppercase">cbm</span>
                 </div>
                 <span className="text-xs text-slate-400 block">Calculated Cube</span>
+              </div>
+
+              {/* Meters (MTR) */}
+              <div className="p-3.5 rounded-xl bg-slate-50/80 border border-slate-200/80 space-y-1">
+                <div className="flex items-center justify-between text-slate-400">
+                  <span className="text-[11px] font-bold uppercase tracking-wider">Meters (MTR)</span>
+                </div>
+                <div className="flex items-baseline gap-1 pt-0.5">
+                  <span className="text-xl font-bold text-slate-900 tracking-tight tabular-nums">
+                    {Number(request.requiredMtr || 0) > 0 ? formatNumber(request.requiredMtr, 2) : "—"}
+                  </span>
+                  {Number(request.requiredMtr || 0) > 0 && (
+                    <span className="text-xs font-bold text-slate-500 uppercase">mtr</span>
+                  )}
+                </div>
+                <span className="text-xs text-slate-400 block">Total Fabric / Elastic Length</span>
               </div>
 
               {/* Box / Cartons */}
@@ -606,7 +622,7 @@ export default async function RequestDetailPage({
                     <div className="flex justify-between">
                       <span className="text-slate-500">Vehicle Plate:</span>
                       <strong className="text-slate-900 font-bold tracking-tight">
-                        {assignedTrip.vehicle?.vehicleNumber || "N/A"}
+                        {assignedTrip.vehicle?.vehicleNumber || assignedTrip.pickupVehicleNo || "N/A"}
                       </strong>
                     </div>
                     <div className="flex justify-between">
@@ -618,7 +634,7 @@ export default async function RequestDetailPage({
                     <div className="flex justify-between">
                       <span className="text-slate-500">Assigned Driver:</span>
                       <span className="font-medium text-slate-800">
-                        {assignedTrip.driver?.name || "N/A"}
+                        {assignedTrip.driver?.name || assignedTrip.pickupDriverName || assignedTrip.pickupPartyName || "N/A"}
                       </span>
                     </div>
                     <div className="flex justify-between items-center">

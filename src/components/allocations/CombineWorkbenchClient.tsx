@@ -980,6 +980,8 @@ export function CombineWorkbenchClient({
         const subOp = r.subOperation?.name || r.sub_operation_name || "Finished Goods";
         const cbm = Number(r.requiredCbm || 0).toFixed(2);
         const kg = Math.round(Number(r.requiredKg || 0)).toLocaleString();
+        const mtr = Number(r.requiredMtr || 0);
+        const mtrStr = mtr > 0 ? ` | ${mtr.toLocaleString()} MTR` : "";
         const reqName = r.requester?.name || "Requester";
         const reqEmail = r.requester?.email ? ` (${r.requester.email})` : "";
         const reqPerson = `${reqName}${reqEmail}`;
@@ -990,7 +992,7 @@ export function CombineWorkbenchClient({
           `   • Invoice No(s)     : ${invoiceText}`,
           `   • Route / Locations : ${origin} -> ${dest}`,
           `   • Sub-Operation     : ${subOp}`,
-          `   • Cargo Details     : ${cbm} CBM | ${kg} KG`,
+          `   • Cargo Details     : ${cbm} CBM | ${kg} KG${mtrStr}`,
           `   • Requested By      : ${reqPerson}`,
         ].join("\n");
       })
@@ -1009,21 +1011,22 @@ export function CombineWorkbenchClient({
       route_name: currentRouteName || "Combined Fleet Route",
       status: trip?.status || "ALLOCATED",
       planned_km: String(plannedKm || 0),
-      vehicle_number: trip?.vehicle?.vehicleNumber || "Unassigned",
-      vehicle_type: trip?.vehicle?.vehicleCategory || trip?.vehicle?.vehicleType || "Standard Fleet",
-      driver_name: trip?.driver?.name || "Assigned Driver",
+      vehicle_number: trip?.vehicle?.vehicleNumber || (trip as any)?.pickupVehicleNo || "Unassigned",
+      vehicle_type: trip?.vehicle?.vehicleCategory || trip?.vehicle?.vehicleType || (trip as any)?.pickupVehicleType || "Standard Fleet",
+      driver_name: trip?.driver?.name || (trip as any)?.pickupDriverName || (trip as any)?.pickupPartyName || "Assigned Driver",
       driver_nic: driverNicVal,
       drivernic: driverNicVal,
       driver_nic_id: driverNicVal,
       driver_nic_no: driverNicVal,
       driver_id: driverNicVal,
       nic: driverNicVal,
-      driver_mobile: trip?.driver?.mobile || "N/A",
-      drivermobile: trip?.driver?.mobile || "N/A",
-      driver_phone: trip?.driver?.mobile || "N/A",
+      driver_mobile: trip?.driver?.mobile || (trip as any)?.pickupDriverMobile || "N/A",
+      drivermobile: trip?.driver?.mobile || (trip as any)?.pickupDriverMobile || "N/A",
+      driver_phone: trip?.driver?.mobile || (trip as any)?.pickupDriverMobile || "N/A",
       driver_license: trip?.driver?.licenseNumber || trip?.driver?.license || "N/A",
       total_cbm: totalCbm.toFixed(2),
       total_kg: Math.round(totalKg).toLocaleString(),
+      total_mtr: includedRequests.reduce((s, r) => s + (Number((r as any).requiredMtr) || 0), 0).toLocaleString(),
       requests_breakdown: breakdownText || "No requests linked yet",
       plant_name: includedRequests[0]?.plant?.name || includedRequests[0]?.plantCode || "STR Plant",
       from_location: includedRequests[0]?.fromLocation?.locationName || "STR Plant Origin",

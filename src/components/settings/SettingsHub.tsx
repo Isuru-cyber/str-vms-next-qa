@@ -1499,6 +1499,9 @@ export function SettingsHub({
                   'required_time',
                   'rejection_reason',
                   'cancellation_reason',
+                  'total_kg',
+                  'total_cbm',
+                  'total_mtr',
                   'requests_breakdown',
                 ].map((token) => (
                   <button
@@ -1560,6 +1563,7 @@ export function SettingsHub({
                   .replace(/\{required_time\}/gi, '08:30 AM')
                   .replace(/\{total_kg\}/gi, '2,450')
                   .replace(/\{total_cbm\}/gi, '18.50')
+                  .replace(/\{total_mtr\}/gi, '12,500')
                   .replace(/\{requests_breakdown\}/gi, '• REQ-2026-0001 (500 KG / 4.2 CBM)\n• REQ-2026-0002 (1,950 KG / 14.3 CBM)')}
               </div>
             </div>

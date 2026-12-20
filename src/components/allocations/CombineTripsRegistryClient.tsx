@@ -532,17 +532,24 @@ export function CombineTripsRegistryClient({
 
                       {/* KM */}
                       <td className="px-2.5 py-1.5 text-right tabular-nums font-semibold text-slate-700 border-r border-slate-100 whitespace-nowrap">
-                        {km > 0 ? `${km.toFixed(1)} km` : "-"}
+                        {trip.allocationMode === "PICKUP" || trip.paymentBasis === "PICKUP"
+                          ? <span className="text-emerald-700 text-[10.5px]">— (Pickup)</span>
+                          : km > 0 ? `${km.toFixed(1)} km` : "-"}
                       </td>
 
                       {/* Vehicle */}
-                      <td className="px-2.5 py-1.5 font-medium text-slate-800 whitespace-nowrap border-r border-slate-100 min-w-[120px] truncate" title={trip.vehicle?.vehicleNumber || ""}>
-                        {trip.vehicle?.vehicleNumber || "-"}
+                      <td className="px-2.5 py-1.5 font-medium text-slate-800 whitespace-nowrap border-r border-slate-100 min-w-[120px] truncate" title={trip.vehicle?.vehicleNumber || trip.pickupVehicleNo || ""}>
+                        <span>{trip.vehicle?.vehicleNumber || trip.pickupVehicleNo || "-"}</span>
+                        {(trip.allocationMode === "PICKUP" || trip.paymentBasis === "PICKUP") && (
+                          <span className="ml-1.5 text-[9.5px] font-bold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            PICKUP
+                          </span>
+                        )}
                       </td>
 
                       {/* Driver */}
-                      <td className="px-2.5 py-1.5 font-medium text-slate-800 whitespace-nowrap border-r border-slate-100 min-w-[140px] truncate" title={trip.driver?.name || ""}>
-                        {trip.driver?.name || "-"}
+                      <td className="px-2.5 py-1.5 font-medium text-slate-800 whitespace-nowrap border-r border-slate-100 min-w-[140px] truncate" title={trip.driver?.name || trip.pickupDriverName || trip.pickupPartyName || ""}>
+                        {trip.driver?.name || trip.pickupDriverName || trip.pickupPartyName || "-"}
                       </td>
 
                       {/* Requests Count */}

@@ -305,13 +305,17 @@ export async function POST(req: NextRequest) {
 
         const existingForCheck = await prisma.deliveryTrip.findUnique({
           where: { id: Number(tripId) },
-          select: { paymentBasis: true, vehicle: { select: { ownershipType: true } } },
+          select: { allocationMode: true, paymentBasis: true, vehicle: { select: { ownershipType: true } } },
         });
+        const isPickupCheck =
+          existingForCheck?.allocationMode === "PICKUP" ||
+          existingForCheck?.paymentBasis === "PICKUP";
         const isAdhocCheck =
-          existingForCheck?.paymentBasis === "ADHOC" ||
-          existingForCheck?.vehicle?.ownershipType === "ADHOC" ||
-          existingForCheck?.vehicle?.ownershipType === "ADHOC_HIRED";
-        if (!isAdhocCheck) {
+          !isPickupCheck &&
+          (existingForCheck?.paymentBasis === "ADHOC" ||
+            existingForCheck?.vehicle?.ownershipType === "ADHOC" ||
+            existingForCheck?.vehicle?.ownershipType === "ADHOC_HIRED");
+        if (!isAdhocCheck && !isPickupCheck) {
           const kmError = await validateRouteKmForTrip(routeId ? Number(routeId) : null, validRequestIds, Number(plannedKm));
           if (kmError) {
             return NextResponse.json({ success: false, message: kmError }, { status: 400 });
@@ -321,13 +325,23 @@ export async function POST(req: NextRequest) {
         await prisma.$transaction(async (tx: any) => {
           // 1. Update Trip details
           const updateTripData: any = {};
-          if (routeId !== undefined) updateTripData.routeId = routeId ? Number(routeId) : null;
-          if (plannedKm !== undefined) updateTripData.plannedKm = Number(plannedKm);
-          if (adminRemarks !== undefined) updateTripData.adminRemarks = adminRemarks;
-          if (agreedCost !== undefined && agreedCost !== null && agreedCost !== "") {
-            updateTripData.totalTripCost = Number(agreedCost);
-            updateTripData.estimatedCost = Number(agreedCost);
-            updateTripData.actualCost = Number(agreedCost);
+          if (isPickupCheck) {
+            updateTripData.routeId = null;
+            updateTripData.plannedKm = 0;
+            updateTripData.totalTripCost = 0;
+            updateTripData.estimatedCost = 0;
+            updateTripData.actualCost = 0;
+            updateTripData.standardCost = 0;
+            if (adminRemarks !== undefined) updateTripData.adminRemarks = adminRemarks;
+          } else {
+            if (routeId !== undefined) updateTripData.routeId = routeId ? Number(routeId) : null;
+            if (plannedKm !== undefined) updateTripData.plannedKm = Number(plannedKm);
+            if (adminRemarks !== undefined) updateTripData.adminRemarks = adminRemarks;
+            if (agreedCost !== undefined && agreedCost !== null && agreedCost !== "") {
+              updateTripData.totalTripCost = Number(agreedCost);
+              updateTripData.estimatedCost = Number(agreedCost);
+              updateTripData.actualCost = Number(agreedCost);
+            }
           }
 
           await tx.deliveryTrip.update({
