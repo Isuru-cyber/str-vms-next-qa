@@ -92,6 +92,7 @@ export function ReportsHubClient({
   const monthTrips = useMemo(() => {
     return initialTrips.filter((t) => {
       if (!['COMPLETED', 'RECONCILED', 'FINALIZED', 'CLOSED'].includes(t.status)) return false;
+      if (t.allocationMode === 'PICKUP' || t.paymentBasis === 'PICKUP') return false;
       return matchesReportDateFilter(t.createdAt, dateRangeMode, selectedMonth, customFrom, customTo);
     });
   }, [initialTrips, dateRangeMode, selectedMonth, customFrom, customTo]);

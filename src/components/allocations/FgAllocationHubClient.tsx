@@ -499,7 +499,11 @@ export function FgAllocationHubClient({
       ? currentAllocRequests.map((r) => r.id)
       : currentAllocReq ? [currentAllocReq.id] : [];
 
-    if (reqIds.length === 0 || !modalRouteId) {
+    if (reqIds.length === 0) {
+      alert("No request selected.");
+      return;
+    }
+    if (singleFleetMode !== "PICKUP" && !modalRouteId) {
       alert("Please select a valid Corridor Route. If no route exists for this corridor, click 'Create New Route' to map the route first.");
       return;
     }
@@ -536,13 +540,10 @@ export function FgAllocationHubClient({
           pickupDriverName: singleFleetMode === "PICKUP" ? pickupDriverName.trim() : undefined,
           pickupDriverMobile: singleFleetMode === "PICKUP" ? pickupDriverMobile.trim() : undefined,
           pickupPartyName: singleFleetMode === "PICKUP" ? pickupPartyName.trim() : undefined,
-          routeId: modalRouteId,
-          plannedKm: Number(modalDistance) || 0,
+          routeId: singleFleetMode === "PICKUP" ? undefined : modalRouteId,
+          plannedKm: singleFleetMode === "PICKUP" ? 0 : Number(modalDistance) || 0,
           adminRemarks: modalRemarks,
-          agreedCost:
-            singleFleetMode === "ADHOC" || (singleFleetMode === "PICKUP" && singleAgreedCost !== "")
-              ? Number(singleAgreedCost)
-              : undefined,
+          agreedCost: singleFleetMode === "ADHOC" ? Number(singleAgreedCost) : undefined,
         }),
       });
 
@@ -597,10 +598,7 @@ export function FgAllocationHubClient({
           pickupDriverMobile: combineFleetMode === "PICKUP" ? combinePickupDriverMobile.trim() : undefined,
           pickupPartyName: combineFleetMode === "PICKUP" ? combinePickupPartyName.trim() : undefined,
           adminRemarks: combineRemarks,
-          agreedCost:
-            combineFleetMode === "ADHOC" || (combineFleetMode === "PICKUP" && combineAgreedCost !== "")
-              ? Number(combineAgreedCost)
-              : undefined,
+          agreedCost: combineFleetMode === "ADHOC" ? Number(combineAgreedCost) : undefined,
         }),
       });
 
@@ -1270,19 +1268,10 @@ export function FgAllocationHubClient({
                         className="w-full text-xs font-medium bg-white border border-emerald-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
                       />
                     </div>
-                    <div>
-                      <label className="block text-[11px] font-bold text-slate-700 mb-1">Agreed Cost (LKR, Opt.)</label>
-                      <input
-                        type="number"
-                        min="0"
-                        step="0.01"
-                        value={singleAgreedCost}
-                        onChange={(e) => setSingleAgreedCost(e.target.value)}
-                        placeholder="0"
-                        className="w-full text-xs font-bold bg-white border border-emerald-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-                      />
-                    </div>
                   </div>
+                  <p className="text-[11px] text-emerald-800/80">
+                    Recorded purely for dispatch &amp; gate tracking — excluded from freight costing &amp; KM metrics.
+                  </p>
                 </div>
               ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
@@ -1381,6 +1370,7 @@ export function FgAllocationHubClient({
                 </div>
               )}
 
+              {singleFleetMode !== "PICKUP" && (
               <div>
                 <div className="flex justify-between items-center mb-1.5">
                   <label className="block text-xs font-bold text-slate-700">
@@ -1473,8 +1463,10 @@ export function FgAllocationHubClient({
                   );
                 })()}
               </div>
+              )}
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+              <div className={`grid grid-cols-1 ${singleFleetMode !== "PICKUP" ? "sm:grid-cols-2" : ""} gap-5`}>
+                {singleFleetMode !== "PICKUP" && (
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1.5">
                     Distance (km)
@@ -1488,6 +1480,7 @@ export function FgAllocationHubClient({
                     title="Auto-filled from selected route"
                   />
                 </div>
+                )}
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1.5">
@@ -1673,19 +1666,10 @@ export function FgAllocationHubClient({
                         className="w-full text-xs font-medium bg-white border border-emerald-200 rounded-lg px-2.5 py-2"
                       />
                     </div>
-                    <div>
-                      <label className="block text-[11px] font-bold text-slate-700 mb-1">Agreed Cost (Opt.)</label>
-                      <input
-                        type="number"
-                        min="0"
-                        step="0.01"
-                        value={combineAgreedCost}
-                        onChange={(e) => setCombineAgreedCost(e.target.value)}
-                        placeholder="0"
-                        className="w-full text-xs font-bold bg-white border border-emerald-200 rounded-lg px-2.5 py-2"
-                      />
-                    </div>
                   </div>
+                  <p className="text-[10.5px] text-emerald-800/80">
+                    Recorded purely for dispatch tracking — excluded from freight costing &amp; KM metrics.
+                  </p>
                 </div>
               ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

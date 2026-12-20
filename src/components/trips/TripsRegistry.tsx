@@ -793,12 +793,18 @@ export const TripsRegistry: React.FC<TripsRegistryProps> = ({
 
                       {/* Route Distance (KM) */}
                       <td className="py-2.5 px-3 text-right text-xs text-gray-700 font-medium tabular-nums whitespace-nowrap">
-                        {formatNumber(plannedKmVal, 1)} KM
+                        {t.allocationMode === "PICKUP" || t.paymentBasis === "PICKUP"
+                          ? <span className="text-slate-400">—</span>
+                          : `${formatNumber(plannedKmVal, 1)} KM`}
                       </td>
 
                       {/* Actual Distance (KM) */}
                       <td className="py-2.5 px-3 text-right whitespace-nowrap tabular-nums">
-                        {hasActualKm ? (
+                        {t.allocationMode === "PICKUP" || t.paymentBasis === "PICKUP" ? (
+                          <span className="text-[11px] text-emerald-700 font-semibold">
+                            — (Pickup)
+                          </span>
+                        ) : hasActualKm ? (
                           <div className="inline-flex items-center gap-1.5 justify-end">
                             <span className="font-bold text-slate-900 text-xs">
                               {formatNumber(actualKmVal, 1)} KM
@@ -828,8 +834,8 @@ export const TripsRegistry: React.FC<TripsRegistryProps> = ({
                       {/* Action */}
                       <td className="py-2.5 px-3 w-36 text-right whitespace-nowrap pr-4">
                         <div className="flex items-center justify-end gap-1.5">
-                          {/* Enter / Edit Actual KM Button */}
-                          {canEnterOdometer && t.status !== "CANCELLED" && (
+                          {/* Enter / Edit Actual KM Button (hidden for External Pickup) */}
+                          {canEnterOdometer && t.status !== "CANCELLED" && t.allocationMode !== "PICKUP" && t.paymentBasis !== "PICKUP" && (
                             <button
                               type="button"
                               onClick={() => openKmModal(t)}

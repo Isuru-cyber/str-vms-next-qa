@@ -140,6 +140,7 @@ export function ExecutiveAnalyticsClient({
   const filteredTrips = useMemo(() => {
     return initialTrips.filter((trip) => {
       if (!["COMPLETED", "RECONCILED", "FINALIZED", "CLOSED"].includes(trip.status)) return false;
+      if (trip.allocationMode === "PICKUP" || trip.paymentBasis === "PICKUP") return false;
       const dateStr = trip.startDate || trip.createdAt;
       if (!matchesReportDateFilter(dateStr, dateRangeMode, selectedMonth, customFrom, customTo)) return false;
       if (selectedPlant) {

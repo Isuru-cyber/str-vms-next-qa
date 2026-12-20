@@ -37,8 +37,11 @@ export async function POST(req: NextRequest) {
       ? [Number(requestId)]
       : [];
 
-    if (targetRequestIds.length === 0 || !routeId) {
-      return NextResponse.json({ success: false, message: "Request and route are required." }, { status: 400 });
+    if (targetRequestIds.length === 0) {
+      return NextResponse.json({ success: false, message: "At least one request is required." }, { status: 400 });
+    }
+    if (!isPickup && !routeId) {
+      return NextResponse.json({ success: false, message: "Route is required." }, { status: 400 });
     }
     if (isPickup) {
       if (!pickupVehicleNo || !String(pickupVehicleNo).trim()) {
@@ -100,12 +103,11 @@ export async function POST(req: NextRequest) {
       }
 
       const paymentBasis = isPickup ? "PICKUP" : isAdhoc ? "ADHOC" : (targetVeh.paymentBasis || "KM_BASED");
-      const costValue =
-        (isAdhoc || isPickup) && agreedCost !== undefined && agreedCost !== null && agreedCost !== ""
-          ? Number(agreedCost)
-          : isPickup
-          ? 0
-          : null;
+      const costValue = isPickup
+        ? 0
+        : isAdhoc && agreedCost !== undefined && agreedCost !== null && agreedCost !== ""
+        ? Number(agreedCost)
+        : null;
 
       const tripNo = await generateNextTripNo(tx);
       const currentFuel = await ensureCurrentMonthFuelRate();
@@ -121,8 +123,8 @@ export async function POST(req: NextRequest) {
           pickupDriverName: isPickup && pickupDriverName ? String(pickupDriverName).trim() : null,
           pickupDriverMobile: isPickup && pickupDriverMobile ? String(pickupDriverMobile).trim() : null,
           pickupPartyName: isPickup && pickupPartyName ? String(pickupPartyName).trim() : null,
-          routeId: Number(routeId),
-          plannedKm: plannedKm ? Number(plannedKm) : 0,
+          routeId: routeId ? Number(routeId) : null,
+          plannedKm: isPickup ? 0 : plannedKm ? Number(plannedKm) : 0,
           status: "ASSIGNED",
           paymentBasis,
           dieselRateApplied: isAdhoc || isPickup ? null : currentFuel.dieselRate,

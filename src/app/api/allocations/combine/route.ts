@@ -226,7 +226,7 @@ export async function POST(req: NextRequest) {
         }
 
         let plannedKm = 0;
-        if (routeId) {
+        if (!isPickup && routeId) {
           const r = await prisma.route.findUnique({ where: { id: Number(routeId) } });
           if (r?.totalDistanceKm) {
             plannedKm = Number(r.totalDistanceKm);
@@ -234,12 +234,11 @@ export async function POST(req: NextRequest) {
         }
 
         const paymentBasis = isPickup ? "PICKUP" : isAdhoc ? "ADHOC" : (targetVeh?.paymentBasis || "KM_BASED");
-        const costValue =
-          (isAdhoc || isPickup) && agreedCost !== undefined && agreedCost !== null && agreedCost !== ""
-            ? Number(agreedCost)
-            : isPickup
-            ? 0
-            : null;
+        const costValue = isPickup
+          ? 0
+          : isAdhoc && agreedCost !== undefined && agreedCost !== null && agreedCost !== ""
+          ? Number(agreedCost)
+          : null;
 
         const currentFuel = await ensureCurrentMonthFuelRate();
 

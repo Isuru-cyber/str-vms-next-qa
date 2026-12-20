@@ -128,11 +128,10 @@ export function CostOperationReportsClient({
         return isVehicleMatched || t.paymentBasis === "FIXED" || v.paymentBasis === "FIXED";
       }
       if (operationType === "ADHOC") {
+        if (t.paymentBasis === "PICKUP" || t.allocationMode === "PICKUP") return false;
         return (
           isVehicleMatched ||
           t.paymentBasis === "ADHOC" ||
-          t.paymentBasis === "PICKUP" ||
-          t.allocationMode === "PICKUP" ||
           v.paymentBasis === "ADHOC" ||
           v.ownershipType === "ADHOC" ||
           t.transporterName

@@ -174,6 +174,7 @@ export function ExecutiveDashboardClient({
   const filteredTrips = useMemo(() => {
     return initialTrips.filter((t) => {
       if (t.status === "CANCELLED") return false;
+      if (t.allocationMode === "PICKUP" || t.paymentBasis === "PICKUP") return false;
       if (!inDateRange(t.createdAt)) return false;
       if (selectedPlantId !== "ALL") {
         const pid = Number(selectedPlantId);
