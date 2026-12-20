@@ -6,6 +6,11 @@ export interface SystemRulesConfig {
   varianceAlertKm: number;
   requireVarianceReason: boolean;
   enforceLeadTimeRule: boolean;
+  sidebarWidthPx: number;
+  sidebarFontSizePx: number;
+  sidebarSectionGapPx: number;
+  sidebarItemGapPx: number;
+  sidebarItemPaddingPx: number;
 }
 
 export const DEFAULT_SYSTEM_RULES: SystemRulesConfig = {
@@ -14,22 +19,38 @@ export const DEFAULT_SYSTEM_RULES: SystemRulesConfig = {
   varianceAlertKm: 10,
   requireVarianceReason: false,
   enforceLeadTimeRule: true,
+  sidebarWidthPx: 224,
+  sidebarFontSizePx: 12.5,
+  sidebarSectionGapPx: 12,
+  sidebarItemGapPx: 4,
+  sidebarItemPaddingPx: 6,
 };
+
+export const SYSTEM_RULE_KEYS = [
+  "default_max_rows",
+  "cbm_box_factor",
+  "variance_alert_km",
+  "require_variance_reason",
+  "enforce_lead_time_rule",
+  "sidebar_width_px",
+  "sidebar_font_size_px",
+  "sidebar_section_gap_px",
+  "sidebar_item_gap_px",
+  "sidebar_item_padding_px",
+];
+
+function clampNum(raw: string, min: number, max: number, fallback: number, isInt = false): number {
+  const v = isInt ? parseInt(raw, 10) : parseFloat(raw);
+  if (isNaN(v)) return fallback;
+  return Math.min(max, Math.max(min, v));
+}
 
 export async function getSystemRules(): Promise<SystemRulesConfig> {
   const rules: SystemRulesConfig = { ...DEFAULT_SYSTEM_RULES };
   try {
     const rows = await prisma.systemSetting.findMany({
       where: {
-        settingKey: {
-          in: [
-            "default_max_rows",
-            "cbm_box_factor",
-            "variance_alert_km",
-            "require_variance_reason",
-            "enforce_lead_time_rule",
-          ],
-        },
+        settingKey: { in: SYSTEM_RULE_KEYS },
       },
     });
     for (const r of rows) {
@@ -46,6 +67,16 @@ export async function getSystemRules(): Promise<SystemRulesConfig> {
         rules.requireVarianceReason = r.settingValue === "true" || r.settingValue === "1";
       } else if (r.settingKey === "enforce_lead_time_rule") {
         rules.enforceLeadTimeRule = r.settingValue !== "false" && r.settingValue !== "0";
+      } else if (r.settingKey === "sidebar_width_px") {
+        rules.sidebarWidthPx = clampNum(r.settingValue, 180, 320, DEFAULT_SYSTEM_RULES.sidebarWidthPx, true);
+      } else if (r.settingKey === "sidebar_font_size_px") {
+        rules.sidebarFontSizePx = clampNum(r.settingValue, 11, 15, DEFAULT_SYSTEM_RULES.sidebarFontSizePx);
+      } else if (r.settingKey === "sidebar_section_gap_px") {
+        rules.sidebarSectionGapPx = clampNum(r.settingValue, 4, 24, DEFAULT_SYSTEM_RULES.sidebarSectionGapPx, true);
+      } else if (r.settingKey === "sidebar_item_gap_px") {
+        rules.sidebarItemGapPx = clampNum(r.settingValue, 0, 12, DEFAULT_SYSTEM_RULES.sidebarItemGapPx, true);
+      } else if (r.settingKey === "sidebar_item_padding_px") {
+        rules.sidebarItemPaddingPx = clampNum(r.settingValue, 3, 12, DEFAULT_SYSTEM_RULES.sidebarItemPaddingPx, true);
       }
     }
   } catch (err) {

@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
+import { SystemConfigPanel } from './SystemConfigPanel';
 import {
   Users,
   Clock,
@@ -821,14 +822,14 @@ export function SettingsHub({
         {isCurrentSuperAdmin && (
           <button
             onClick={() => setActiveTab('system_rules')}
-            title="System Rules"
+            title="System Config"
             className={`px-3 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer ${
               activeTab === 'system_rules' ? 'bg-white shadow-xs text-indigo-700' : 'text-gray-600 hover:text-gray-900'
             }`}
           >
             <Sliders className="w-4 h-4 shrink-0" />
-            <span className="hidden 2xl:inline">System Rules</span>
-            <span className="hidden sm:inline 2xl:hidden">Rules</span>
+            <span className="hidden 2xl:inline">System Config</span>
+            <span className="hidden sm:inline 2xl:hidden">Config</span>
           </button>
         )}
         <button
@@ -1238,93 +1239,10 @@ export function SettingsHub({
       )}
 
       {/* ========================================================================= */}
-      {/* TAB 1C: SYSTEM RULES & GLOBAL PAGINATION DEFAULTS (SUPER ADMIN)          */}
+      {/* TAB 1C: SYSTEM CONFIG (COMPACT POINT-BY-POINT LIST, SUPER ADMIN)          */}
       {/* ========================================================================= */}
       {activeTab === 'system_rules' && isCurrentSuperAdmin && (
-        <form onSubmit={handleSaveSystemRules} className="bg-white rounded-2xl border border-gray-200 shadow-xs p-6 max-w-3xl space-y-5">
-          <div className="border-b border-gray-100 pb-3">
-            <h3 className="text-base font-bold text-gray-900">Global System Rules &amp; Display Limits</h3>
-            <p className="text-xs text-gray-500 mt-0.5">
-              Configure default table pagination, CBM box factor, odometer variance alerts, and request lead-time enforcement
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-            <div className="space-y-1.5">
-              <label className="font-bold text-gray-700 block">Default Max Rows Per Page</label>
-              <select
-                value={sysRules.defaultMaxRows}
-                onChange={(e) => setSysRules((p) => ({ ...p, defaultMaxRows: Number(e.target.value) }))}
-                className="w-full px-3 py-2.5 border border-gray-300 rounded-xl font-semibold bg-white"
-              >
-                <option value={25}>25 rows per page</option>
-                <option value={50}>50 rows per page (Recommended)</option>
-                <option value={100}>100 rows per page</option>
-                <option value={200}>200 rows per page</option>
-              </select>
-              <p className="text-[11px] text-gray-400">Users can still override per-table using the bottom pagination bar.</p>
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="font-bold text-gray-700 block">CBM Per Box Factor (m³)</label>
-              <input
-                type="number"
-                step="0.001"
-                min="0.001"
-                max="5"
-                value={sysRules.cbmBoxFactor}
-                onChange={(e) => setSysRules((p) => ({ ...p, cbmBoxFactor: Number(e.target.value) }))}
-                className="w-full px-3 py-2.5 border border-gray-300 rounded-xl font-mono font-bold"
-              />
-              <p className="text-[11px] text-gray-400">Standard factory carton factor: 0.021 CBM per box.</p>
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="font-bold text-gray-700 block">KM Variance Alert Threshold (KM)</label>
-              <input
-                type="number"
-                min="1"
-                max="500"
-                value={sysRules.varianceAlertKm}
-                onChange={(e) => setSysRules((p) => ({ ...p, varianceAlertKm: Number(e.target.value) }))}
-                className="w-full px-3 py-2.5 border border-gray-300 rounded-xl font-mono font-bold"
-              />
-              <p className="text-[11px] text-gray-400">Highlight trips when Actual KM deviates beyond this threshold.</p>
-            </div>
-
-            <div className="space-y-3 pt-2">
-              <label className="flex items-center gap-2.5 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={sysRules.requireVarianceReason}
-                  onChange={(e) => setSysRules((p) => ({ ...p, requireVarianceReason: e.target.checked }))}
-                  className="rounded text-indigo-600"
-                />
-                <span className="font-semibold text-gray-800">Require Variance Reason when Actual KM differs</span>
-              </label>
-
-              <label className="flex items-center gap-2.5 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={sysRules.enforceLeadTimeRule}
-                  onChange={(e) => setSysRules((p) => ({ ...p, enforceLeadTimeRule: e.target.checked }))}
-                  className="rounded text-indigo-600"
-                />
-                <span className="font-semibold text-gray-800">Enforce 1-Day Advance Request Lead-Time Rule</span>
-              </label>
-            </div>
-          </div>
-
-          <div className="pt-3 border-t border-gray-100 flex justify-end">
-            <button
-              type="submit"
-              disabled={savingSysRules}
-              className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs cursor-pointer disabled:opacity-50"
-            >
-              {savingSysRules ? 'Saving...' : 'Save System Rules'}
-            </button>
-          </div>
-        </form>
+        <SystemConfigPanel />
       )}
 
       {/* ========================================================================= */}

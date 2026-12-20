@@ -55,6 +55,46 @@ export async function POST(req: NextRequest) {
       updates.push({ key: "enforce_lead_time_rule", value: body.enforceLeadTimeRule ? "true" : "false" });
     }
 
+    if (body.sidebarWidthPx !== undefined) {
+      const v = parseInt(String(body.sidebarWidthPx), 10);
+      if (isNaN(v) || v < 180 || v > 320) {
+        return NextResponse.json({ success: false, message: "Sidebar Width must be between 180px and 320px." }, { status: 400 });
+      }
+      updates.push({ key: "sidebar_width_px", value: String(v) });
+    }
+
+    if (body.sidebarFontSizePx !== undefined) {
+      const v = parseFloat(String(body.sidebarFontSizePx));
+      if (isNaN(v) || v < 11 || v > 15) {
+        return NextResponse.json({ success: false, message: "Sidebar Font Size must be between 11px and 15px." }, { status: 400 });
+      }
+      updates.push({ key: "sidebar_font_size_px", value: String(v) });
+    }
+
+    if (body.sidebarSectionGapPx !== undefined) {
+      const v = parseInt(String(body.sidebarSectionGapPx), 10);
+      if (isNaN(v) || v < 4 || v > 24) {
+        return NextResponse.json({ success: false, message: "Sidebar Section Spacing must be between 4px and 24px." }, { status: 400 });
+      }
+      updates.push({ key: "sidebar_section_gap_px", value: String(v) });
+    }
+
+    if (body.sidebarItemGapPx !== undefined) {
+      const v = parseInt(String(body.sidebarItemGapPx), 10);
+      if (isNaN(v) || v < 0 || v > 12) {
+        return NextResponse.json({ success: false, message: "Sidebar Item Spacing must be between 0px and 12px." }, { status: 400 });
+      }
+      updates.push({ key: "sidebar_item_gap_px", value: String(v) });
+    }
+
+    if (body.sidebarItemPaddingPx !== undefined) {
+      const v = parseInt(String(body.sidebarItemPaddingPx), 10);
+      if (isNaN(v) || v < 3 || v > 12) {
+        return NextResponse.json({ success: false, message: "Sidebar Item Padding must be between 3px and 12px." }, { status: 400 });
+      }
+      updates.push({ key: "sidebar_item_padding_px", value: String(v) });
+    }
+
     for (const u of updates) {
       await prisma.systemSetting.upsert({
         where: { settingKey: u.key },

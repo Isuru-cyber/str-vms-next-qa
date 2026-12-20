@@ -66,21 +66,48 @@ export const AppShell: React.FC<AppShellProps> = ({
       })
       .catch(() => {});
 
+    const applySidebarCssVars = (rules: any) => {
+      if (!rules) return;
+      const root = document.documentElement;
+      if (rules.sidebarWidthPx) root.style.setProperty("--sidebar-width", `${rules.sidebarWidthPx}px`);
+      if (rules.sidebarFontSizePx) root.style.setProperty("--sidebar-font-size", `${rules.sidebarFontSizePx}px`);
+      if (rules.sidebarSectionGapPx !== undefined) root.style.setProperty("--sidebar-section-gap", `${rules.sidebarSectionGapPx}px`);
+      if (rules.sidebarItemGapPx !== undefined) root.style.setProperty("--sidebar-item-gap", `${rules.sidebarItemGapPx}px`);
+      if (rules.sidebarItemPaddingPx !== undefined) root.style.setProperty("--sidebar-item-py", `${rules.sidebarItemPaddingPx}px`);
+    };
+
     fetch("/api/settings/system-rules")
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
-        if (d?.success && d.rules?.defaultMaxRows) {
-          sessionStorage.setItem("vms_default_max_rows", String(d.rules.defaultMaxRows));
+        if (d?.success && d.rules) {
+          if (d.rules.defaultMaxRows) {
+            sessionStorage.setItem("vms_default_max_rows", String(d.rules.defaultMaxRows));
+          }
+          applySidebarCssVars(d.rules);
         }
       })
       .catch(() => {});
+
+    const onSystemRulesUpdated = (e: Event) => {
+      const detail = (e as CustomEvent<any>).detail;
+      if (detail) {
+        if (detail.defaultMaxRows) {
+          sessionStorage.setItem("vms_default_max_rows", String(detail.defaultMaxRows));
+        }
+        applySidebarCssVars(detail);
+      }
+    };
 
     const onPrefsUpdated = (e: Event) => {
       const detail = (e as CustomEvent<UserUiPreferences>).detail;
       if (detail) setUiPrefs(detail);
     };
     window.addEventListener("str-vms-ui-prefs-updated", onPrefsUpdated);
-    return () => window.removeEventListener("str-vms-ui-prefs-updated", onPrefsUpdated);
+    window.addEventListener("str-vms-system-rules-updated", onSystemRulesUpdated);
+    return () => {
+      window.removeEventListener("str-vms-ui-prefs-updated", onPrefsUpdated);
+      window.removeEventListener("str-vms-system-rules-updated", onSystemRulesUpdated);
+    };
   }, [user]);
 
   // Global Ctrl+K / Cmd+K Quick Search shortcut

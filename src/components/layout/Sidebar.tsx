@@ -184,7 +184,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         "bg-[var(--sidebar-bg)] text-[var(--sidebar-fg)] flex flex-col shrink-0 border-r border-[var(--sidebar-border)] min-h-screen select-none transition-all duration-300 ease-in-out z-50 print:hidden",
         "fixed md:static inset-y-0 left-0",
         mobileOpen ? "translate-x-0 shadow-2xl w-60" : "-translate-x-full md:translate-x-0",
-        isCollapsed ? "md:w-14" : "md:w-56"
+        isCollapsed ? "md:w-14" : "md:w-[var(--sidebar-width,224px)]"
       )}
     >
       {/* Brand Header */}
@@ -234,7 +234,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
       )}
 
       {/* Navigation Groups */}
-      <div className={cn("flex-1 overflow-y-auto no-scrollbar", isCollapsed ? "py-3 px-1 space-y-2.5" : "py-3.5 px-2.5 space-y-3")}>
+      <div
+        className={cn("flex-1 overflow-y-auto no-scrollbar", isCollapsed ? "py-3 px-1 space-y-2.5" : "py-3.5 px-2.5 flex flex-col")}
+        style={!isCollapsed ? { gap: "var(--sidebar-section-gap, 12px)" } : undefined}
+      >
         {/* Pinned Favorites Section */}
         {pinnedNavItems.length > 0 && !isCollapsed && (
           <div className="space-y-1 pb-2 border-b border-white/10">
@@ -242,7 +245,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <Pin className="w-3 h-3" />
               <span>Pinned</span>
             </div>
-            <div className="space-y-1">
+            <div className="flex flex-col" style={{ gap: "var(--sidebar-item-gap, 4px)" }}>
               {pinnedNavItems.map((item) => {
                 const Icon = item.icon;
                 const isActive = isRouteActive(item.href);
@@ -251,8 +254,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     key={`pin-${item.href}`}
                     href={item.href}
                     onClick={onCloseMobile}
+                    style={{
+                      fontSize: "var(--sidebar-font-size, 12.5px)",
+                      paddingTop: "var(--sidebar-item-py, 6px)",
+                      paddingBottom: "var(--sidebar-item-py, 6px)",
+                    }}
                     className={cn(
-                      "flex items-center gap-2.5 px-3 py-1.5 text-[12.5px] font-medium rounded-lg transition-colors",
+                      "flex items-center gap-2.5 px-3 font-medium rounded-lg transition-colors",
                       isActive
                         ? "bg-[var(--sidebar-active)] text-white shadow-sm font-semibold"
                         : "text-amber-100/90 hover:bg-white/10 hover:text-white"
@@ -324,7 +332,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </button>
 
               {!isGroupCollapsed && (
-                <div className="space-y-1">
+                <div className="flex flex-col" style={{ gap: "var(--sidebar-item-gap, 4px)" }}>
                   {visibleItems.map((item) => {
                     const Icon = item.icon;
                     const isActive = isRouteActive(item.href);
@@ -334,8 +342,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         key={item.href}
                         href={item.href}
                         onClick={onCloseMobile}
+                        style={{
+                          fontSize: "var(--sidebar-font-size, 12.5px)",
+                          paddingTop: "var(--sidebar-item-py, 6px)",
+                          paddingBottom: "var(--sidebar-item-py, 6px)",
+                        }}
                         className={cn(
-                          "flex items-center gap-2.5 px-3 py-1.5 text-[12.5px] font-medium rounded-lg transition-colors",
+                          "flex items-center gap-2.5 px-3 font-medium rounded-lg transition-colors",
                           isActive
                             ? "bg-[var(--sidebar-active)] text-white shadow-sm font-semibold"
                             : "text-slate-300 hover:bg-white/10 hover:text-white"
