@@ -65,8 +65,100 @@ export function ShuttleGateClient({
     return () => clearInterval(t);
   }, []);
 
-  // OUT Confirmation Modal state
-  const [confirmOutVisit, setConfirmOutVisit] = useState<any | null>(null);
+  // Unified Confirmation Modal state (for IN, LOAD_START, LOAD_END, RELOAD_START, RELOAD_END, OUT, UNDO_STAGE)
+  const [confirmAction, setConfirmAction] = useState<{
+    type: "IN" | "LOAD_START" | "LOAD_END" | "RELOAD_START" | "RELOAD_END" | "OUT" | "UNDO_STAGE";
+    vehicleNumber: string;
+    title: string;
+    message: string;
+    confirmLabel: string;
+    accentClass: string;
+    borderClass: string;
+    visit?: any;
+  } | null>(null);
+
+  const requestGateInConfirm = () => {
+    setBanner(null);
+    const errors: any = {};
+    if (!selectedPlantId) errors.plant = true;
+    if (!selectedVehicleId) errors.vehicle = true;
+    if (errors.plant || errors.vehicle) {
+      setFieldErrors(errors);
+      setBanner({
+        type: "error",
+        text: errors.plant ? "කරුණාකර ස්ථානය තෝරන්න!" : "කරුණාකර ලොරි අංකය තෝරන්න!",
+      });
+      return;
+    }
+    setFieldErrors({});
+    const veh = initialVehicles.find((v) => String(v.id) === selectedVehicleId);
+    setConfirmAction({
+      type: "IN",
+      vehicleNumber: veh?.vehicleNumber || "",
+      title: "ඇතුල් වීම (Gate IN)",
+      message: "ලොරිය ඇතුල් වීම (Gate IN) තහවුරු කරන්නද?",
+      confirmLabel: "ඔව්, ඇතුල් විය",
+      accentClass: "bg-emerald-600 hover:bg-emerald-700",
+      borderClass: "border-emerald-200",
+    });
+  };
+
+  const requestStageConfirm = (
+    visit: any,
+    type: "LOAD_START" | "LOAD_END" | "RELOAD_START" | "RELOAD_END" | "OUT" | "UNDO_STAGE"
+  ) => {
+    const configMap = {
+      LOAD_START: {
+        title: "Load / Unload ආරම්භය",
+        message: "Load / Unload ආරම්භය තහවුරු කරන්නද?",
+        confirmLabel: "ඔව්, ආරම්භ කරන්න",
+        accentClass: "bg-blue-600 hover:bg-blue-700",
+        borderClass: "border-blue-200",
+      },
+      LOAD_END: {
+        title: "Load / Unload අවසන්",
+        message: "Load / Unload අවසන් වීම තහවුරු කරන්නද?",
+        confirmLabel: "ඔව්, අවසන් කළා",
+        accentClass: "bg-indigo-600 hover:bg-indigo-700",
+        borderClass: "border-indigo-200",
+      },
+      RELOAD_START: {
+        title: "Reload ආරම්භය",
+        message: "නැවත පැටවීම (Reloading) ආරම්භය තහවුරු කරන්නද?",
+        confirmLabel: "ඔව්, ආරම්භ කරන්න",
+        accentClass: "bg-amber-500 hover:bg-amber-600",
+        borderClass: "border-amber-200",
+      },
+      RELOAD_END: {
+        title: "Reload අවසන්",
+        message: "නැවත පැටවීම (Reloading) අවසන් වීම තහවුරු කරන්නද?",
+        confirmLabel: "ඔව්, අවසන් කළා",
+        accentClass: "bg-orange-600 hover:bg-orange-700",
+        borderClass: "border-orange-200",
+      },
+      OUT: {
+        title: "පිටත් වීම (Gate OUT)",
+        message: "ලොරිය පිටත් වීම (Gate OUT) තහවුරු කරන්නද?",
+        confirmLabel: "ඔව්, පිටත් විය",
+        accentClass: "bg-rose-600 hover:bg-rose-700",
+        borderClass: "border-rose-200",
+      },
+      UNDO_STAGE: {
+        title: "අවසන් පියවර අවලංගු කිරීම (Undo)",
+        message: "අවසන් පියවර අවලංගු කිරීම (Undo) තහවුරු කරන්නද?",
+        confirmLabel: "ඔව්, අවලංගු කරන්න",
+        accentClass: "bg-slate-700 hover:bg-slate-800",
+        borderClass: "border-slate-300",
+      },
+    } as const;
+    const cfg = configMap[type];
+    setConfirmAction({
+      type,
+      vehicleNumber: visit.vehicle?.vehicleNumber || "",
+      visit,
+      ...cfg,
+    });
+  };
 
   // New Gate IN state
   const [selectedVehicleId, setSelectedVehicleId] = useState<string>("");
@@ -534,7 +626,7 @@ export function ShuttleGateClient({
         <button
           type="button"
           disabled={submitting}
-          onClick={handleGateIn}
+          onClick={requestGateInConfirm}
           className="w-full h-14 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-extrabold text-base shadow-md flex items-center justify-center gap-2"
         >
           <LogIn className="w-5 h-5" />
@@ -651,7 +743,7 @@ export function ShuttleGateClient({
                   {!visit.loadStartTime && (
                     <button
                       type="button"
-                      onClick={() => handleStage(visit, "LOAD_START")}
+                      onClick={() => requestStageConfirm(visit, "LOAD_START")}
                       className="w-full h-14 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-base flex items-center justify-center gap-2 shadow-sm active:scale-95 transition-all"
                     >
                       <Play className="w-5 h-5" />
@@ -663,7 +755,7 @@ export function ShuttleGateClient({
                   {visit.loadStartTime && !visit.loadEndTime && (
                     <button
                       type="button"
-                      onClick={() => handleStage(visit, "LOAD_END")}
+                      onClick={() => requestStageConfirm(visit, "LOAD_END")}
                       className="w-full h-14 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-base flex items-center justify-center gap-2 shadow-sm active:scale-95 transition-all"
                     >
                       <Square className="w-5 h-5" />
@@ -676,7 +768,7 @@ export function ShuttleGateClient({
                     <div className="space-y-2">
                       <button
                         type="button"
-                        onClick={() => handleStage(visit, "RELOAD_START")}
+                        onClick={() => requestStageConfirm(visit, "RELOAD_START")}
                         className="w-full h-14 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-base flex items-center justify-center gap-2 shadow-sm active:scale-95 transition-all"
                       >
                         <Play className="w-5 h-5" />
@@ -697,7 +789,7 @@ export function ShuttleGateClient({
                   {visit.loadEndTime && showReload && visit.reloadStartTime && !visit.reloadEndTime && (
                     <button
                       type="button"
-                      onClick={() => handleStage(visit, "RELOAD_END")}
+                      onClick={() => requestStageConfirm(visit, "RELOAD_END")}
                       className="w-full h-14 rounded-2xl bg-orange-600 hover:bg-orange-700 text-white font-extrabold text-base flex items-center justify-center gap-2 shadow-sm active:scale-95 transition-all"
                     >
                       <Square className="w-5 h-5" />
@@ -723,7 +815,7 @@ export function ShuttleGateClient({
 
                       <button
                         type="button"
-                        onClick={() => setConfirmOutVisit(visit)}
+                        onClick={() => requestStageConfirm(visit, "OUT")}
                         className="w-full h-14 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-base flex items-center justify-center gap-2 shadow-md active:scale-95 transition-all"
                       >
                         <LogOut className="w-5 h-5" />
@@ -736,21 +828,7 @@ export function ShuttleGateClient({
                   {visit.id > 0 && visit.loadStartTime && (
                     <button
                       type="button"
-                      onClick={async () => {
-                        const res = await fetch(`/api/shuttle/logs/${visit.id}`, {
-                          method: "PATCH",
-                          headers: { "Content-Type": "application/json" },
-                          body: JSON.stringify({ mode: "UNDO_STAGE" }),
-                        });
-                        const data = await res.json();
-                        if (data.success) {
-                          setLogs((prev) => prev.map((l) => (l.id === visit.id ? data.log : l)));
-                          if (!data.log.reloadStartTime) {
-                            setReloadEnabledIds((prev) => ({ ...prev, [visit.id]: false }));
-                          }
-                          setBanner({ type: "warn", text: "අවසන් පියවර අවලංගු කරන ලදී" });
-                        }
-                      }}
+                      onClick={() => requestStageConfirm(visit, "UNDO_STAGE")}
                       className="w-full h-10 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold flex items-center justify-center gap-1.5"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
@@ -802,34 +880,61 @@ export function ShuttleGateClient({
         </div>
       )}
 
-      {/* Large Date/Time Picker Modal */}
-      {confirmOutVisit && (
+      {/* Unified Step Confirmation Modal */}
+      {confirmAction && (
         <div className="fixed inset-0 !mt-0 z-50 bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-2xl border-2 border-rose-200 max-w-sm w-full p-5 space-y-4 text-center">
-            <div className="text-lg font-extrabold text-slate-900">
-              {confirmOutVisit.vehicle?.vehicleNumber}
+          <div className={`bg-white rounded-2xl shadow-2xl border-2 ${confirmAction.borderClass} max-w-sm w-full p-5 space-y-4 text-center`}>
+            <div className="inline-flex items-center justify-center px-3.5 py-1 rounded-xl bg-slate-900 text-white text-base font-extrabold tracking-tight">
+              {confirmAction.vehicleNumber}
             </div>
-            <p className="text-sm font-bold text-slate-700">
-              ලොරිය පිටත් වීම (Gate OUT) තහවුරු කරන්නද?
-            </p>
+            <div className="space-y-1">
+              <div className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                {confirmAction.title}
+              </div>
+              <p className="text-sm font-extrabold text-slate-800">
+                {confirmAction.message}
+              </p>
+              <div className="text-xs font-semibold text-slate-500 tabular-nums pt-0.5">
+                වේලාව: {confirmAction.type === "IN" && customInTime ? fmtTime(customInTime) : liveClockStr}
+              </div>
+            </div>
             <div className="flex gap-2.5 pt-2">
               <button
                 type="button"
-                onClick={() => setConfirmOutVisit(null)}
-                className="flex-1 h-12 rounded-xl border border-slate-300 text-sm font-bold text-slate-700"
+                onClick={() => setConfirmAction(null)}
+                className="flex-1 h-12 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-sm font-bold text-slate-700 cursor-pointer"
               >
                 නැත
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  const target = confirmOutVisit;
-                  setConfirmOutVisit(null);
-                  handleStage(target, "OUT");
+                disabled={submitting}
+                onClick={async () => {
+                  const action = confirmAction;
+                  setConfirmAction(null);
+                  if (action.type === "IN") {
+                    await handleGateIn();
+                  } else if (action.type === "UNDO_STAGE" && action.visit) {
+                    const res = await fetch(`/api/shuttle/logs/${action.visit.id}`, {
+                      method: "PATCH",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ mode: "UNDO_STAGE" }),
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                      setLogs((prev) => prev.map((l) => (l.id === action.visit.id ? data.log : l)));
+                      if (!data.log.reloadStartTime) {
+                        setReloadEnabledIds((prev) => ({ ...prev, [action.visit.id]: false }));
+                      }
+                      setBanner({ type: "warn", text: "අවසන් පියවර අවලංගු කරන ලදී" });
+                    }
+                  } else if (action.visit) {
+                    await handleStage(action.visit, action.type);
+                  }
                 }}
-                className="flex-1 h-12 rounded-xl bg-rose-600 text-white text-sm font-extrabold shadow-md"
+                className={`flex-1 h-12 rounded-xl ${confirmAction.accentClass} text-white text-sm font-extrabold shadow-md cursor-pointer`}
               >
-                ඔව්, පිටත් විය
+                {confirmAction.confirmLabel}
               </button>
             </div>
           </div>
