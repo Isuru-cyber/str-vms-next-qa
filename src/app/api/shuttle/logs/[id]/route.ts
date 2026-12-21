@@ -136,30 +136,58 @@ export async function PATCH(
           updateData.status = "LOADING";
           break;
         case "LOAD_END":
+          if (!existing.loadStartTime) {
+            return NextResponse.json(
+              { success: false, message: "Load / Unload must be started before ending." },
+              { status: 400 }
+            );
+          }
           fieldChanged = "loadEndTime";
           oldValue = existing.loadEndTime?.toISOString() ?? null;
           updateData.loadEndTime = eventTime;
           updateData.status = "LOADED";
           break;
         case "RELOAD_START":
+          if (!existing.loadEndTime) {
+            return NextResponse.json(
+              { success: false, message: "Load / Unload must be completed before Reloading." },
+              { status: 400 }
+            );
+          }
           fieldChanged = "reloadStartTime";
           oldValue = existing.reloadStartTime?.toISOString() ?? null;
           updateData.reloadStartTime = eventTime;
           updateData.status = "RELOADING";
           break;
         case "RELOAD_END":
+          if (!existing.reloadStartTime) {
+            return NextResponse.json(
+              { success: false, message: "Reloading must be started before ending." },
+              { status: 400 }
+            );
+          }
           fieldChanged = "reloadEndTime";
           oldValue = existing.reloadEndTime?.toISOString() ?? null;
           updateData.reloadEndTime = eventTime;
           updateData.status = "RELOADED";
           break;
         case "OUT":
+          if (!existing.loadEndTime) {
+            return NextResponse.json(
+              { success: false, message: "Cannot mark Gate OUT before Load / Unload is completed." },
+              { status: 400 }
+            );
+          }
+          if (existing.reloadStartTime && !existing.reloadEndTime) {
+            return NextResponse.json(
+              { success: false, message: "Cannot mark Gate OUT while Reloading is still in progress." },
+              { status: 400 }
+            );
+          }
           fieldChanged = "outTime";
           oldValue = existing.outTime?.toISOString() ?? null;
           updateData.outTime = eventTime;
           updateData.status = "COMPLETED";
-          if (body.nextLocationId) updateData.nextLocationId = Number(body.nextLocationId);
-          if (nextPlantId) updateData.nextPlantId = Number(nextPlantId);
           break;
         default:
           return NextResponse.json({ success: false, message: "Invalid stage" }, { status: 400 });

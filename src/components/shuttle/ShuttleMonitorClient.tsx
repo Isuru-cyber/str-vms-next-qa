@@ -368,7 +368,6 @@ export function ShuttleMonitorClient({
       "Reload End": fmtTime(r.reloadEndTime),
       "Gate OUT": fmtTime(r.outTime),
       "Bay Time": fmtDuration(r.bayMins),
-      "Next Plant": r.nextPlant?.code || "-",
       Status: r.status,
       "Delay Flag": r.isTransitDelayed ? "TRANSIT DELAY" : r.isBayDelayed ? "BAY DELAY" : "OK",
       Remarks: r.remarks || "",
@@ -584,13 +583,16 @@ export function ShuttleMonitorClient({
 
       {/* TAB 2: RECORD & ANALYSIS SHEET */}
       {activeTab === "sheet" && (
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+        <div
+          data-fullscreen-root="true"
+          className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden flex flex-col min-h-0 md:h-[calc(100vh-145px)]"
+        >
           {/* Filter Bar */}
-          <div className="p-3.5 border-b border-slate-200 flex flex-wrap items-center gap-2 bg-slate-50">
+          <div className="p-2.5 border-b border-slate-200 flex flex-wrap items-center gap-2 bg-slate-50 shrink-0">
             <select
               value={vehicleFilter}
               onChange={(e) => setVehicleFilter(e.target.value)}
-              className="text-xs font-semibold bg-white border border-slate-300 rounded-lg px-2.5 py-2"
+              className="h-8 text-xs font-semibold bg-white border border-slate-300 rounded-lg px-2.5"
             >
               <option value="">All Shuttle Lorries</option>
               {initialVehicles.map((v) => (
@@ -603,9 +605,9 @@ export function ShuttleMonitorClient({
             <select
               value={plantFilter}
               onChange={(e) => setPlantFilter(e.target.value)}
-              className="text-xs font-semibold bg-white border border-slate-300 rounded-lg px-2.5 py-2"
+              className="h-8 text-xs font-semibold bg-white border border-slate-300 rounded-lg px-2.5"
             >
-              <option value="">All Plants</option>
+              <option value="">All Gate Points</option>
               {initialPlants.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name}
@@ -617,16 +619,17 @@ export function ShuttleMonitorClient({
               type="date"
               value={dateFrom}
               onChange={(e) => setDateFrom(e.target.value)}
-              className="text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-1.5"
+              className="h-8 text-xs font-semibold bg-white border border-slate-300 rounded-lg px-2"
             />
+            <span className="text-xs text-slate-400">–</span>
             <input
               type="date"
               value={dateTo}
               onChange={(e) => setDateTo(e.target.value)}
-              className="text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-1.5"
+              className="h-8 text-xs font-semibold bg-white border border-slate-300 rounded-lg px-2"
             />
 
-            <label className="inline-flex items-center gap-1.5 text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 px-3 py-1.5 rounded-lg cursor-pointer">
+            <label className="h-8 inline-flex items-center gap-1.5 text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 px-2.5 rounded-lg cursor-pointer">
               <input
                 type="checkbox"
                 checked={delayedOnly}
@@ -635,7 +638,16 @@ export function ShuttleMonitorClient({
               Delayed Only
             </label>
 
-            <div className="ml-auto">
+            {refreshing && (
+              <span className="text-[11px] font-semibold text-indigo-600 animate-pulse">
+                Loading...
+              </span>
+            )}
+
+            <div className="ml-auto flex items-center gap-2">
+              <span className="hidden xl:inline-flex items-center h-8 px-2.5 rounded-lg bg-slate-100 border border-slate-200 text-[11px] font-semibold text-slate-600 tabular-nums">
+                Showing {serverPaginated ? serverTotalCount : filteredRows.length} logs
+              </span>
               <DualExcelExportButton
                 onExportFiltered={() => handleExportExcel("filtered")}
                 onExportFull={() => handleExportExcel("full")}
@@ -648,93 +660,150 @@ export function ShuttleMonitorClient({
           </div>
 
           {/* Table */}
-          <div className="overflow-x-auto">
+          <div data-table-scroll="true" className="overflow-x-auto overflow-y-auto flex-1 min-h-0">
             <table className="w-full text-left border-collapse text-xs">
-              <thead className="bg-slate-200 text-slate-800 font-bold uppercase text-[10px]">
+              <thead className="bg-slate-200 border-b border-slate-300 text-slate-800 font-bold uppercase text-[10.5px] tracking-wider sticky top-0 z-10 shadow-xs">
                 <tr>
-                  <th className="p-2.5 whitespace-nowrap">Date</th>
-                  <th className="p-2.5 whitespace-nowrap">Lorry</th>
-                  <th className="p-2.5 whitespace-nowrap">Plant</th>
-                  <th className="p-2.5 whitespace-nowrap">Road Transit</th>
-                  <th className="p-2.5 whitespace-nowrap">Gate IN</th>
-                  <th className="p-2.5 whitespace-nowrap">Load Start–End</th>
-                  <th className="p-2.5 whitespace-nowrap">Reload</th>
-                  <th className="p-2.5 whitespace-nowrap">Gate OUT</th>
-                  <th className="p-2.5 whitespace-nowrap">Bay Time</th>
-                  <th className="p-2.5 whitespace-nowrap">Remarks</th>
-                  <th className="p-2.5 whitespace-nowrap">Audit</th>
+                  <th className="py-2.5 px-3 whitespace-nowrap border-r border-slate-300">Date</th>
+                  <th className="py-2.5 px-3 whitespace-nowrap border-r border-slate-300">Lorry</th>
+                  <th className="py-2.5 px-3 whitespace-nowrap border-r border-slate-300">Gate Point</th>
+                  <th className="py-2.5 px-3 whitespace-nowrap border-r border-slate-300 text-center">Status</th>
+                  <th className="py-2.5 px-3 whitespace-nowrap border-r border-slate-300">Road Transit</th>
+                  <th className="py-2.5 px-3 whitespace-nowrap border-r border-slate-300 text-center">Gate IN</th>
+                  <th className="py-2.5 px-3 whitespace-nowrap border-r border-slate-300">Load / Unload</th>
+                  <th className="py-2.5 px-3 whitespace-nowrap border-r border-slate-300">Reloading</th>
+                  <th className="py-2.5 px-3 whitespace-nowrap border-r border-slate-300 text-center">Gate OUT</th>
+                  <th className="py-2.5 px-3 whitespace-nowrap border-r border-slate-300 text-center">Bay Time</th>
+                  <th className="py-2.5 px-3 whitespace-nowrap border-r border-slate-300">Officer</th>
+                  <th className="py-2.5 px-3 whitespace-nowrap border-r border-slate-300">Remarks</th>
+                  <th className="py-2.5 px-3 whitespace-nowrap text-center">Audit</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {(serverPaginated ? filteredRows : pagination.paginatedItems).map((r) => (
-                  <tr
-                    key={r.id}
-                    className={r.isDelayed ? "bg-rose-50/60 hover:bg-rose-50" : "hover:bg-slate-50"}
-                  >
-                    <td className="p-2.5 whitespace-nowrap font-medium text-slate-600">
-                      {fmtDate(r.inTime || r.createdAt)}
-                    </td>
-                    <td className="p-2.5 whitespace-nowrap font-extrabold text-slate-900">
-                      {r.vehicle?.vehicleNumber}
-                    </td>
-                    <td className="p-2.5 whitespace-nowrap font-semibold text-indigo-700">
-                      {r.plant?.code}
-                    </td>
-                    <td className="p-2.5 whitespace-nowrap">
-                      {r.transitMins !== null ? (
-                        <span
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-bold ${
-                            r.isTransitDelayed
-                              ? "bg-rose-100 text-rose-700"
-                              : "bg-emerald-100 text-emerald-700"
-                          }`}
-                        >
-                          {r.fromPlantName} → {fmtDuration(r.transitMins)}
-                          {r.isTransitDelayed && <AlertTriangle className="w-3 h-3" />}
-                        </span>
-                      ) : (
-                        <span className="text-slate-400">-</span>
-                      )}
-                    </td>
-                    <td className="p-2.5 whitespace-nowrap font-bold">{fmtTime(r.inTime)}</td>
-                    <td className="p-2.5 whitespace-nowrap">
-                      {fmtTime(r.loadStartTime)} – {fmtTime(r.loadEndTime)}
-                      {r.loadMins !== null && (
-                        <span className="ml-1 text-[10px] text-slate-500">({fmtDuration(r.loadMins)})</span>
-                      )}
-                    </td>
-                    <td className="p-2.5 whitespace-nowrap text-slate-600">
-                      {r.reloadStartTime ? `${fmtTime(r.reloadStartTime)} – ${fmtTime(r.reloadEndTime)}` : "-"}
-                    </td>
-                    <td className="p-2.5 whitespace-nowrap font-bold">{fmtTime(r.outTime)}</td>
-                    <td className="p-2.5 whitespace-nowrap">
-                      {r.bayMins !== null ? (
-                        <span
-                          className={`px-2 py-0.5 rounded-full font-bold ${
-                            r.isBayDelayed ? "bg-amber-100 text-amber-800" : "bg-slate-100 text-slate-700"
-                          }`}
-                        >
-                          {fmtDuration(r.bayMins)}
-                        </span>
-                      ) : (
-                        <span className="text-blue-600 font-bold">Inside</span>
-                      )}
-                    </td>
-                    <td className="p-2.5 max-w-[180px] truncate text-slate-600" title={r.remarks || ""}>
-                      {r.remarks || "-"}
-                    </td>
-                    <td className="p-2.5 whitespace-nowrap">
-                      <button
-                        type="button"
-                        onClick={() => setAuditVisit(r)}
-                        className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 font-bold text-[11px]"
-                      >
-                        <History className="w-3.5 h-3.5" />
-                        {r.auditLogs?.length || 0}
-                      </button>
+                {(serverPaginated ? filteredRows : pagination.paginatedItems).length === 0 ? (
+                  <tr>
+                    <td colSpan={13} className="py-12 text-center text-slate-400">
+                      <p className="font-semibold text-slate-600">No shuttle gate logs found for this period.</p>
+                      <p className="text-xs text-slate-400 mt-1">Try adjusting the date range, lorry, or gate point filter.</p>
                     </td>
                   </tr>
-                ))}
+                ) : (
+                  (serverPaginated ? filteredRows : pagination.paginatedItems).map((r) => (
+                    <tr
+                      key={r.id}
+                      className={r.isDelayed ? "bg-rose-50/60 hover:bg-rose-50 transition-colors" : "hover:bg-slate-50/80 transition-colors"}
+                    >
+                      <td className="py-2 px-3 whitespace-nowrap font-medium text-slate-600 border-r border-slate-100 tabular-nums">
+                        {fmtDate(r.inTime || r.createdAt)}
+                      </td>
+                      <td className="py-2 px-3 whitespace-nowrap font-extrabold text-slate-900 border-r border-slate-100">
+                        {r.vehicle?.vehicleNumber}
+                      </td>
+                      <td className="py-2 px-3 whitespace-nowrap font-semibold text-indigo-700 border-r border-slate-100">
+                        {r.plant?.code || r.plant?.name || "-"}
+                      </td>
+                      <td className="py-2 px-3 whitespace-nowrap text-center border-r border-slate-100">
+                        <span
+                          className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${
+                            r.status === "COMPLETED"
+                              ? "bg-emerald-100 text-emerald-800"
+                              : r.status === "RELOADING" || r.status === "RELOADED"
+                              ? "bg-amber-100 text-amber-800"
+                              : r.status === "LOADING" || r.status === "LOADED"
+                              ? "bg-blue-100 text-blue-800"
+                              : "bg-slate-100 text-slate-700"
+                          }`}
+                        >
+                          {r.status}
+                        </span>
+                      </td>
+                      <td className="py-2 px-3 whitespace-nowrap border-r border-slate-100">
+                        {r.transitMins !== null ? (
+                          <span
+                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-bold tabular-nums ${
+                              r.isTransitDelayed
+                                ? "bg-rose-100 text-rose-700"
+                                : "bg-emerald-100 text-emerald-700"
+                            }`}
+                          >
+                            {r.fromPlantName} → {fmtDuration(r.transitMins)}
+                            {r.isTransitDelayed && <AlertTriangle className="w-3 h-3" />}
+                          </span>
+                        ) : (
+                          <span className="text-slate-300">-</span>
+                        )}
+                      </td>
+                      <td className="py-2 px-3 whitespace-nowrap text-center font-bold text-slate-900 border-r border-slate-100 tabular-nums">
+                        {fmtTime(r.inTime)}
+                      </td>
+                      <td className="py-2 px-3 whitespace-nowrap border-r border-slate-100 tabular-nums">
+                        {r.loadStartTime ? (
+                          <>
+                            <span className="font-semibold text-slate-800">
+                              {fmtTime(r.loadStartTime)} – {fmtTime(r.loadEndTime)}
+                            </span>
+                            {r.loadMins !== null && (
+                              <span className="ml-1.5 text-[10px] font-bold text-indigo-600 bg-indigo-50 px-1.5 py-0.5 rounded">
+                                {fmtDuration(r.loadMins)}
+                              </span>
+                            )}
+                          </>
+                        ) : (
+                          <span className="text-slate-300">-</span>
+                        )}
+                      </td>
+                      <td className="py-2 px-3 whitespace-nowrap text-slate-600 border-r border-slate-100 tabular-nums">
+                        {r.reloadStartTime ? (
+                          <>
+                            <span>
+                              {fmtTime(r.reloadStartTime)} – {fmtTime(r.reloadEndTime)}
+                            </span>
+                            {r.reloadMins !== null && (
+                              <span className="ml-1.5 text-[10px] font-bold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded">
+                                {fmtDuration(r.reloadMins)}
+                              </span>
+                            )}
+                          </>
+                        ) : (
+                          <span className="text-slate-300">-</span>
+                        )}
+                      </td>
+                      <td className="py-2 px-3 whitespace-nowrap text-center font-bold text-slate-900 border-r border-slate-100 tabular-nums">
+                        {fmtTime(r.outTime)}
+                      </td>
+                      <td className="py-2 px-3 whitespace-nowrap text-center border-r border-slate-100 tabular-nums">
+                        {r.bayMins !== null ? (
+                          <span
+                            className={`px-2 py-0.5 rounded-full font-bold ${
+                              r.isBayDelayed ? "bg-amber-100 text-amber-800" : "bg-slate-100 text-slate-700"
+                            }`}
+                          >
+                            {fmtDuration(r.bayMins)}
+                          </span>
+                        ) : (
+                          <span className="text-blue-600 font-bold">Inside</span>
+                        )}
+                      </td>
+                      <td className="py-2 px-3 whitespace-nowrap text-slate-600 border-r border-slate-100 max-w-[130px] truncate" title={r.securityUser?.name || ""}>
+                        {r.securityUser?.name || "-"}
+                      </td>
+                      <td className="py-2 px-3 max-w-[160px] truncate text-slate-600 border-r border-slate-100" title={r.remarks || ""}>
+                        {r.remarks || "-"}
+                      </td>
+                      <td className="py-2 px-3 whitespace-nowrap text-center">
+                        <button
+                          type="button"
+                          onClick={() => setAuditVisit(r)}
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 font-bold text-[11px] cursor-pointer transition-colors"
+                          title="View Audit Trail"
+                        >
+                          <History className="w-3.5 h-3.5" />
+                          {r.auditLogs?.length || 0}
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>

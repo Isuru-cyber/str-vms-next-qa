@@ -14,6 +14,9 @@ import {
   Clock,
   AlertCircle,
   CheckCircle2,
+  ShieldCheck,
+  MapPin,
+  Lock,
 } from "lucide-react";
 import { LargeDateTimePicker } from "./LargeDateTimePicker";
 
@@ -44,17 +47,23 @@ export function ShuttleGateClient({
   const [offlineQueue, setOfflineQueue] = useState<any[]>([]);
   const [syncing, setSyncing] = useState(false);
 
+  const isAdminUser = user?.roleCode === "SUPER_ADMIN" || user?.roleCode === "ADMIN";
+  const isUnassignedGateUser = !isAdminUser && !user?.shuttleLocationId;
+
   const defaultPlantId = user?.shuttleLocationId
     ? String(user.shuttleLocationId)
-    : user?.plantIds && user.plantIds.length > 0
-    ? String(user.plantIds[0])
-    : initialPlants[0]?.id
+    : isAdminUser && initialPlants[0]?.id
     ? String(initialPlants[0].id)
     : "";
   const [selectedPlantId, setSelectedPlantId] = useState<string>(defaultPlantId);
-  const isPlantLocked =
-    user?.roleCode === "SECURITY_GATE" &&
-    (Boolean(user?.shuttleLocationId) || user?.plantIds?.length === 1);
+  const isPlantLocked = !isAdminUser && Boolean(user?.shuttleLocationId);
+
+  // Live clock (Asia/Colombo) & elapsed-time ticker
+  const [nowTick, setNowTick] = useState<number>(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNowTick(Date.now()), 30000);
+    return () => clearInterval(t);
+  }, []);
 
   // OUT Confirmation Modal state
   const [confirmOutVisit, setConfirmOutVisit] = useState<any | null>(null);
@@ -66,7 +75,6 @@ export function ShuttleGateClient({
 
   // Per-visit UI state
   const [reloadEnabledIds, setReloadEnabledIds] = useState<Record<number, boolean>>({});
-  const [nextPlants, setNextPlants] = useState<Record<number, string>>({});
 
   // Validation & feedback
   const [fieldErrors, setFieldErrors] = useState<{ vehicle?: boolean; plant?: boolean; reason?: boolean }>({});
@@ -242,7 +250,6 @@ export function ShuttleGateClient({
     const payload = {
       stage,
       recordedAt,
-      nextLocationId: nextPlants[visit.id] ? Number(nextPlants[visit.id]) : undefined,
     };
 
     try {
@@ -358,52 +365,101 @@ export function ShuttleGateClient({
   }, [plantLogs]);
 
   const activeVehicleIds = new Set(activeVisits.map((v) => String(v.vehicleId)));
-  const isAdminUser = user?.roleCode === "SUPER_ADMIN" || user?.roleCode === "ADMIN";
+  const selectedPlantObj = initialPlants.find((p) => String(p.id) === selectedPlantId);
+  const liveClockStr = new Date(nowTick).toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Asia/Colombo",
+  });
+
+  if (isUnassignedGateUser) {
+    return (
+      <div className="max-w-md mx-auto mt-10 bg-white rounded-2xl border-2 border-amber-200 shadow-sm p-6 text-center space-y-3">
+        <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto">
+          <Lock className="w-6 h-6" />
+        </div>
+        <h2 className="text-base font-extrabold text-slate-900">
+          Security Gate ස්ථානයක් වෙන් කර නැත
+        </h2>
+        <p className="text-xs text-slate-600 leading-relaxed">
+          ඔබගේ ගිණුමට නිශ්චිත Shuttle Gate Point එකක් පවරා නොමැත. කරුණාකර System Admin වෙත දැනුම් දී ඔබගේ ගිණුමට අදාළ Gate Point එක ලබා ගන්න.
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-xl mx-auto pb-12 space-y-4">
-      {/* Simple Top Bar */}
-      <div className="bg-slate-900 text-white rounded-2xl p-3.5 shadow-md flex items-center justify-between gap-2">
-        <select
-          value={selectedPlantId}
-          disabled={isPlantLocked}
-          onChange={(e) => {
-            setSelectedPlantId(e.target.value);
-            setFieldErrors((f) => ({ ...f, plant: false }));
-          }}
-          className={`flex-1 text-sm font-extrabold rounded-xl px-3 py-2.5 text-slate-900 ${
-            fieldErrors.plant ? "bg-red-50 border-2 border-red-500" : "bg-white"
-          }`}
-        >
-          <option value="">-- ස්ථානය තෝරන්න --</option>
-          {initialPlants.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
-        </select>
-
-        <div className="flex items-center gap-1.5 shrink-0">
-          <span
-            className={`inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-bold ${
-              isOnline ? "bg-emerald-500/20 text-emerald-300" : "bg-amber-500/20 text-amber-300"
-            }`}
-          >
-            {isOnline ? <Wifi className="w-4 h-4" /> : <WifiOff className="w-4 h-4" />}
-            {isOnline ? "Online" : "Offline"}
-          </span>
-
-          {offlineQueue.length > 0 && (
-            <button
-              type="button"
-              onClick={syncOfflineQueue}
-              disabled={syncing || !isOnline}
-              className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-amber-400 text-slate-950 text-xs font-extrabold"
-            >
-              <RefreshCw className={`w-4 h-4 ${syncing ? "animate-spin" : ""}`} />
-              {offlineQueue.length}
-            </button>
+      {/* Top Gate Bar */}
+      <div className="bg-slate-900 text-white rounded-2xl p-3.5 shadow-md space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          {isPlantLocked ? (
+            <div className="flex-1 flex items-center gap-2 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 min-w-0">
+              <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
+              <span className="text-sm font-extrabold text-white truncate">
+                {selectedPlantObj?.name || "Assigned Gate"}
+              </span>
+              <span className="ml-auto text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 shrink-0">
+                LOCKED
+              </span>
+            </div>
+          ) : (
+            <div className="flex-1 flex items-center gap-2 min-w-0">
+              <MapPin className="w-4 h-4 text-indigo-400 shrink-0" />
+              <select
+                value={selectedPlantId}
+                onChange={(e) => {
+                  setSelectedPlantId(e.target.value);
+                  setFieldErrors((f) => ({ ...f, plant: false }));
+                }}
+                className={`flex-1 text-sm font-extrabold rounded-xl px-3 py-2 text-slate-900 ${
+                  fieldErrors.plant ? "bg-red-50 border-2 border-red-500" : "bg-white"
+                }`}
+              >
+                <option value="">-- ස්ථානය තෝරන්න --</option>
+                {initialPlants.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+            </div>
           )}
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            <span
+              className={`inline-flex items-center gap-1 px-2.5 py-2 rounded-xl text-xs font-bold ${
+                isOnline ? "bg-emerald-500/20 text-emerald-300" : "bg-amber-500/20 text-amber-300"
+              }`}
+            >
+              {isOnline ? <Wifi className="w-3.5 h-3.5" /> : <WifiOff className="w-3.5 h-3.5" />}
+              {isOnline ? "Online" : "Offline"}
+            </span>
+
+            {offlineQueue.length > 0 && (
+              <button
+                type="button"
+                onClick={syncOfflineQueue}
+                disabled={syncing || !isOnline}
+                className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl bg-amber-400 text-slate-950 text-xs font-extrabold"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${syncing ? "animate-spin" : ""}`} />
+                {offlineQueue.length}
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Live Status Strip */}
+        <div className="flex items-center justify-between text-[11px] font-semibold text-slate-300 px-1 pt-1 border-t border-slate-800">
+          <div className="flex items-center gap-3">
+            <span>ඇතුළේ: <strong className="text-white">{activeVisits.length}</strong></span>
+            <span>අද සටහන්: <strong className="text-emerald-300">{todayLogs.length}</strong></span>
+          </div>
+          <span className="inline-flex items-center gap-1 font-bold text-indigo-300 tabular-nums">
+            <Clock className="w-3.5 h-3.5" />
+            {liveClockStr}
+          </span>
         </div>
       </div>
 
@@ -496,108 +552,187 @@ export function ShuttleGateClient({
           {activeVisits.map((visit) => {
             const showReload =
               reloadEnabledIds[visit.id] || Boolean(visit.reloadStartTime || visit.reloadEndTime);
+            const elapsedInsideMins = visit.inTime
+              ? Math.max(0, Math.round((nowTick - new Date(visit.inTime).getTime()) / 60000))
+              : 0;
+            const canMarkOut =
+              Boolean(visit.loadEndTime) &&
+              (!showReload || Boolean(visit.reloadEndTime));
+
+            const stepIndex = !visit.loadStartTime
+              ? 1
+              : !visit.loadEndTime
+              ? 2
+              : showReload && !visit.reloadEndTime
+              ? 3
+              : 4;
+
             return (
               <div
                 key={visit.id}
                 className="bg-white rounded-2xl border-2 border-indigo-200 shadow-sm p-4 space-y-3"
               >
-                <div className="flex items-center justify-between">
-                  <span className="px-3.5 py-1.5 rounded-xl bg-indigo-600 text-white text-base font-extrabold">
-                    {visit.vehicle?.vehicleNumber}
-                  </span>
-                  <span className="text-sm font-bold text-slate-600">
+                {/* Header: Vehicle Plate + Elapsed Timer */}
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="px-3.5 py-1.5 rounded-xl bg-indigo-600 text-white text-base font-extrabold tracking-tight">
+                      {visit.vehicle?.vehicleNumber}
+                    </span>
+                    <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 tabular-nums">
+                      {elapsedInsideMins < 60
+                        ? `${elapsedInsideMins}m inside`
+                        : `${Math.floor(elapsedInsideMins / 60)}h ${elapsedInsideMins % 60}m`}
+                    </span>
+                  </div>
+                  <span className="text-xs font-bold text-slate-600 tabular-nums">
                     IN: <strong className="text-slate-900">{fmtTime(visit.inTime)}</strong>
                   </span>
                 </div>
 
-                {/* Big Next-Step Button */}
-                <div className="space-y-2.5">
+                {/* Step Progress Indicator */}
+                <div className="grid grid-cols-4 gap-1.5 text-[10px] font-bold text-center">
+                  <div className="py-1 rounded-lg bg-emerald-100 text-emerald-800">
+                    1. IN ✓
+                  </div>
+                  <div
+                    className={`py-1 rounded-lg ${
+                      visit.loadStartTime
+                        ? "bg-emerald-100 text-emerald-800"
+                        : stepIndex === 1
+                        ? "bg-blue-100 text-blue-800 ring-1 ring-blue-300"
+                        : "bg-slate-100 text-slate-400"
+                    }`}
+                  >
+                    2. Load {visit.loadStartTime ? "✓" : ""}
+                  </div>
+                  <div
+                    className={`py-1 rounded-lg ${
+                      visit.loadEndTime
+                        ? "bg-emerald-100 text-emerald-800"
+                        : stepIndex === 2
+                        ? "bg-indigo-100 text-indigo-800 ring-1 ring-indigo-300"
+                        : "bg-slate-100 text-slate-400"
+                    }`}
+                  >
+                    3. අවසන් {visit.loadEndTime ? "✓" : ""}
+                  </div>
+                  <div
+                    className={`py-1 rounded-lg ${
+                      canMarkOut
+                        ? "bg-rose-100 text-rose-800 ring-1 ring-rose-300"
+                        : "bg-slate-100 text-slate-400"
+                    }`}
+                  >
+                    4. OUT
+                  </div>
+                </div>
+
+                {/* Recorded Timestamps Strip */}
+                {(visit.loadStartTime || visit.loadEndTime || visit.reloadStartTime) && (
+                  <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold text-slate-600 bg-slate-50 rounded-xl px-3 py-2 border border-slate-100 tabular-nums">
+                    {visit.loadStartTime && (
+                      <span>
+                        Load: <strong className="text-slate-900">{fmtTime(visit.loadStartTime)}</strong>
+                        {visit.loadEndTime ? ` – ${fmtTime(visit.loadEndTime)}` : " (ක්‍රියාත්මකයි...)"}
+                      </span>
+                    )}
+                    {visit.reloadStartTime && (
+                      <span className="text-amber-800">
+                        · Reload: <strong>{fmtTime(visit.reloadStartTime)}</strong>
+                        {visit.reloadEndTime ? ` – ${fmtTime(visit.reloadEndTime)}` : " (ක්‍රියාත්මකයි...)"}
+                      </span>
+                    )}
+                  </div>
+                )}
+
+                {/* Strict Step-by-Step Action Buttons */}
+                <div className="space-y-2.5 pt-1">
+                  {/* Step 2: After IN -> ONLY Load / Unload Start */}
                   {!visit.loadStartTime && (
                     <button
                       type="button"
                       onClick={() => handleStage(visit, "LOAD_START")}
-                      className="w-full h-14 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-base flex items-center justify-center gap-2 active:scale-95"
+                      className="w-full h-14 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-base flex items-center justify-center gap-2 shadow-sm active:scale-95 transition-all"
                     >
                       <Play className="w-5 h-5" />
                       Load / Unload ආරම්භය
                     </button>
                   )}
 
+                  {/* Step 3: After Load Start -> ONLY Load / Unload End */}
                   {visit.loadStartTime && !visit.loadEndTime && (
                     <button
                       type="button"
                       onClick={() => handleStage(visit, "LOAD_END")}
-                      className="w-full h-14 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-base flex items-center justify-center gap-2 active:scale-95"
+                      className="w-full h-14 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-base flex items-center justify-center gap-2 shadow-sm active:scale-95 transition-all"
                     >
                       <Square className="w-5 h-5" />
                       Load / Unload අවසන්
                     </button>
                   )}
 
-                  {visit.loadEndTime && !showReload && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setReloadEnabledIds((prev) => ({ ...prev, [visit.id]: true }))
-                      }
-                      className="w-full h-12 rounded-xl bg-amber-100 text-amber-900 font-bold text-sm flex items-center justify-center gap-1.5"
-                    >
-                      <RotateCcw className="w-4 h-4" />
-                      + නැවත පැටවීම (Reloading)
-                    </button>
+                  {/* Step 4b: Reloading flow (if officer clicked + Reloading) */}
+                  {visit.loadEndTime && showReload && !visit.reloadStartTime && (
+                    <div className="space-y-2">
+                      <button
+                        type="button"
+                        onClick={() => handleStage(visit, "RELOAD_START")}
+                        className="w-full h-14 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-base flex items-center justify-center gap-2 shadow-sm active:scale-95 transition-all"
+                      >
+                        <Play className="w-5 h-5" />
+                        Reload ආරම්භය
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setReloadEnabledIds((prev) => ({ ...prev, [visit.id]: false }))
+                        }
+                        className="w-full h-10 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold"
+                      >
+                        Reload අවලංගු කරන්න
+                      </button>
+                    </div>
                   )}
 
-                  {showReload && !visit.reloadStartTime && (
-                    <button
-                      type="button"
-                      onClick={() => handleStage(visit, "RELOAD_START")}
-                      className="w-full h-14 rounded-2xl bg-amber-500 text-white font-extrabold text-base flex items-center justify-center gap-2 active:scale-95"
-                    >
-                      <Play className="w-5 h-5" />
-                      Reload ආරම්භය
-                    </button>
-                  )}
-
-                  {showReload && visit.reloadStartTime && !visit.reloadEndTime && (
+                  {visit.loadEndTime && showReload && visit.reloadStartTime && !visit.reloadEndTime && (
                     <button
                       type="button"
                       onClick={() => handleStage(visit, "RELOAD_END")}
-                      className="w-full h-14 rounded-2xl bg-orange-600 text-white font-extrabold text-base flex items-center justify-center gap-2 active:scale-95"
+                      className="w-full h-14 rounded-2xl bg-orange-600 hover:bg-orange-700 text-white font-extrabold text-base flex items-center justify-center gap-2 shadow-sm active:scale-95 transition-all"
                     >
                       <Square className="w-5 h-5" />
                       Reload අවසන්
                     </button>
                   )}
-                </div>
 
-                {/* Gate OUT */}
-                <div className="pt-2 border-t border-slate-100 flex flex-col gap-2">
-                  <select
-                    value={nextPlants[visit.id] || ""}
-                    onChange={(e) =>
-                      setNextPlants((prev) => ({ ...prev, [visit.id]: e.target.value }))
-                    }
-                    className="w-full text-sm font-bold bg-slate-50 border border-slate-300 rounded-xl px-3 py-3"
-                  >
-                    <option value="">ඊළඟ ස්ථානය (අත්‍යවශ්‍ය නැත)</option>
-                    {initialPlants
-                      .filter((p) => String(p.id) !== String(visit.locationId ?? visit.plantId))
-                      .map((p) => (
-                        <option key={p.id} value={p.id}>
-                          → {p.name}
-                        </option>
-                      ))}
-                  </select>
+                  {/* Step 4: After Load End (and Reload End if started) -> Show OUT + Optional Reloading */}
+                  {canMarkOut && (
+                    <div className="space-y-2.5 pt-1 border-t border-slate-100">
+                      {!showReload && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setReloadEnabledIds((prev) => ({ ...prev, [visit.id]: true }))
+                          }
+                          className="w-full h-12 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 font-extrabold text-sm flex items-center justify-center gap-1.5 active:scale-95 transition-all"
+                        >
+                          <RotateCcw className="w-4 h-4" />
+                          + නැවත පැටවීම (Reloading)
+                        </button>
+                      )}
 
-                  <button
-                    type="button"
-                    onClick={() => setConfirmOutVisit(visit)}
-                    className="w-full h-14 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-base flex items-center justify-center gap-2 shadow-md active:scale-95"
-                  >
-                    <LogOut className="w-5 h-5" />
-                    පිටත් විය (OUT)
-                  </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmOutVisit(visit)}
+                        className="w-full h-14 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-base flex items-center justify-center gap-2 shadow-md active:scale-95 transition-all"
+                      >
+                        <LogOut className="w-5 h-5" />
+                        පිටත් විය (OUT)
+                      </button>
+                    </div>
+                  )}
 
+                  {/* Quick Undo Last Stage */}
                   {visit.id > 0 && visit.loadStartTime && (
                     <button
                       type="button"
@@ -610,6 +745,9 @@ export function ShuttleGateClient({
                         const data = await res.json();
                         if (data.success) {
                           setLogs((prev) => prev.map((l) => (l.id === visit.id ? data.log : l)));
+                          if (!data.log.reloadStartTime) {
+                            setReloadEnabledIds((prev) => ({ ...prev, [visit.id]: false }));
+                          }
                           setBanner({ type: "warn", text: "අවසන් පියවර අවලංගු කරන ලදී" });
                         }
                       }}
