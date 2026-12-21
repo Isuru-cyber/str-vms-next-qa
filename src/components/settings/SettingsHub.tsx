@@ -493,6 +493,39 @@ export function SettingsHub({
     }
   };
 
+  // Unlock Login Lockout / Reactivate Disabled User
+  const [unlockingUserId, setUnlockingUserId] = useState<number | null>(null);
+  const handleUnlockUser = async (u: any) => {
+    setUnlockingUserId(u.id);
+    try {
+      const res = await fetch('/api/settings/users', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: u.id,
+          unlockAccount: true,
+          reactivate: u.active !== 1,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || 'Failed to unlock user');
+
+      setUserList((prev) =>
+        prev.map((item) =>
+          item.id === u.id
+            ? { ...item, active: 1, failedLoginCount: 0, isLockedOut: false }
+            : item
+        )
+      );
+      toast.success(data.message || `${u.name} unlocked successfully!`);
+      router.refresh();
+    } catch (err: any) {
+      toast.error(err.message || 'Failed to unlock user');
+    } finally {
+      setUnlockingUserId(null);
+    }
+  };
+
   // Open Access Control Matrix Modal
   const openManageAccess = (u: any) => {
     setAccessModalUser(u);
@@ -1061,18 +1094,44 @@ export function SettingsHub({
                       </div>
                     </td>
                     <td className="py-3.5 px-4">
-                      <span
-                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                          u.active === 1
-                            ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
-                            : 'bg-rose-100 text-rose-800 border border-rose-300'
-                        }`}
-                      >
-                        {u.active === 1 ? 'Active' : 'Disabled'}
-                      </span>
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                            u.active === 1
+                              ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                              : 'bg-rose-100 text-rose-800 border border-rose-300'
+                          }`}
+                        >
+                          {u.active === 1 ? 'Active' : 'Disabled'}
+                        </span>
+                        {u.isLockedOut && (
+                          <span
+                            className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300"
+                            title={`${u.failedLoginCount} failed login attempts in last 15 mins`}
+                          >
+                            Locked (15m)
+                          </span>
+                        )}
+                      </div>
                     </td>
                     <td className="py-3.5 px-4 text-right">
                       <div className="flex items-center justify-end gap-1.5">
+                        {(u.isLockedOut || u.active !== 1 || Number(u.failedLoginCount || 0) > 0) && (
+                          <button
+                            type="button"
+                            disabled={unlockingUserId === u.id}
+                            onClick={() => handleUnlockUser(u)}
+                            className="px-2 py-1 rounded-lg text-[10.5px] font-bold text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-300 transition cursor-pointer inline-flex items-center gap-1 disabled:opacity-50"
+                            title={
+                              u.active !== 1
+                                ? 'Unlock & Reactivate Account'
+                                : 'Clear Failed Login Lockout'
+                            }
+                          >
+                            <Unlock className="w-3 h-3" />
+                            <span>{unlockingUserId === u.id ? '...' : 'Unlock'}</span>
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => openManageAccess(u)}

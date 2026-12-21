@@ -17,25 +17,55 @@ export default async function SettingsPage() {
 
   let users: any[] = [];
   try {
-    users = await prisma.user.findMany({
-      select: {
-        id: true,
-        userCode: true,
-        name: true,
-        email: true,
-        roleId: true,
-        themePreference: true,
-        sidebarHiddenItems: true,
-        active: true,
-        mustChangePassword: true,
-        shuttleLocationId: true,
-        shuttleLocation: { select: { id: true, name: true, code: true } },
-        createdAt: true,
-        role: true,
-        plants: { include: { plant: true } },
-        permissions: true,
-      },
-      orderBy: { id: "asc" },
+    const fifteenMinutesAgo = new Date(Date.now() - 15 * 60 * 1000);
+    const [dbUsers, failedLogins] = await Promise.all([
+      prisma.user.findMany({
+        select: {
+          id: true,
+          userCode: true,
+          name: true,
+          email: true,
+          roleId: true,
+          themePreference: true,
+          sidebarHiddenItems: true,
+          active: true,
+          mustChangePassword: true,
+          shuttleLocationId: true,
+          shuttleLocation: { select: { id: true, name: true, code: true } },
+          createdAt: true,
+          role: true,
+          plants: { include: { plant: true } },
+          permissions: true,
+        },
+        orderBy: { id: "asc" },
+      }),
+      prisma.activityLog
+        .groupBy({
+          by: ["recordId"],
+          where: {
+            module: "AUTH",
+            action: "FAILED_LOGIN",
+            createdAt: { gte: fifteenMinutesAgo },
+          },
+          _count: { _all: true },
+        })
+        .catch(() => []),
+    ]);
+
+    const failedMap: Record<string, number> = {};
+    for (const row of failedLogins as any[]) {
+      if (row.recordId) {
+        failedMap[String(row.recordId).toLowerCase()] = row._count?._all || 0;
+      }
+    }
+
+    users = dbUsers.map((u) => {
+      const failedCount = failedMap[String(u.email || "").toLowerCase()] || 0;
+      return {
+        ...u,
+        failedLoginCount: failedCount,
+        isLockedOut: failedCount >= 5,
+      };
     });
   } catch (e) {
     users = [];

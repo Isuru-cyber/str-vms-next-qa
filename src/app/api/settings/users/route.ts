@@ -143,7 +143,7 @@ export async function PUT(request: NextRequest) {
     const session = auth.user;
 
     const body = await request.json();
-    const { id, name, email, password, roleId, plantIds, permissions, active, mustChangePassword } = body;
+    const { id, name, email, password, roleId, plantIds, permissions, active, mustChangePassword, unlockAccount, reactivate } = body;
 
     if (!id) {
       return NextResponse.json({ message: "User ID is required" }, { status: 400 });
@@ -164,6 +164,67 @@ export async function PUT(request: NextRequest) {
       return NextResponse.json(
         { message: "Forbidden: You do not have permission to modify this user account." },
         { status: 403 }
+      );
+    }
+
+    // One-click Unlock Login Lockout (+ optional Reactivate)
+    if (unlockAccount) {
+      const cleanEmail = String(existingUser.email || "").trim().toLowerCase();
+      const cleared = await prisma.activityLog.deleteMany({
+        where: {
+          module: "AUTH",
+          action: "FAILED_LOGIN",
+          recordId: cleanEmail,
+        },
+      });
+
+      let updatedUser = existingUser;
+      if (reactivate && existingUser.active !== 1) {
+        updatedUser = await prisma.user.update({
+          where: { id: userId },
+          data: { active: 1 },
+          include: {
+            role: true,
+            plants: { include: { plant: true } },
+            permissions: true,
+            shuttleLocation: { select: { id: true, name: true, code: true } },
+          },
+        });
+      }
+
+      try {
+        await prisma.activityLog.create({
+          data: {
+            userId: session.id,
+            action: `Unlocked login lockout${reactivate ? " & reactivated" : ""} for ${existingUser.name} (${cleanEmail}) — cleared ${cleared.count} failed attempts`,
+            module: "USERS",
+            recordId: String(userId),
+          },
+        });
+      } catch (e) {
+        console.error("Audit log error on user unlock:", e);
+      }
+
+      const { password: _pw, ...safeUnlocked } = updatedUser as any;
+      return NextResponse.json({
+        status: "success",
+        message: `Account unlocked (${cleared.count} failed login attempts cleared)${reactivate ? " and reactivated" : ""}.`,
+        clearedAttempts: cleared.count,
+        data: { ...safeUnlocked, failedLoginCount: 0, isLockedOut: false },
+      });
+    }
+
+    // Guard: Prevent deactivating own account or primary Super Admin (ID 1)
+    const isDeactivating = active === false || active === 0;
+    if (isDeactivating && (userId === session.id || userId === 1)) {
+      return NextResponse.json(
+        {
+          message:
+            userId === 1
+              ? "The primary Super Admin account cannot be deactivated."
+              : "You cannot deactivate your own currently logged-in account.",
+        },
+        { status: 400 }
       );
     }
 
