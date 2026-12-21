@@ -44,10 +44,7 @@ export default async function RequestsPage() {
   const weekRange = getThisWeekColomboRange();
   const initialWhere = {
     ...baseWhere,
-    OR: [
-      { requiredDate: weekRange },
-      { AND: [{ requiredDate: null }, { createdAt: weekRange }] },
-    ],
+    requiredDate: weekRange,
   };
 
   const [requests, totalCount, allCount, plants, operations] = await Promise.all([

@@ -69,7 +69,10 @@ export async function getReportsRangeData(
           },
         },
       })
-      .catch(() => []),
+      .catch((err) => {
+        console.error("[getReportsRangeData] trips query failed:", err);
+        return [];
+      }),
     prisma.vehicleRequest
       .findMany({
         where: reqWhere,
@@ -85,7 +88,10 @@ export async function getReportsRangeData(
           },
         },
       })
-      .catch(() => []),
+      .catch((err) => {
+        console.error("[getReportsRangeData] requests query failed:", err);
+        return [];
+      }),
   ]);
 
   return {
@@ -146,7 +152,6 @@ export async function getDashboardRangeData(
           actualCost: true,
           estimatedCost: true,
           dieselRateApplied: true,
-          isCombined: true,
           vehicleId: true,
           vehicle: {
             select: {
@@ -169,8 +174,8 @@ export async function getDashboardRangeData(
           route: { select: { id: true, routeName: true, totalDistanceKm: true } },
           tripRequests: {
             select: {
-              id: true,
               requestId: true,
+              loadingSequence: true,
               request: {
                 select: {
                   id: true,
@@ -193,7 +198,10 @@ export async function getDashboardRangeData(
           },
         },
       })
-      .catch(() => []),
+      .catch((err) => {
+        console.error("[getDashboardRangeData] trips query failed:", err);
+        return [];
+      }),
     prisma.vehicleRequest
       .findMany({
         where: reqWhere,
@@ -214,7 +222,10 @@ export async function getDashboardRangeData(
           toLocation: { select: { id: true, locationName: true } },
         },
       })
-      .catch(() => []),
+      .catch((err) => {
+        console.error("[getDashboardRangeData] requests query failed:", err);
+        return [];
+      }),
   ]);
 
   return {

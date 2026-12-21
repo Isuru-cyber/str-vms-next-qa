@@ -1064,7 +1064,7 @@ export function ExecutiveAnalyticsClient({
               downloadExcelSheet(rows, 'ExecutiveAnalytics', `STR_Analytics_FILTERED_${selectedMonth}.xlsx`);
             }}
             onExportFull={() => {
-              const rows = initialTrips
+              const rows = liveTrips
                 .filter((t: any) => ['COMPLETED', 'RECONCILED', 'FINALIZED', 'CLOSED'].includes(t.status))
                 .map((t: any) => ({
                   'Trip No': t.tripNo || `TRIP-${t.id}`,
@@ -1076,10 +1076,10 @@ export function ExecutiveAnalyticsClient({
                   'Actual KM': Number(t.actualKm || 0) > 0 ? Number(t.actualKm) : '-',
                   'Total Trip Cost (Rs)': Number(Number(t.totalTripCost || 0).toFixed(2)),
                 }));
-              downloadExcelSheet(rows, 'ExecutiveAnalytics', `STR_Analytics_FULL_${new Date().toISOString().slice(0, 10)}.xlsx`);
+              downloadExcelSheet(rows, 'ExecutiveAnalytics', `STR_Analytics_PERIOD_${new Date().toISOString().slice(0, 10)}.xlsx`);
             }}
             filteredCount={computedTripCosts.length}
-            fullCount={initialTrips.filter((t: any) => ['COMPLETED', 'RECONCILED', 'FINALIZED', 'CLOSED'].includes(t.status)).length}
+            fullCount={liveTrips.filter((t: any) => ['COMPLETED', 'RECONCILED', 'FINALIZED', 'CLOSED'].includes(t.status)).length}
             label="Export Excel"
           />
 

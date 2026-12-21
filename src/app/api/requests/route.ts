@@ -116,12 +116,7 @@ export async function GET(request: NextRequest) {
 
       const dateFilter = buildRequestDateRangeWhere(dateRange);
       if (dateFilter) {
-        andClauses.push({
-          OR: [
-            { requiredDate: dateFilter },
-            { AND: [{ requiredDate: null }, { createdAt: dateFilter }] },
-          ],
-        });
+        andClauses.push({ requiredDate: dateFilter });
       }
 
       if (q) {

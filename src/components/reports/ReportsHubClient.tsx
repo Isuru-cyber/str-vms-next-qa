@@ -961,7 +961,32 @@ export function ReportsHubClient({
               <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider hidden 2xl:inline">Period:</label>
               <select
                 value={standardRange}
-                onChange={(e) => setStandardRange(e.target.value)}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setStandardRange(val);
+                  if (val === 'today' || val === 'this_week' || val === 'this_month' || val === 'last_month') {
+                    setDateRangeMode(val as ReportDateRangeMode);
+                  } else {
+                    const slNow = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Colombo' }));
+                    const y = slNow.getFullYear();
+                    const m = slNow.getMonth() + 1;
+                    const d = slNow.getDate();
+                    const pad = (n: number) => String(n).padStart(2, '0');
+                    const fmt = (dt: Date) => `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`;
+                    if (val === 'last_week') {
+                      const dow = slNow.getDay() || 7;
+                      setCustomFrom(fmt(new Date(y, m - 1, d - dow + 1 - 7)));
+                      setCustomTo(fmt(new Date(y, m - 1, d - dow)));
+                    } else if (val === 'last_3_months') {
+                      setCustomFrom(fmt(new Date(y, m - 3, 1)));
+                      setCustomTo(fmt(slNow));
+                    } else if (val === 'this_year') {
+                      setCustomFrom(`${y}-01-01`);
+                      setCustomTo(`${y}-12-31`);
+                    }
+                    setDateRangeMode('custom');
+                  }
+                }}
                 className="h-8 px-2 text-xs border border-slate-300 rounded-md focus:ring-2 focus:ring-blue-500 outline-none shadow-xs font-semibold text-slate-700 bg-white"
               >
                 <option value="today">Today</option>
