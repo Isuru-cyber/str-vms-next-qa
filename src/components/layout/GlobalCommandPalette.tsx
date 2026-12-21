@@ -74,7 +74,6 @@ export const GlobalCommandPalette: React.FC<GlobalCommandPaletteProps> = ({
       { name: "Security Gate UI", section: "Shuttle", href: "/shuttle/gate", keywords: "in out loading", icon: ShieldCheck, visible: allowShuttle && can(user, "shuttle_gate_capture") },
       { name: "Shuttle Records & Audit", section: "Shuttle", href: "/shuttle/records", keywords: "logs history delay", icon: FileSpreadsheet, visible: allowShuttle && can(user, "view_shuttle") },
       { name: "Shuttle Analytics & Simulator", section: "Shuttle", href: "/shuttle/analytics", keywords: "what if capacity", icon: BarChart3, visible: allowShuttle && can(user, "view_shuttle") },
-      { name: "Shuttle Settings", section: "Shuttle", href: "/shuttle/settings", keywords: "points users backups", icon: Settings, visible: allowShuttle && (user?.roleCode === "SUPER_ADMIN" || user?.roleCode === "ADMIN") },
       { name: "Vehicles Registry", section: "Fleet & Masters", href: "/fleet/vehicles", keywords: "lorry truck fleet", icon: Truck, visible: allowFg && can(user, "view_fleet") },
       { name: "Outside / Ad-Hoc Fleet", section: "Fleet & Masters", href: "/fleet/adhoc", keywords: "hired vendor", icon: Truck, visible: allowFg && can(user, "view_fleet") },
       { name: "Fleet Availability", section: "Fleet & Masters", href: "/fleet/availability", keywords: "status free busy", icon: CalendarDays, visible: allowFg && can(user, "view_fleet") },

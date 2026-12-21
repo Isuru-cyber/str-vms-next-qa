@@ -219,7 +219,6 @@ export const Header: React.FC<HeaderProps> = ({
     if (path === "/shuttle/gate") return "Shuttle Security Gate";
     if (path === "/shuttle/records") return "Shuttle Records & Audit History";
     if (path === "/shuttle/analytics") return "Shuttle Analytics & Simulator";
-    if (path === "/shuttle/settings") return "Shuttle Settings, Points & Backups";
     if (path === "/profile") return "User Profile";
     return "Enterprise Logistics";
   };

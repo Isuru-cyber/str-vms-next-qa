@@ -121,6 +121,8 @@ export default async function SettingsPage() {
   }
 
   let shuttleLocations: any[] = [];
+  let shuttleSettings: Record<string, string> = {};
+  let shuttleSlas: any[] = [];
   let tableCounts = {
     requests: 0,
     trips: 0,
@@ -130,8 +132,18 @@ export default async function SettingsPage() {
     shuttleLogs: 0,
   };
   try {
-    const [sLocs, reqCount, tripCount, vehCount, drvCount, shuttleLogCount] = await Promise.all([
-      prisma.shuttleLocation.findMany({ where: { active: 1 }, orderBy: { id: "asc" } }),
+    const [sLocs, sSettingsRows, sSlas, reqCount, tripCount, vehCount, drvCount, shuttleLogCount] = await Promise.all([
+      prisma.shuttleLocation.findMany({ orderBy: [{ sortOrder: "asc" }, { id: "asc" }] }),
+      prisma.shuttleSetting.findMany().catch(() => []),
+      prisma.shuttleTransitSla
+        .findMany({
+          include: {
+            fromLocation: { select: { id: true, code: true, name: true } },
+            toLocation: { select: { id: true, code: true, name: true } },
+          },
+          orderBy: [{ fromLocationId: "asc" }, { toLocationId: "asc" }],
+        })
+        .catch(() => []),
       prisma.vehicleRequest.count(),
       prisma.deliveryTrip.count(),
       prisma.vehicle.count(),
@@ -139,6 +151,10 @@ export default async function SettingsPage() {
       prisma.shuttleVisitLog.count().catch(() => 0),
     ]);
     shuttleLocations = sLocs;
+    for (const s of sSettingsRows as any[]) {
+      shuttleSettings[s.settingKey] = s.settingValue;
+    }
+    shuttleSlas = sSlas;
     tableCounts = {
       requests: reqCount,
       trips: tripCount,
@@ -160,6 +176,8 @@ export default async function SettingsPage() {
       roles={JSON.parse(JSON.stringify(roles))}
       plants={JSON.parse(JSON.stringify(plants))}
       shuttleLocations={JSON.parse(JSON.stringify(shuttleLocations))}
+      shuttleSettings={shuttleSettings}
+      shuttleSlas={JSON.parse(JSON.stringify(shuttleSlas))}
       tableCounts={tableCounts}
       currentUser={{
         id: user.id,

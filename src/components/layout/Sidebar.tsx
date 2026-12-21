@@ -132,7 +132,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
         { name: "Security Gate UI", href: "/shuttle/gate", icon: ShieldCheck, visible: allowShuttle && can(user, "shuttle_gate_capture") },
         { name: "Records & Audit", href: "/shuttle/records", icon: FileSpreadsheet, visible: allowShuttle && can(user, "view_shuttle") },
         { name: "Analytics & Simulator", href: "/shuttle/analytics", icon: BarChart3, visible: allowShuttle && can(user, "view_shuttle") },
-        { name: "Points, Users & Backups", href: "/shuttle/settings", icon: Settings, visible: allowShuttle && (user?.roleCode === "SUPER_ADMIN" || user?.roleCode === "ADMIN") },
       ],
     },
     {

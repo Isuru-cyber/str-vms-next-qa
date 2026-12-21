@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import { SystemConfigPanel } from './SystemConfigPanel';
+import { ShuttleConfigPanel } from './ShuttleConfigPanel';
 import {
   Users,
   Clock,
@@ -73,7 +74,6 @@ const SIDEBAR_PAGE_OPTIONS = [
   { href: '/shuttle/gate', label: 'Security Gate UI', group: 'Shuttle' },
   { href: '/shuttle/records', label: 'Shuttle Records & Audit', group: 'Shuttle' },
   { href: '/shuttle/analytics', label: 'Shuttle Analytics', group: 'Shuttle' },
-  { href: '/shuttle/settings', label: 'Shuttle Settings', group: 'Shuttle' },
   { href: '/fleet/vehicles', label: 'Vehicles', group: 'Fleet & Masters' },
   { href: '/fleet/adhoc', label: 'Outside / Ad-Hoc Fleet', group: 'Fleet & Masters' },
   { href: '/fleet/availability', label: 'Fleet Availability', group: 'Fleet & Masters' },
@@ -94,6 +94,8 @@ interface SettingsHubProps {
   roles: any[];
   plants: any[];
   shuttleLocations?: any[];
+  shuttleSettings?: Record<string, string>;
+  shuttleSlas?: any[];
   tableCounts?: {
     requests: number;
     trips: number;
@@ -117,6 +119,8 @@ export function SettingsHub({
   roles = [],
   plants = [],
   shuttleLocations = [],
+  shuttleSettings = {},
+  shuttleSlas = [],
   tableCounts,
   currentUser,
 }: SettingsHubProps) {
@@ -124,7 +128,7 @@ export function SettingsHub({
   const toast = useToast();
   const isCurrentSuperAdmin = currentUser?.roleCode?.toUpperCase() === 'SUPER_ADMIN';
   const [activeTab, setActiveTab] = useState<
-    'users' | 'roles_templates' | 'system_rules' | 'activity_logs' | 'mail_template' | 'session_security' | 'display_limits' | 'trip_locks' | 'backup'
+    'users' | 'roles_templates' | 'system_rules' | 'shuttle_config' | 'activity_logs' | 'mail_template' | 'session_security' | 'display_limits' | 'trip_locks' | 'backup'
   >('users');
 
   // Phase 4: Sidebar Visibility & Default Landing Page inside Access Matrix
@@ -863,6 +867,19 @@ export function SettingsHub({
             <Sliders className="w-4 h-4 shrink-0" />
             <span className="hidden 2xl:inline">System Config</span>
             <span className="hidden sm:inline 2xl:hidden">Config</span>
+          </button>
+        )}
+        {(isCurrentSuperAdmin || currentUser?.roleCode?.toUpperCase() === 'ADMIN') && (
+          <button
+            onClick={() => setActiveTab('shuttle_config')}
+            title="Shuttle Config (Points & SLAs)"
+            className={`px-3 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer ${
+              activeTab === 'shuttle_config' ? 'bg-white shadow-xs text-teal-700' : 'text-gray-600 hover:text-gray-900'
+            }`}
+          >
+            <MapPin className="w-4 h-4 shrink-0" />
+            <span className="hidden 2xl:inline">Shuttle Config</span>
+            <span className="hidden sm:inline 2xl:hidden">Shuttle</span>
           </button>
         )}
         <button
@@ -1892,8 +1909,49 @@ export function SettingsHub({
       {/* ========================================================================= */}
       {/* TAB 6: BACKUP & RESTORE                                                   */}
       {/* ========================================================================= */}
+      {activeTab === 'shuttle_config' && (isCurrentSuperAdmin || currentUser?.roleCode?.toUpperCase() === 'ADMIN') && (
+        <ShuttleConfigPanel
+          initialLocations={shuttleLocations}
+          initialSettings={shuttleSettings}
+          initialSlas={shuttleSlas}
+        />
+      )}
+
       {activeTab === 'backup' && (
         <div className="space-y-6">
+
+          {/* Standalone Shuttle Module Backups */}
+          <div className="bg-white p-5 rounded-2xl border border-teal-200/80 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center shrink-0">
+                <Database className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-gray-900">
+                  Shuttle Operation Backups
+                </h3>
+                <p className="text-xs text-gray-500">
+                  Download an isolated backup of Shuttle Gate Points, Visit Logs, Audit Trail &amp; SLA Settings
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <a
+                href="/api/shuttle/backup?format=xlsx"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold shadow-xs transition"
+              >
+                <Download className="w-3.5 h-3.5" />
+                Shuttle Excel (.xlsx)
+              </a>
+              <a
+                href="/api/shuttle/backup?format=json"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition"
+              >
+                <Download className="w-3.5 h-3.5" />
+                Shuttle JSON (.json)
+              </a>
+            </div>
+          </div>
 
           {/* Excel Database Export Hub */}
           <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-xs space-y-5">
@@ -2179,7 +2237,14 @@ export function SettingsHub({
                 </label>
                 <select
                   value={formRoleId}
-                  onChange={(e) => setFormRoleId(e.target.value)}
+                  onChange={(e) => {
+                    const nextId = e.target.value;
+                    setFormRoleId(nextId);
+                    const selectedRole = roles.find((r) => String(r.id) === String(nextId));
+                    if (selectedRole?.code?.toUpperCase() !== 'SECURITY_GATE') {
+                      setFormShuttleLocationId('');
+                    }
+                  }}
                   className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 text-sm"
                 >
                   {roles
@@ -2192,22 +2257,25 @@ export function SettingsHub({
                 </select>
               </div>
 
-              {shuttleLocations.length > 0 && (
+              {roles.find((r) => String(r.id) === String(formRoleId))?.code?.toUpperCase() === 'SECURITY_GATE' &&
+                shuttleLocations.filter((l: any) => l.active === 1).length > 0 && (
                 <div>
                   <label className="block font-semibold text-gray-700 mb-1.5">
-                    Shuttle Security Gate Point Lock (Optional):
+                    Shuttle Security Gate Point Lock <span className="text-rose-500">*</span>
                   </label>
                   <select
                     value={formShuttleLocationId}
                     onChange={(e) => setFormShuttleLocationId(e.target.value)}
-                    className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/20 text-sm bg-white"
+                    className="w-full px-3.5 py-2.5 border border-teal-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/20 text-sm bg-teal-50/30"
                   >
-                    <option value="">No Lock (User can select any gate point)</option>
-                    {shuttleLocations.map((loc: any) => (
-                      <option key={loc.id} value={String(loc.id)}>
-                        {loc.name} ({loc.code})
-                      </option>
-                    ))}
+                    <option value="">-- Select Assigned Security Gate Point --</option>
+                    {shuttleLocations
+                      .filter((loc: any) => loc.active === 1)
+                      .map((loc: any) => (
+                        <option key={loc.id} value={String(loc.id)}>
+                          {loc.name} ({loc.code})
+                        </option>
+                      ))}
                   </select>
                 </div>
               )}
