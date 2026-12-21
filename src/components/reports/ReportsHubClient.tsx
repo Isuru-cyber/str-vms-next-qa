@@ -28,7 +28,8 @@ import {
   FileText,
   SlidersHorizontal,
 } from 'lucide-react';
-import { formatNumber, formatCurrency, matchesReportDateFilter, type ReportDateRangeMode } from '@/lib/utils';
+import { formatNumber, formatCurrency, matchesReportDateFilter, resolveReportDateRange, type ReportDateRangeMode } from '@/lib/utils';
+import { useServerDateRangeData } from '@/hooks/useServerDateRangeData';
 import { CostCalculator } from '@/lib/cost-calculator';
 import { buildDirectRouteKmMaps, resolveRequestStandaloneKm } from '@/lib/route-distance';
 import { TablePagination, usePagination } from '@/components/ui/TablePagination';
@@ -78,6 +79,19 @@ export function ReportsHubClient({
   const [showKpiCards, setShowKpiCards] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
 
+  const resolvedRange = useMemo(
+    () => resolveReportDateRange(dateRangeMode, selectedMonth, customFrom, customTo),
+    [dateRangeMode, selectedMonth, customFrom, customTo]
+  );
+
+  const { trips: liveTrips, requests: liveRequests, isLoadingRange } = useServerDateRangeData({
+    scope: 'reports',
+    initialTrips,
+    initialRequests,
+    startDate: resolvedRange?.startDate || '',
+    endDate: resolvedRange?.endDate || '',
+  });
+
   // Modals
   const [selectedVehicleReport, setSelectedVehicleReport] = useState<any | null>(null);
   const [selectedPlantReport, setSelectedPlantReport] = useState<any | null>(null);
@@ -90,12 +104,12 @@ export function ReportsHubClient({
   // 1. DATA PROCESSING FOR COST ANALYSIS TAB
   // ----------------------------------------------------
   const monthTrips = useMemo(() => {
-    return initialTrips.filter((t) => {
+    return liveTrips.filter((t) => {
       if (!['COMPLETED', 'RECONCILED', 'FINALIZED', 'CLOSED'].includes(t.status)) return false;
       if (t.allocationMode === 'PICKUP' || t.paymentBasis === 'PICKUP') return false;
       return matchesReportDateFilter(t.createdAt, dateRangeMode, selectedMonth, customFrom, customTo);
     });
-  }, [initialTrips, dateRangeMode, selectedMonth, customFrom, customTo]);
+  }, [liveTrips, dateRangeMode, selectedMonth, customFrom, customTo]);
 
   // Count trips per vehicle per day for proportional fixed cost
   const vehicleDayTripCounts = useMemo(() => {
@@ -467,7 +481,7 @@ export function ReportsHubClient({
   // 3. REQUEST & DEMAND DATA (Tab 3)
   // ----------------------------------------------------
   const demandData = useMemo(() => {
-    const filteredReqs = initialRequests.filter((r) => {
+    const filteredReqs = liveRequests.filter((r) => {
       const dateStr = r.requiredDate || r.createdAt;
       return matchesReportDateFilter(dateStr, dateRangeMode, selectedMonth, customFrom, customTo);
     });
@@ -524,7 +538,7 @@ export function ReportsHubClient({
       totalMtr,
       plantDemandSummary: Object.values(plantDemandMap).sort((a, b) => b.total_requests - a.total_requests),
     };
-  }, [initialRequests, initialPlants, dateRangeMode, selectedMonth, customFrom, customTo]);
+  }, [liveRequests, initialPlants, dateRangeMode, selectedMonth, customFrom, customTo]);
 
   // ----------------------------------------------------
   // SEARCH FILTERING HELPERS
@@ -895,13 +909,17 @@ export function ReportsHubClient({
                 className="h-8 px-2 text-xs border border-slate-300 rounded-md bg-white font-semibold text-slate-800 shrink-0"
               >
                 <option value="by_month">By Month</option>
-                <option value="all">All Dates</option>
                 <option value="today">Today</option>
                 <option value="this_week">This Week</option>
                 <option value="this_month">This Month</option>
                 <option value="last_month">Last Month</option>
                 <option value="custom">Custom Range</option>
               </select>
+              {isLoadingRange && (
+                <span className="text-[11px] font-semibold text-blue-600 animate-pulse whitespace-nowrap shrink-0">
+                  Loading...
+                </span>
+              )}
               {dateRangeMode === 'by_month' && (
                 <input
                   type="month"
@@ -953,7 +971,6 @@ export function ReportsHubClient({
                 <option value="last_month">Last Month</option>
                 <option value="last_3_months">Last 3 Months</option>
                 <option value="this_year">This Year</option>
-                <option value="all_time">All Time</option>
               </select>
             </div>
           )}

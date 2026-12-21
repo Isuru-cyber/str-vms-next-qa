@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useState, useEffect, useRef, useCallback } from "react";
 import Link from "next/link";
 import {
   Truck,
@@ -24,6 +24,9 @@ interface ShuttleMonitorClientProps {
   initialVehicles: any[];
   initialPlants: any[];
   initialLogs: any[];
+  initialTotalCount?: number;
+  initialAllCount?: number;
+  serverPaginated?: boolean;
   initialSlas?: any[];
   canCaptureGate: boolean;
   defaultTab?: "monitor" | "sheet" | "analytics";
@@ -71,6 +74,9 @@ export function ShuttleMonitorClient({
   initialVehicles,
   initialPlants,
   initialLogs,
+  initialTotalCount,
+  initialAllCount,
+  serverPaginated = false,
   initialSlas = [],
   canCaptureGate,
   defaultTab = "monitor",
@@ -78,6 +84,14 @@ export function ShuttleMonitorClient({
   const [logs, setLogs] = useState<any[]>(initialLogs);
   const [activeTab, setActiveTab] = useState<"monitor" | "sheet" | "analytics">(defaultTab);
   const [refreshing, setRefreshing] = useState(false);
+
+  // Server-side pagination state (used when serverPaginated=true on /shuttle/records)
+  const [serverPage, setServerPage] = useState(1);
+  const [serverPageSize, setServerPageSize] = useState(50);
+  const [serverTotalCount, setServerTotalCount] = useState(initialTotalCount ?? initialLogs.length);
+  const [serverAllCount, setServerAllCount] = useState(initialAllCount ?? initialLogs.length);
+  const [isExporting, setIsExporting] = useState(false);
+  const isFirstRenderRef = useRef(true);
 
   // Filters for Record Sheet (Default to This Month in Asia/Colombo)
   const [vehicleFilter, setVehicleFilter] = useState<string>("");
@@ -92,7 +106,59 @@ export function ShuttleMonitorClient({
   // Audit Log Drawer
   const [auditVisit, setAuditVisit] = useState<any | null>(null);
 
+  const fetchServerPage = useCallback(
+    async (signal?: AbortSignal) => {
+      if (!serverPaginated) return;
+      setRefreshing(true);
+      try {
+        const params = new URLSearchParams();
+        params.set("paginated", "true");
+        params.set("page", String(serverPage));
+        params.set("pageSize", String(serverPageSize));
+        if (vehicleFilter) params.set("vehicleId", vehicleFilter);
+        if (plantFilter) params.set("locationId", plantFilter);
+        if (dateFrom) params.set("dateFrom", dateFrom);
+        if (dateTo) params.set("dateTo", dateTo);
+
+        const res = await fetch(`/api/shuttle/logs?${params.toString()}`, { signal });
+        const data = await res.json();
+        if (data.success && Array.isArray(data.logs)) {
+          setLogs(data.logs);
+          setServerTotalCount(data.totalCount ?? data.logs.length);
+          if (typeof data.allCount === "number") setServerAllCount(data.allCount);
+        }
+      } catch (err: any) {
+        if (err?.name !== "AbortError") {
+          console.error("Failed to fetch shuttle logs page:", err);
+        }
+      } finally {
+        if (!signal?.aborted) setRefreshing(false);
+      }
+    },
+    [serverPaginated, serverPage, serverPageSize, vehicleFilter, plantFilter, dateFrom, dateTo]
+  );
+
+  useEffect(() => {
+    if (!serverPaginated || isFirstRenderRef.current) return;
+    setServerPage(1);
+  }, [serverPaginated, vehicleFilter, plantFilter, dateFrom, dateTo]);
+
+  useEffect(() => {
+    if (!serverPaginated) return;
+    if (isFirstRenderRef.current) {
+      isFirstRenderRef.current = false;
+      return;
+    }
+    const controller = new AbortController();
+    fetchServerPage(controller.signal);
+    return () => controller.abort();
+  }, [serverPaginated, fetchServerPage]);
+
   const handleRefresh = async () => {
+    if (serverPaginated) {
+      await fetchServerPage();
+      return;
+    }
     setRefreshing(true);
     try {
       const res = await fetch("/api/shuttle/logs");
@@ -255,8 +321,39 @@ export function ShuttleMonitorClient({
 
   const pagination = usePagination(filteredRows, 50, "shuttle_monitor");
 
-  const handleExportExcel = (mode: "filtered" | "full" = "filtered") => {
-    const source = mode === "full" ? enrichedLogs : filteredRows;
+  const handleExportExcel = async (mode: "filtered" | "full" = "filtered") => {
+    let source = mode === "full" ? enrichedLogs : filteredRows;
+    if (serverPaginated) {
+      setIsExporting(true);
+      try {
+        const params = new URLSearchParams();
+        params.set("exportMode", mode);
+        if (mode === "filtered") {
+          if (vehicleFilter) params.set("vehicleId", vehicleFilter);
+          if (plantFilter) params.set("locationId", plantFilter);
+          if (dateFrom) params.set("dateFrom", dateFrom);
+          if (dateTo) params.set("dateTo", dateTo);
+        }
+        const res = await fetch(`/api/shuttle/logs?${params.toString()}`);
+        const json = await res.json();
+        if (json?.success && Array.isArray(json.logs)) {
+          source = json.logs.map((l: any) => ({
+            ...l,
+            bayMins: diffMins(l.inTime, l.outTime),
+            loadMins: diffMins(l.loadStartTime, l.loadEndTime),
+            reloadMins: diffMins(l.reloadStartTime, l.reloadEndTime),
+            transitMins: null,
+            fromPlantName: null,
+            isTransitDelayed: false,
+            isBayDelayed: false,
+          }));
+        }
+      } catch (err) {
+        console.error("Shuttle Excel export failed:", err);
+      } finally {
+        setIsExporting(false);
+      }
+    }
     const rows = source.map((r) => ({
       Date: fmtDate(r.inTime || r.createdAt),
       Lorry: r.vehicle?.vehicleNumber || "-",
@@ -542,9 +639,9 @@ export function ShuttleMonitorClient({
               <DualExcelExportButton
                 onExportFiltered={() => handleExportExcel("filtered")}
                 onExportFull={() => handleExportExcel("full")}
-                filteredCount={filteredRows.length}
-                fullCount={enrichedLogs.length}
-                label="Export Excel"
+                filteredCount={serverPaginated ? serverTotalCount : filteredRows.length}
+                fullCount={serverPaginated ? serverAllCount : enrichedLogs.length}
+                label={isExporting ? "Exporting..." : "Export Excel"}
                 variant="solid"
               />
             </div>
@@ -569,7 +666,7 @@ export function ShuttleMonitorClient({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {pagination.paginatedItems.map((r) => (
+                {(serverPaginated ? filteredRows : pagination.paginatedItems).map((r) => (
                   <tr
                     key={r.id}
                     className={r.isDelayed ? "bg-rose-50/60 hover:bg-rose-50" : "hover:bg-slate-50"}
@@ -642,12 +739,19 @@ export function ShuttleMonitorClient({
             </table>
           </div>
           <TablePagination
-            currentPage={pagination.currentPage}
-            totalPages={pagination.totalPages}
-            totalItems={pagination.totalItems}
-            pageSize={pagination.pageSize}
-            onPageChange={pagination.setCurrentPage}
-            onPageSizeChange={pagination.setPageSize}
+            currentPage={serverPaginated ? serverPage : pagination.currentPage}
+            totalPages={serverPaginated ? Math.max(1, Math.ceil(serverTotalCount / serverPageSize)) : pagination.totalPages}
+            totalItems={serverPaginated ? serverTotalCount : pagination.totalItems}
+            pageSize={serverPaginated ? serverPageSize : pagination.pageSize}
+            onPageChange={serverPaginated ? setServerPage : pagination.setCurrentPage}
+            onPageSizeChange={
+              serverPaginated
+                ? (sz) => {
+                    setServerPageSize(sz);
+                    setServerPage(1);
+                  }
+                : pagination.setPageSize
+            }
             itemLabel="logs"
           />
         </div>

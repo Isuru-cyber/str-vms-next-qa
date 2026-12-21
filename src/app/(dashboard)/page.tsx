@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { isAdmin } from "@/lib/permissions";
 import { hasFgAccess, hasShuttleAccess, can } from "@/lib/permission-utils";
 import { ensureCurrentMonthFuelRate, getFuelRateMap } from "@/lib/fuel-rate";
+import { getCurrentColomboMonthRange, getDashboardRangeData } from "@/lib/reports-data";
 import { ExecutiveDashboardClient } from "@/components/dashboard/ExecutiveDashboardClient";
 
 export const dynamic = "force-dynamic";
@@ -61,7 +62,8 @@ export default async function DashboardPage() {
   let routes: any[] = [];
 
   try {
-    const [currentFuel, rateMap, dbVehicles, dbPlants, dbRoutes, dbTrips, dbRequests] = await Promise.all([
+    const { startDate, endDate } = getCurrentColomboMonthRange();
+    const [currentFuel, rateMap, dbVehicles, dbPlants, dbRoutes, rangeData] = await Promise.all([
       ensureCurrentMonthFuelRate().catch(() => null),
       getFuelRateMap().catch(() => ({})),
       prisma.vehicle.findMany({
@@ -100,85 +102,7 @@ export default async function DashboardPage() {
           },
         },
       }),
-      prisma.deliveryTrip.findMany({
-        where: tripWhere,
-        take: 1500,
-        orderBy: { createdAt: "desc" },
-        select: {
-          id: true,
-          tripNo: true,
-          status: true,
-          createdAt: true,
-          completedAt: true,
-          plannedKm: true,
-          actualKm: true,
-          paymentBasis: true,
-          allocationMode: true,
-          routeId: true,
-          totalTripCost: true,
-          actualCost: true,
-          estimatedCost: true,
-          dieselRateApplied: true,
-          vehicleId: true,
-          vehicle: {
-            select: {
-              id: true,
-              vehicleNumber: true,
-              vehicleCategory: true,
-              vehicleType: true,
-              ownershipType: true,
-              paymentBasis: true,
-              monthlyFixedRate: true,
-              fuelConsumptionKml: true,
-              runningCostPerKm: true,
-              profitPerKm: true,
-              fixedCostPerDay: true,
-            },
-          },
-          driver: { select: { id: true, name: true } },
-          route: { select: { id: true, routeName: true } },
-          tripRequests: {
-            select: {
-              requestId: true,
-              request: {
-                select: {
-                  id: true,
-                  requestCode: true,
-                  plantId: true,
-                  fromLocationId: true,
-                  toLocationId: true,
-                  requiredKg: true,
-                  requiredCbm: true,
-                  boxCount: true,
-                  status: true,
-                  requiredDate: true,
-                  plant: { select: { id: true, code: true, name: true } },
-                },
-              },
-            },
-          },
-        },
-      }),
-      prisma.vehicleRequest.findMany({
-        where: requestWhere,
-        take: 2000,
-        orderBy: { createdAt: "desc" },
-        select: {
-          id: true,
-          requestCode: true,
-          plantId: true,
-          status: true,
-          urgency: true,
-          requiredDate: true,
-          createdAt: true,
-          requiredKg: true,
-          requiredCbm: true,
-          boxCount: true,
-          plant: { select: { id: true, code: true, name: true } },
-          fromLocation: { select: { locationName: true } },
-          toLocation: { select: { locationName: true } },
-        },
-      }),
+      getDashboardRangeData(user, startDate, endDate),
     ]);
 
     if (currentFuel?.dieselRate) {
@@ -188,8 +112,8 @@ export default async function DashboardPage() {
     vehicles = JSON.parse(JSON.stringify(dbVehicles));
     plants = JSON.parse(JSON.stringify(dbPlants));
     routes = JSON.parse(JSON.stringify(dbRoutes));
-    trips = JSON.parse(JSON.stringify(dbTrips));
-    requests = JSON.parse(JSON.stringify(dbRequests));
+    trips = rangeData.trips;
+    requests = rangeData.requests;
   } catch (error) {
     console.error("Dashboard SSR Data Fetch Error:", error);
   }

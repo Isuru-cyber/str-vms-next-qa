@@ -33,18 +33,64 @@ export async function GET(req: NextRequest) {
     const vehicleIdParam = searchParams.get("vehicleId");
     const dateFromParam = searchParams.get("dateFrom");
     const dateToParam = searchParams.get("dateTo");
+    const paginated = searchParams.get("paginated") === "true";
+    const exportMode = searchParams.get("exportMode"); // "filtered" | "full"
+    const page = Math.max(1, parseInt(searchParams.get("page") || "1", 10) || 1);
+    const pageSize = Math.min(200, Math.max(10, parseInt(searchParams.get("pageSize") || "50", 10) || 50));
 
-    const where: any = {};
+    const baseWhere: any = {};
     if (!isAdmin(user) && user.shuttleLocationId) {
-      where.locationId = user.shuttleLocationId;
-    } else if (locationIdParam) {
-      where.locationId = Number(locationIdParam);
+      baseWhere.locationId = user.shuttleLocationId;
     }
-    if (vehicleIdParam) where.vehicleId = Number(vehicleIdParam);
-    if (dateFromParam || dateToParam) {
-      where.visitDate = {};
-      if (dateFromParam) where.visitDate.gte = new Date(`${dateFromParam}T00:00:00.000+05:30`);
-      if (dateToParam) where.visitDate.lte = new Date(`${dateToParam}T23:59:59.999+05:30`);
+
+    const where: any = { ...baseWhere };
+    if (exportMode !== "full") {
+      if (isAdmin(user) || !user.shuttleLocationId) {
+        if (locationIdParam) where.locationId = Number(locationIdParam);
+      }
+      if (vehicleIdParam) where.vehicleId = Number(vehicleIdParam);
+      if (dateFromParam || dateToParam) {
+        const range: any = {};
+        if (dateFromParam) range.gte = new Date(`${dateFromParam}T00:00:00.000+05:30`);
+        if (dateToParam) range.lte = new Date(`${dateToParam}T23:59:59.999+05:30`);
+        where.inTime = range;
+      }
+    }
+
+    if (exportMode === "filtered" || exportMode === "full") {
+      const exportLogs = await prisma.shuttleVisitLog.findMany({
+        where: exportMode === "full" ? baseWhere : where,
+        orderBy: [{ inTime: "desc" }, { id: "desc" }],
+        include: INCLUDE_RELATIONS,
+      });
+      return NextResponse.json({
+        success: true,
+        logs: exportLogs,
+        totalCount: exportLogs.length,
+      });
+    }
+
+    if (paginated) {
+      const skip = (page - 1) * pageSize;
+      const [logs, totalCount, allCount] = await Promise.all([
+        prisma.shuttleVisitLog.findMany({
+          where,
+          orderBy: [{ inTime: "desc" }, { id: "desc" }],
+          take: pageSize,
+          skip,
+          include: INCLUDE_RELATIONS,
+        }),
+        prisma.shuttleVisitLog.count({ where }),
+        prisma.shuttleVisitLog.count({ where: baseWhere }),
+      ]);
+      return NextResponse.json({
+        success: true,
+        logs,
+        totalCount,
+        allCount,
+        page,
+        pageSize,
+      });
     }
 
     const [vehicles, locations, logs] = await Promise.all([
@@ -69,7 +115,7 @@ export async function GET(req: NextRequest) {
       prisma.shuttleVisitLog.findMany({
         where,
         orderBy: [{ inTime: "desc" }, { id: "desc" }],
-        take: 500,
+        take: dateFromParam || dateToParam ? undefined : 250,
         include: INCLUDE_RELATIONS,
       }),
     ]);

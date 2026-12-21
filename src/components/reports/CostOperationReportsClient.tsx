@@ -22,7 +22,8 @@ import {
   ChevronRight,
   ExternalLink,
 } from "lucide-react";
-import { formatNumber, formatCurrency, matchesReportDateFilter, type ReportDateRangeMode } from "@/lib/utils";
+import { formatNumber, formatCurrency, matchesReportDateFilter, resolveReportDateRange, type ReportDateRangeMode } from "@/lib/utils";
+import { useServerDateRangeData } from "@/hooks/useServerDateRangeData";
 import { CostCalculator } from "@/lib/cost-calculator";
 import { buildDirectRouteKmMaps, resolveRequestStandaloneKm } from "@/lib/route-distance";
 import { TablePagination, usePagination } from "@/components/ui/TablePagination";
@@ -83,6 +84,19 @@ export function CostOperationReportsClient({
   const [searchQuery, setSearchQuery] = useState("");
   const [showKpiCards, setShowKpiCards] = useState(false);
 
+  const resolvedRange = useMemo(
+    () => resolveReportDateRange(dateRangeMode, selectedMonth, customFrom, customTo),
+    [dateRangeMode, selectedMonth, customFrom, customTo]
+  );
+
+  const { trips: liveTrips, isLoadingRange } = useServerDateRangeData({
+    scope: "reports",
+    initialTrips,
+    initialRequests,
+    startDate: resolvedRange?.startDate || "",
+    endDate: resolvedRange?.endDate || "",
+  });
+
   // 1. FILTER VEHICLES BELONGING TO THIS OPERATION TYPE
   const operationVehicles = useMemo(() => {
     return initialVehicles.filter((v) => {
@@ -108,7 +122,7 @@ export function CostOperationReportsClient({
 
   // 2. FILTER TRIPS MATCHING THIS OPERATION AND SELECTED DATE RANGE
   const monthTrips = useMemo(() => {
-    return initialTrips.filter((t) => {
+    return liveTrips.filter((t) => {
       if (!["COMPLETED", "RECONCILED", "FINALIZED", "CLOSED"].includes(t.status)) return false;
       const dateStr = t.createdAt || t.startDate || "";
       if (!matchesReportDateFilter(dateStr, dateRangeMode, selectedMonth, customFrom, customTo)) return false;
@@ -149,7 +163,7 @@ export function CostOperationReportsClient({
       }
       return isVehicleMatched || t.paymentBasis === "KM_BASED" || v.paymentBasis === "KM_BASED";
     });
-  }, [initialTrips, dateRangeMode, selectedMonth, customFrom, customTo, vehicleIdSet, operationType]);
+  }, [liveTrips, dateRangeMode, selectedMonth, customFrom, customTo, vehicleIdSet, operationType]);
 
   // Calculate day counts per vehicle for fixed proration
   const vehicleDayTripCounts = useMemo(() => {
@@ -580,13 +594,17 @@ export function CostOperationReportsClient({
             className="h-8 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-lg px-2.5 text-slate-700"
           >
             <option value="by_month">By Month</option>
-            <option value="all">All Dates</option>
             <option value="today">Today</option>
             <option value="this_week">This Week</option>
             <option value="this_month">This Month</option>
             <option value="last_month">Last Month</option>
             <option value="custom">Custom Range</option>
           </select>
+          {isLoadingRange && (
+            <span className="text-[11px] font-semibold text-blue-600 animate-pulse whitespace-nowrap">
+              Loading...
+            </span>
+          )}
 
           {dateRangeMode === "by_month" && (
             <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1">

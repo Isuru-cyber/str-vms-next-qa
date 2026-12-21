@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import Link from "next/link";
 import {
   Search,
@@ -12,11 +12,13 @@ import {
   Truck,
 } from "lucide-react";
 import { StatusBadge } from "@/components/ui/StatusBadge";
-import { TablePagination, usePagination } from "@/components/ui/TablePagination";
+import { TablePagination } from "@/components/ui/TablePagination";
 import { DualExcelExportButton, downloadExcelSheet } from "@/components/ui/DualExcelExportButton";
 
 interface RequestsRegistryClientProps {
   initialRequests: any[];
+  initialTotalCount?: number;
+  initialAllCount?: number;
   plants: any[];
   operations: any[];
   currentUser?: any;
@@ -24,157 +26,80 @@ interface RequestsRegistryClientProps {
 
 export function RequestsRegistryClient({
   initialRequests,
+  initialTotalCount,
+  initialAllCount,
   plants,
   operations,
   currentUser,
 }: RequestsRegistryClientProps) {
-  // Filters State (default to showing all records)
+  // Server-side data & pagination state
+  const [requests, setRequests] = useState<any[]>(initialRequests);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(50);
+  const [totalCount, setTotalCount] = useState(initialTotalCount ?? initialRequests.length);
+  const [allCount, setAllCount] = useState(initialAllCount ?? initialRequests.length);
+  const [isLoading, setIsLoading] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
+
+  // Filters State
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [selectedPlant, setSelectedPlant] = useState("");
   const [selectedOperation, setSelectedOperation] = useState("");
   const [selectedStatus, setSelectedStatus] = useState("");
   const [selectedDateRange, setSelectedDateRange] = useState("this_week");
+  const isFirstRenderRef = useRef(true);
 
-  // Selected row IDs for Excel export
-  const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(search.trim()), 350);
+    return () => clearTimeout(t);
+  }, [search]);
 
-  // Date Filtering Logic
-  const filterByDate = (dateStr: string | Date, range: string): boolean => {
-    if (!range || range === "all") return true;
-    const reqDate = new Date(dateStr);
-    if (isNaN(reqDate.getTime())) return true;
-    const now = new Date();
+  const fetchServerRequests = useCallback(
+    async (signal?: AbortSignal) => {
+      setIsLoading(true);
+      try {
+        const params = new URLSearchParams();
+        params.set("page", String(currentPage));
+        params.set("pageSize", String(pageSize));
+        if (debouncedSearch) params.set("q", debouncedSearch);
+        if (selectedPlant) params.set("plant", selectedPlant);
+        if (selectedOperation) params.set("operation", selectedOperation);
+        if (selectedStatus) params.set("status", selectedStatus);
+        if (selectedDateRange) params.set("dateRange", selectedDateRange);
 
-    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
-    const todayEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
-    if (range === "today") {
-      return reqDate >= todayStart && reqDate <= todayEnd;
-    }
-
-    const dayOfWeek = now.getDay() || 7; // Mon = 1, Sun = 7
-    const thisWeekStart = new Date(now);
-    thisWeekStart.setDate(now.getDate() - dayOfWeek + 1);
-    thisWeekStart.setHours(0, 0, 0, 0);
-
-    const thisWeekEnd = new Date(thisWeekStart);
-    thisWeekEnd.setDate(thisWeekStart.getDate() + 7);
-    thisWeekEnd.setMilliseconds(-1);
-
-    if (range === "this_week") {
-      return reqDate >= thisWeekStart && reqDate <= thisWeekEnd;
-    }
-
-    const lastWeekStart = new Date(thisWeekStart);
-    lastWeekStart.setDate(lastWeekStart.getDate() - 7);
-    const lastWeekEnd = new Date(thisWeekStart);
-    lastWeekEnd.setMilliseconds(-1);
-
-    if (range === "last_week") {
-      return reqDate >= lastWeekStart && reqDate <= lastWeekEnd;
-    }
-
-    const thisMonthStart = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0);
-    const thisMonthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
-    if (range === "this_month") {
-      return reqDate >= thisMonthStart && reqDate <= thisMonthEnd;
-    }
-
-    const lastMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1, 0, 0, 0, 0);
-    const lastMonthEnd = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59, 999);
-    if (range === "last_month") {
-      return reqDate >= lastMonthStart && reqDate <= lastMonthEnd;
-    }
-
-    const thisYearStart = new Date(now.getFullYear(), 0, 1, 0, 0, 0, 0);
-    const thisYearEnd = new Date(now.getFullYear(), 11, 31, 23, 59, 59, 999);
-    if (range === "this_year") {
-      return reqDate >= thisYearStart && reqDate <= thisYearEnd;
-    }
-
-    return true;
-  };
-
-  // Filtered Requests
-  const filteredRequests = useMemo(() => {
-    return initialRequests.filter((r) => {
-      // 1. Search Query
-      if (search.trim()) {
-        const q = search.toLowerCase();
-        const code = (r.requestCode || "").toLowerCase();
-        const item = (r.itemDescription || "").toLowerCase();
-        const inv = (r.invoiceNumbers || "").toLowerCase();
-        const fromLoc = (r.fromLocation?.locationName || "").toLowerCase();
-        const toLoc = (r.toLocation?.locationName || "").toLowerCase();
-        const cust = (r.toLocation?.code || "").toLowerCase();
-        const reqBy = (r.requester?.name || "").toLowerCase();
-        const tripNo = (r.tripRequests?.[0]?.trip?.tripNo || "").toLowerCase();
-        const vPlate = (r.tripRequests?.[0]?.trip?.vehicle?.vehicleNumber || "").toLowerCase();
-        const dName = (r.tripRequests?.[0]?.trip?.driver?.name || "").toLowerCase();
-        const rCode = (r.tripRequests?.[0]?.trip?.route?.routeCode || "").toLowerCase();
-
-        if (
-          !code.includes(q) &&
-          !item.includes(q) &&
-          !inv.includes(q) &&
-          !fromLoc.includes(q) &&
-          !toLoc.includes(q) &&
-          !cust.includes(q) &&
-          !reqBy.includes(q) &&
-          !tripNo.includes(q) &&
-          !vPlate.includes(q) &&
-          !dName.includes(q) &&
-          !rCode.includes(q)
-        ) {
-          return false;
+        const res = await fetch(`/api/requests?${params.toString()}`, { signal });
+        const json = await res.json();
+        if (json?.status === "success") {
+          setRequests(json.data || []);
+          setTotalCount(json.totalCount ?? 0);
+          if (typeof json.allCount === "number") setAllCount(json.allCount);
         }
-      }
-
-      // 2. Plant
-      if (selectedPlant && r.plant?.code !== selectedPlant && r.plant?.name !== selectedPlant) {
-        return false;
-      }
-
-      // 3. Operation
-      if (selectedOperation && r.operation?.name !== selectedOperation && r.operation?.code !== selectedOperation) {
-        return false;
-      }
-
-      // 4. Status (Case-insensitive)
-      if (selectedStatus) {
-        const s = (r.status || "").toUpperCase();
-        if (selectedStatus === "SUBMITTED") {
-          if (s !== "SUBMITTED" && s !== "UNDER REVIEW") return false;
-        } else if (selectedStatus === "ALLOCATED") {
-          if (s !== "ALLOCATED" && s !== "ASSIGNED") return false;
-        } else if (selectedStatus === "DISPATCHED") {
-          if (s !== "DISPATCHED" && s !== "IN TRANSIT" && s !== "READY_FOR_LOADING") return false;
-        } else if (selectedStatus === "COMPLETED") {
-          if (!["COMPLETED", "FINALIZED", "CLOSED"].includes(s)) return false;
-        } else if (selectedStatus === "CANCELLED_REJECTED") {
-          if (s !== "CANCELLED" && s !== "REJECTED") return false;
-        } else if (s !== selectedStatus.toUpperCase()) {
-          return false;
+      } catch (err: any) {
+        if (err?.name !== "AbortError") {
+          console.error("Failed to fetch requests:", err);
         }
+      } finally {
+        if (!signal?.aborted) setIsLoading(false);
       }
+    },
+    [currentPage, pageSize, debouncedSearch, selectedPlant, selectedOperation, selectedStatus, selectedDateRange]
+  );
 
-      // 5. Date Range
-      if (selectedDateRange) {
-        const dateToCheck = r.requiredDate || r.createdAt;
-        if (!filterByDate(dateToCheck, selectedDateRange)) {
-          return false;
-        }
-      }
+  useEffect(() => {
+    if (isFirstRenderRef.current) return;
+    setCurrentPage(1);
+  }, [debouncedSearch, selectedPlant, selectedOperation, selectedStatus, selectedDateRange]);
 
-      return true;
-    });
-  }, [
-    initialRequests,
-    search,
-    selectedPlant,
-    selectedOperation,
-    selectedStatus,
-    selectedDateRange,
-  ]);
+  useEffect(() => {
+    if (isFirstRenderRef.current) {
+      isFirstRenderRef.current = false;
+      return;
+    }
+    const controller = new AbortController();
+    fetchServerRequests(controller.signal);
+    return () => controller.abort();
+  }, [fetchServerRequests]);
 
   const hasActiveFilters =
     search !== "" ||
@@ -185,28 +110,15 @@ export function RequestsRegistryClient({
 
   const resetFilters = () => {
     setSearch("");
+    setDebouncedSearch("");
     setSelectedPlant("");
     setSelectedOperation("");
     setSelectedStatus("");
     setSelectedDateRange("this_week");
+    setCurrentPage(1);
   };
 
-  // Checkboxes
-  const handleSelectAll = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.checked) {
-      setSelectedIds(filteredRequests.map((r) => r.id));
-    } else {
-      setSelectedIds([]);
-    }
-  };
-
-  const handleSelectOne = (id: number) => {
-    setSelectedIds((prev) =>
-      prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id]
-    );
-  };
-
-  const pagination = usePagination(filteredRequests, 50, "requests");
+  const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
 
   // Excel Export
   const buildRequestRows = (source: any[]) =>
@@ -237,19 +149,32 @@ export function RequestsRegistryClient({
       "Status": r.status,
     }));
 
-  const handleExportExcel = (mode: "filtered" | "full") => {
-    const targetData =
-      mode === "full"
-        ? initialRequests
-        : selectedIds.length > 0
-        ? filteredRequests.filter((r) => selectedIds.includes(r.id))
-        : filteredRequests;
+  const handleExportExcel = async (mode: "filtered" | "full") => {
+    setIsExporting(true);
+    try {
+      const params = new URLSearchParams();
+      params.set("exportMode", mode);
+      if (mode === "filtered") {
+        if (debouncedSearch) params.set("q", debouncedSearch);
+        if (selectedPlant) params.set("plant", selectedPlant);
+        if (selectedOperation) params.set("operation", selectedOperation);
+        if (selectedStatus) params.set("status", selectedStatus);
+        if (selectedDateRange) params.set("dateRange", selectedDateRange);
+      }
+      const res = await fetch(`/api/requests?${params.toString()}`);
+      const json = await res.json();
+      const targetData = json?.status === "success" ? json.data || [] : requests;
 
-    downloadExcelSheet(
-      buildRequestRows(targetData),
-      "VehicleRequests",
-      `STR_Vehicle_Requests_${mode === "full" ? "FULL" : "FILTERED"}_${new Date().toISOString().slice(0, 10)}.xlsx`
-    );
+      downloadExcelSheet(
+        buildRequestRows(targetData),
+        "VehicleRequests",
+        `STR_Vehicle_Requests_${mode === "full" ? "FULL" : "FILTERED"}_${new Date().toISOString().slice(0, 10)}.xlsx`
+      );
+    } catch (err) {
+      console.error("Export requests failed:", err);
+    } finally {
+      setIsExporting(false);
+    }
   };
 
   return (
@@ -343,21 +268,26 @@ export function RequestsRegistryClient({
 
         {/* Right Actions */}
         <div className="flex items-center gap-1.5 shrink-0 justify-end w-full sm:w-auto pt-1 sm:pt-0">
+          {isLoading && (
+            <span className="text-[11px] font-semibold text-indigo-600 animate-pulse whitespace-nowrap">
+              Loading...
+            </span>
+          )}
           <span className="h-8 inline-flex items-center text-[11px] font-semibold text-slate-600 bg-slate-100 px-2 rounded-lg border border-slate-200 whitespace-nowrap shrink-0">
             {currentUser && (currentUser.roleCode === "SUPER_ADMIN" || currentUser.roleCode === "ADMIN" || currentUser.permissions?.includes("allocate_trips")) ? (
               <span className="text-slate-500 mr-1 hidden xl:inline">[All Management]</span>
             ) : (
               <span className="text-indigo-600 mr-1 hidden xl:inline font-bold">[My Requests]</span>
             )}
-            <span className="hidden xl:inline">Total:&nbsp;</span>{filteredRequests.length}<span className="hidden xl:inline">&nbsp;Requests</span><span className="xl:hidden">&nbsp;Reqs</span>
+            <span className="hidden xl:inline">Total:&nbsp;</span>{totalCount}<span className="hidden xl:inline">&nbsp;Requests</span><span className="xl:hidden">&nbsp;Reqs</span>
           </span>
 
           <DualExcelExportButton
             onExportFiltered={() => handleExportExcel("filtered")}
             onExportFull={() => handleExportExcel("full")}
-            filteredCount={selectedIds.length > 0 ? selectedIds.length : filteredRequests.length}
-            fullCount={initialRequests.length}
-            label="Excel"
+            filteredCount={totalCount}
+            fullCount={allCount}
+            label={isExporting ? "Exporting..." : "Excel"}
           />
 
           <Link
@@ -399,7 +329,7 @@ export function RequestsRegistryClient({
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-xs">
-              {filteredRequests.length === 0 ? (
+              {requests.length === 0 ? (
                 <tr>
                   <td colSpan={18} className="py-10 text-center text-slate-400">
                     <p className="font-semibold text-slate-600">No requests found matching current filters.</p>
@@ -407,7 +337,7 @@ export function RequestsRegistryClient({
                   </td>
                 </tr>
               ) : (
-                pagination.paginatedItems.map((req) => {
+                requests.map((req) => {
                   const urgencyLower = (req.urgency || "normal").toLowerCase();
                   const urgencyBadgeClass =
                     urgencyLower === "critical"
@@ -591,12 +521,15 @@ export function RequestsRegistryClient({
           </table>
         </div>
         <TablePagination
-          currentPage={pagination.currentPage}
-          totalPages={pagination.totalPages}
-          totalItems={pagination.totalItems}
-          pageSize={pagination.pageSize}
-          onPageChange={pagination.setCurrentPage}
-          onPageSizeChange={pagination.setPageSize}
+          currentPage={currentPage}
+          totalPages={totalPages}
+          totalItems={totalCount}
+          pageSize={pageSize}
+          onPageChange={setCurrentPage}
+          onPageSizeChange={(sz) => {
+            setPageSize(sz);
+            setCurrentPage(1);
+          }}
           itemLabel="requests"
         />
       </div>

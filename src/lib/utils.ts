@@ -17,12 +17,65 @@ export function formatNumber(amount: number | string | null | undefined, decimal
 
 export type ReportDateRangeMode =
   | "by_month"
-  | "all"
   | "today"
   | "this_week"
   | "this_month"
   | "last_month"
   | "custom";
+
+export function resolveReportDateRange(
+  mode: ReportDateRangeMode,
+  selectedMonth: string,
+  customFrom: string,
+  customTo: string
+): { startDate: string; endDate: string } | null {
+  const slNow = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Colombo" }));
+  const y = slNow.getFullYear();
+  const m = slNow.getMonth() + 1;
+  const d = slNow.getDate();
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const fmt = (dt: Date) => `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`;
+
+  if (mode === "by_month") {
+    const target = selectedMonth || `${y}-${pad(m)}`;
+    const [my, mm] = target.split("-").map(Number);
+    if (!my || !mm) return null;
+    const lastDay = new Date(my, mm, 0).getDate();
+    return {
+      startDate: `${my}-${pad(mm)}-01`,
+      endDate: `${my}-${pad(mm)}-${pad(lastDay)}`,
+    };
+  }
+  if (mode === "today") {
+    const t = `${y}-${pad(m)}-${pad(d)}`;
+    return { startDate: t, endDate: t };
+  }
+  if (mode === "this_week") {
+    const dayOfWeek = slNow.getDay() || 7;
+    const start = new Date(y, m - 1, d - dayOfWeek + 1);
+    const end = new Date(y, m - 1, d);
+    return { startDate: fmt(start), endDate: fmt(end) };
+  }
+  if (mode === "this_month") {
+    const lastDay = new Date(y, m, 0).getDate();
+    return {
+      startDate: `${y}-${pad(m)}-01`,
+      endDate: `${y}-${pad(m)}-${pad(lastDay)}`,
+    };
+  }
+  if (mode === "last_month") {
+    const start = new Date(y, m - 2, 1);
+    const end = new Date(y, m - 1, 0);
+    return { startDate: fmt(start), endDate: fmt(end) };
+  }
+  if (mode === "custom") {
+    if (!customFrom && !customTo) return null;
+    const startDate = customFrom || customTo;
+    const endDate = customTo || customFrom;
+    return { startDate, endDate };
+  }
+  return null;
+}
 
 export function matchesReportDateFilter(
   dateVal: string | Date | null | undefined,
@@ -31,7 +84,6 @@ export function matchesReportDateFilter(
   customFrom: string,
   customTo: string
 ): boolean {
-  if (mode === "all") return true;
   if (!dateVal) return false;
   const d = new Date(dateVal);
   if (isNaN(d.getTime())) return false;

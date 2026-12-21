@@ -32,6 +32,7 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { CostCalculator } from "@/lib/cost-calculator";
 import dynamic from "next/dynamic";
 import { buildDirectRouteKmMaps, resolveRequestStandaloneKm } from "@/lib/route-distance";
+import { useServerDateRangeData } from "@/hooks/useServerDateRangeData";
 
 const ChartFallback = () => (
   <div className="h-56 w-full animate-pulse bg-slate-100/80 rounded-xl" />
@@ -60,7 +61,6 @@ type DatePreset =
   | "THIS_MONTH"
   | "LAST_MONTH"
   | "LAST_3_MONTHS"
-  | "ALL_TIME"
   | "CUSTOM";
 
 type FullscreenChartId = "trend" | "cost_breakdown" | "plant_comparison" | "fleet_util" | null;
@@ -156,10 +156,17 @@ export function ExecutiveDashboardClient({
   };
 
   const activeRange = useMemo(() => {
-    if (datePreset === "ALL_TIME") return { from: "", to: "" };
     if (datePreset === "CUSTOM") return { from: customFrom, to: customTo };
     return getPresetRange(datePreset);
   }, [datePreset, customFrom, customTo]);
+
+  const { trips: liveTrips, requests: liveRequests, isLoadingRange } = useServerDateRangeData({
+    scope: "dashboard",
+    initialTrips,
+    initialRequests,
+    startDate: activeRange.from,
+    endDate: activeRange.to,
+  });
 
   const inDateRange = (raw: string | Date | null | undefined): boolean => {
     if (!activeRange.from && !activeRange.to) return true;
@@ -188,7 +195,7 @@ export function ExecutiveDashboardClient({
 
   // Filtered Trips
   const filteredTrips = useMemo(() => {
-    return initialTrips.filter((t) => {
+    return liveTrips.filter((t) => {
       if (t.status === "CANCELLED") return false;
       if (t.allocationMode === "PICKUP" || t.paymentBasis === "PICKUP") return false;
       if (!inDateRange(t.createdAt)) return false;
@@ -208,18 +215,18 @@ export function ExecutiveDashboardClient({
       }
       return true;
     });
-  }, [initialTrips, activeRange, selectedPlantId, fleetBasisFilter]);
+  }, [liveTrips, activeRange, selectedPlantId, fleetBasisFilter]);
 
   // Filtered Requests
   const filteredRequests = useMemo(() => {
-    return initialRequests.filter((r) => {
+    return liveRequests.filter((r) => {
       if (!inDateRange(r.requiredDate || r.createdAt)) return false;
       if (selectedPlantId !== "ALL" && Number(r.plantId) !== Number(selectedPlantId)) {
         return false;
       }
       return true;
     });
-  }, [initialRequests, activeRange, selectedPlantId]);
+  }, [liveRequests, activeRange, selectedPlantId]);
 
   // Compute Trip Costs & Unit Economics
   const computed = useMemo(() => {
@@ -397,11 +404,6 @@ export function ExecutiveDashboardClient({
         monthsMultiplier = 1;
       } else if (datePreset === "LAST_3_MONTHS") {
         monthsMultiplier = 3;
-      } else if (datePreset === "ALL_TIME") {
-        const distinctMonths = new Set(
-          filteredTrips.map((t) => getColomboDateStr(t.createdAt).slice(0, 7)).filter(Boolean)
-        );
-        monthsMultiplier = Math.max(1, distinctMonths.size);
       } else if (activeRange.from && activeRange.to) {
         const d1 = new Date(activeRange.from);
         const d2 = new Date(activeRange.to);
@@ -521,7 +523,6 @@ export function ExecutiveDashboardClient({
     { id: "THIS_MONTH", label: "This Month" },
     { id: "LAST_MONTH", label: "Last Month" },
     { id: "LAST_3_MONTHS", label: "Last 3 Months" },
-    { id: "ALL_TIME", label: "All Time" },
   ];
 
   const renderFullscreenChartBody = () => {
@@ -641,6 +642,12 @@ export function ExecutiveDashboardClient({
                 title="To Date"
               />
             </div>
+
+            {isLoadingRange && (
+              <span className="text-[11px] font-semibold text-blue-600 animate-pulse whitespace-nowrap">
+                Loading...
+              </span>
+            )}
 
             {/* Fleet Basis Filter Dropdown */}
             <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2.5 h-8">

@@ -30,7 +30,8 @@ import {
   Wrench,
 } from 'lucide-react';
 import Chart from 'chart.js/auto';
-import { formatNumber, matchesReportDateFilter, type ReportDateRangeMode } from '@/lib/utils';
+import { formatNumber, matchesReportDateFilter, resolveReportDateRange, type ReportDateRangeMode } from '@/lib/utils';
+import { useServerDateRangeData } from '@/hooks/useServerDateRangeData';
 import { CostCalculator } from '@/lib/cost-calculator';
 import { buildDirectRouteKmMaps, resolveRequestStandaloneKm } from '@/lib/route-distance';
 import { DualExcelExportButton, downloadExcelSheet } from '@/components/ui/DualExcelExportButton';
@@ -136,9 +137,22 @@ export function ExecutiveAnalyticsClient({
   const [selectedPlant, setSelectedPlant] = useState('');
   const [fleetMode, setFleetMode] = useState<'all' | 'fixed' | 'km_based'>('all');
 
+  const resolvedRange = useMemo(
+    () => resolveReportDateRange(dateRangeMode, selectedMonth, customFrom, customTo),
+    [dateRangeMode, selectedMonth, customFrom, customTo]
+  );
+
+  const { trips: liveTrips, requests: liveRequests, isLoadingRange } = useServerDateRangeData({
+    scope: 'analytics',
+    initialTrips,
+    initialRequests,
+    startDate: resolvedRange?.startDate || '',
+    endDate: resolvedRange?.endDate || '',
+  });
+
   // Filter trips by selected date range & plant (COMPLETED / finalized trips only)
   const filteredTrips = useMemo(() => {
-    return initialTrips.filter((trip) => {
+    return liveTrips.filter((trip) => {
       if (!["COMPLETED", "RECONCILED", "FINALIZED", "CLOSED"].includes(trip.status)) return false;
       if (trip.allocationMode === "PICKUP" || trip.paymentBasis === "PICKUP") return false;
       const dateStr = trip.startDate || trip.createdAt;
@@ -151,11 +165,11 @@ export function ExecutiveAnalyticsClient({
       }
       return true;
     });
-  }, [initialTrips, dateRangeMode, selectedMonth, customFrom, customTo, selectedPlant]);
+  }, [liveTrips, dateRangeMode, selectedMonth, customFrom, customTo, selectedPlant]);
 
   // Filter requests by selected date range & plant
   const filteredRequests = useMemo(() => {
-    return initialRequests.filter((req) => {
+    return liveRequests.filter((req) => {
       const dateStr = req.requiredDate || req.createdAt;
       if (!matchesReportDateFilter(dateStr, dateRangeMode, selectedMonth, customFrom, customTo)) return false;
       if (selectedPlant) {
@@ -163,7 +177,7 @@ export function ExecutiveAnalyticsClient({
       }
       return true;
     });
-  }, [initialRequests, dateRangeMode, selectedMonth, customFrom, customTo, selectedPlant]);
+  }, [liveRequests, dateRangeMode, selectedMonth, customFrom, customTo, selectedPlant]);
 
   // Computed Trip Costs
   const computedTripCosts = useMemo(() => {
@@ -976,13 +990,17 @@ export function ExecutiveAnalyticsClient({
             className="px-2.5 py-1 text-xs font-semibold border border-slate-300 rounded-md bg-white text-slate-800"
           >
             <option value="by_month">By Month</option>
-            <option value="all">All Dates</option>
             <option value="today">Today</option>
             <option value="this_week">This Week</option>
             <option value="this_month">This Month</option>
             <option value="last_month">Last Month</option>
             <option value="custom">Custom Range</option>
           </select>
+          {isLoadingRange && (
+            <span className="text-[11px] font-semibold text-blue-600 animate-pulse whitespace-nowrap shrink-0">
+              Loading...
+            </span>
+          )}
 
           {dateRangeMode === 'by_month' && (
             <input

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -23,7 +23,7 @@ import {
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { formatNumber } from "@/lib/utils";
 import { getTripReopenBlockReason, type TripLockConfig } from "@/lib/constants";
-import { TablePagination, usePagination } from "@/components/ui/TablePagination";
+import { TablePagination } from "@/components/ui/TablePagination";
 import { DualExcelExportButton, downloadExcelSheet } from "@/components/ui/DualExcelExportButton";
 
 interface TripItem {
@@ -86,6 +86,11 @@ interface TripItem {
 
 interface TripsRegistryProps {
   initialTrips: TripItem[];
+  initialTotalCount?: number;
+  initialAllocatedCount?: number;
+  initialCompletedCount?: number;
+  initialAllCount?: number;
+  availablePlantCodes?: string[];
   canEnterOdometer?: boolean;
   canManageGatePass?: boolean;
   canReopenTrip?: boolean;
@@ -94,6 +99,11 @@ interface TripsRegistryProps {
 
 export const TripsRegistry: React.FC<TripsRegistryProps> = ({
   initialTrips,
+  initialTotalCount,
+  initialAllocatedCount,
+  initialCompletedCount,
+  initialAllCount,
+  availablePlantCodes = [],
   canEnterOdometer = true,
   canManageGatePass = true,
   canReopenTrip = false,
@@ -102,11 +112,84 @@ export const TripsRegistry: React.FC<TripsRegistryProps> = ({
   const router = useRouter();
   const [trips, setTrips] = useState<TripItem[]>(initialTrips);
   const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"ALL" | "ALLOCATED" | "DISPATCHED" | "COMPLETED">("ALL");
-  const [kmFilter, setKmFilter] = useState<"ALL" | "PENDING" | "LOGGED">("ALL");
-  const [gpFilter, setGpFilter] = useState<"ALL" | "HAS_GP" | "NEEDS_GP">("ALL");
   const [plantFilter, setPlantFilter] = useState<string>("");
   const [dateRangeFilter, setDateRangeFilter] = useState<string>("this_month");
+
+  // Server-side pagination state
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(50);
+  const [totalCount, setTotalCount] = useState(initialTotalCount ?? initialTrips.length);
+  const [allFilteredCount, setAllFilteredCount] = useState(initialTotalCount ?? initialTrips.length);
+  const [allocatedCount, setAllocatedCount] = useState(
+    initialAllocatedCount ?? initialTrips.filter((t) => ["ASSIGNED", "ALLOCATED"].includes(t.status)).length
+  );
+  const [completedCount, setCompletedCount] = useState(
+    initialCompletedCount ?? initialTrips.filter((t) => ["COMPLETED", "RECONCILED", "FINALIZED", "CLOSED"].includes(t.status)).length
+  );
+  const [allCount, setAllCount] = useState(initialAllCount ?? initialTrips.length);
+  const [isLoading, setIsLoading] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
+  const isFirstRenderRef = useRef(true);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchQuery.trim());
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  const fetchServerTrips = useCallback(
+    async (opts?: { page?: number; size?: number; signal?: AbortSignal }) => {
+      const targetPage = opts?.page ?? currentPage;
+      const targetSize = opts?.size ?? pageSize;
+      setIsLoading(true);
+      try {
+        const params = new URLSearchParams();
+        params.set("page", String(targetPage));
+        params.set("pageSize", String(targetSize));
+        if (statusFilter !== "ALL") params.set("status", statusFilter);
+        if (plantFilter) params.set("plant", plantFilter);
+        if (dateRangeFilter) params.set("dateRange", dateRangeFilter);
+        if (debouncedSearch) params.set("q", debouncedSearch);
+
+        const res = await fetch(`/api/trips?${params.toString()}`, { signal: opts?.signal });
+        const json = await res.json();
+        if (json?.status === "success") {
+          setTrips(json.data || []);
+          setTotalCount(json.totalCount ?? 0);
+          setAllFilteredCount(json.allFilteredCount ?? json.totalCount ?? 0);
+          setAllocatedCount(json.allocatedCount ?? 0);
+          setCompletedCount(json.completedCount ?? 0);
+          if (typeof json.allCount === "number") setAllCount(json.allCount);
+        }
+      } catch (err: any) {
+        if (err?.name !== "AbortError") {
+          console.error("Failed to fetch trips page:", err);
+        }
+      } finally {
+        if (!opts?.signal?.aborted) setIsLoading(false);
+      }
+    },
+    [currentPage, pageSize, statusFilter, plantFilter, dateRangeFilter, debouncedSearch]
+  );
+
+  // Reset to page 1 when filters change
+  useEffect(() => {
+    if (isFirstRenderRef.current) return;
+    setCurrentPage(1);
+  }, [statusFilter, plantFilter, dateRangeFilter, debouncedSearch]);
+
+  useEffect(() => {
+    if (isFirstRenderRef.current) {
+      isFirstRenderRef.current = false;
+      return;
+    }
+    const controller = new AbortController();
+    fetchServerTrips({ signal: controller.signal });
+    return () => controller.abort();
+  }, [fetchServerTrips]);
 
   // KM Modal State
   const [kmModalOpen, setKmModalOpen] = useState(false);
@@ -135,145 +218,14 @@ export const TripsRegistry: React.FC<TripsRegistryProps> = ({
   const [reopenSuccess, setReopenSuccess] = useState<string | null>(null);
   const [reopenWarnings, setReopenWarnings] = useState<string[]>([]);
 
-  // Counts based on the 4-step workflow
-  const countAllocated = useMemo(
-    () => trips.filter((t) => ["ASSIGNED", "ALLOCATED"].includes(t.status)).length,
-    [trips]
-  );
-  const countDispatched = useMemo(
-    () =>
-      trips.filter((t) =>
-        ["DISPATCHED", "READY_FOR_LOADING", "GATE_PASS_ISSUED", "IN_TRANSIT"].includes(t.status)
-      ).length,
-    [trips]
-  );
-  const countCompleted = useMemo(
-    () =>
-      trips.filter((t) =>
-        ["COMPLETED", "RECONCILED", "FINALIZED", "CLOSED"].includes(t.status)
-      ).length,
-    [trips]
-  );
-  const countPendingKm = useMemo(
-    () =>
-      trips.filter(
-        (t) =>
-          ["DISPATCHED", "READY_FOR_LOADING", "GATE_PASS_ISSUED", "IN_TRANSIT", "COMPLETED", "RECONCILED", "FINALIZED", "CLOSED"].includes(
-            t.status
-          ) && (!t.actualKm || Number(t.actualKm) === 0)
-      ).length,
-    [trips]
-  );
-  const countHasGp = useMemo(
-    () => trips.filter((t) => (t.gatePasses && t.gatePasses.length > 0)).length,
-    [trips]
-  );
-  const countNeedsGp = useMemo(
-    () => trips.filter((t) => (!t.gatePasses || t.gatePasses.length === 0)).length,
-    [trips]
-  );
-
   const filterTabs = [
-    { id: "ALL" as const, label: "All Trips", count: trips.length },
-    { id: "ALLOCATED" as const, label: "Allocated", count: countAllocated },
-    { id: "COMPLETED" as const, label: "Completed", count: countCompleted },
+    { id: "ALL" as const, label: "All Trips", count: allFilteredCount },
+    { id: "ALLOCATED" as const, label: "Allocated", count: allocatedCount },
+    { id: "COMPLETED" as const, label: "Completed", count: completedCount },
   ];
 
-  // Date boundary check
-  const isDateInRange = (dateStr: string | Date, range: string) => {
-    if (!range) return true;
-    const d = new Date(dateStr);
-    const now = new Date();
-
-    if (range === "today") {
-      return (
-        d.getFullYear() === now.getFullYear() &&
-        d.getMonth() === now.getMonth() &&
-        d.getDate() === now.getDate()
-      );
-    }
-    if (range === "this_week") {
-      const currentDay = now.getDay();
-      const diffToMonday = currentDay === 0 ? -6 : 1 - currentDay;
-      const monday = new Date(now);
-      monday.setDate(now.getDate() + diffToMonday);
-      monday.setHours(0, 0, 0, 0);
-      return d >= monday;
-    }
-    if (range === "last_week") {
-      const currentDay = now.getDay();
-      const diffToMonday = currentDay === 0 ? -6 : 1 - currentDay;
-      const lastMonday = new Date(now);
-      lastMonday.setDate(now.getDate() + diffToMonday - 7);
-      lastMonday.setHours(0, 0, 0, 0);
-
-      const lastSunday = new Date(lastMonday);
-      lastSunday.setDate(lastMonday.getDate() + 6);
-      lastSunday.setHours(23, 59, 59, 999);
-
-      return d >= lastMonday && d <= lastSunday;
-    }
-    if (range === "this_month") {
-      return (
-        d.getFullYear() === now.getFullYear() &&
-        d.getMonth() === now.getMonth()
-      );
-    }
-    if (range === "last_month") {
-      const lastMonth = now.getMonth() === 0 ? 11 : now.getMonth() - 1;
-      const lastMonthYear = now.getMonth() === 0 ? now.getFullYear() - 1 : now.getFullYear();
-      return d.getFullYear() === lastMonthYear && d.getMonth() === lastMonth;
-    }
-    return true;
-  };
-
-  const filteredTrips = useMemo(() => {
-    return trips.filter((t) => {
-      const query = searchQuery.toLowerCase().trim();
-      const matchesSearch =
-        !query ||
-        t.tripNo.toLowerCase().includes(query) ||
-        (t.vehicle?.vehicleNumber || t.pickupVehicleNo || "").toLowerCase().includes(query) ||
-        (t.driver?.name || t.pickupDriverName || t.pickupPartyName || "").toLowerCase().includes(query) ||
-        (t.route?.routeName || "").toLowerCase().includes(query) ||
-        (t.gatePasses && t.gatePasses.some((gp) => gp.gatePassNo.toLowerCase().includes(query))) ||
-        t.tripRequests.some((tr) => tr.request.requestCode.toLowerCase().includes(query));
-
-      let matchesStatus = true;
-      if (statusFilter === "ALL") {
-        matchesStatus = true;
-      } else if (statusFilter === "ALLOCATED") {
-        matchesStatus = ["ASSIGNED", "ALLOCATED"].includes(t.status);
-      } else if (statusFilter === "DISPATCHED") {
-        matchesStatus = ["DISPATCHED", "READY_FOR_LOADING", "GATE_PASS_ISSUED", "IN_TRANSIT"].includes(t.status);
-      } else if (statusFilter === "COMPLETED") {
-        matchesStatus = ["COMPLETED", "RECONCILED", "FINALIZED", "CLOSED"].includes(t.status);
-      }
-
-      let matchesKm = true;
-      const hasActualKm = Number(t.actualKm) > 0;
-      if (kmFilter === "PENDING") {
-        matchesKm = !hasActualKm;
-      } else if (kmFilter === "LOGGED") {
-        matchesKm = hasActualKm;
-      }
-
-      let matchesGp = true;
-      const hasGatePass = t.gatePasses && t.gatePasses.length > 0;
-      if (gpFilter === "HAS_GP") {
-        matchesGp = Boolean(hasGatePass);
-      } else if (gpFilter === "NEEDS_GP") {
-        matchesGp = !hasGatePass;
-      }
-
-      const matchesDate = isDateInRange(t.createdAt, dateRangeFilter);
-      const matchesPlant = !plantFilter || t.tripRequests.some((tr) => tr.request.plant?.code === plantFilter);
-
-      return matchesSearch && matchesStatus && matchesKm && matchesGp && matchesDate && matchesPlant;
-    });
-  }, [trips, searchQuery, statusFilter, kmFilter, gpFilter, dateRangeFilter, plantFilter]);
-
   const availablePlants = useMemo(() => {
+    if (availablePlantCodes.length > 0) return availablePlantCodes;
     const codes = new Set<string>();
     trips.forEach((t) =>
       t.tripRequests.forEach((tr) => {
@@ -281,21 +233,25 @@ export const TripsRegistry: React.FC<TripsRegistryProps> = ({
       })
     );
     return Array.from(codes).sort();
-  }, [trips]);
+  }, [availablePlantCodes, trips]);
 
-  const pagination = usePagination(filteredTrips, 50, "trips");
-  const visibleTrips = pagination.paginatedItems;
+  const visibleTrips = trips;
+  const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
 
   const resetFilters = () => {
     setSearchQuery("");
+    setDebouncedSearch("");
     setStatusFilter("ALL");
-    setKmFilter("ALL");
-    setGpFilter("ALL");
     setPlantFilter("");
-    setDateRangeFilter("");
+    setDateRangeFilter("this_month");
+    setCurrentPage(1);
   };
 
-  const hasActiveFilters = searchQuery || statusFilter !== "ALL" || kmFilter !== "ALL" || gpFilter !== "ALL" || plantFilter !== "" || dateRangeFilter !== "";
+  const hasActiveFilters =
+    Boolean(searchQuery) ||
+    statusFilter !== "ALL" ||
+    plantFilter !== "" ||
+    dateRangeFilter !== "this_month";
 
   // Open Reopen Completed Trip Modal
   const openReopenModal = (trip: TripItem) => {
@@ -510,14 +466,31 @@ export const TripsRegistry: React.FC<TripsRegistryProps> = ({
       };
     });
 
-  const handleExportTrips = (mode: "filtered" | "full") => {
-    const source = mode === "filtered" ? filteredTrips : trips;
-    const todayStr = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Colombo" }).format(new Date());
-    downloadExcelSheet(
-      buildTripExportRows(source),
-      "DeliveryTrips",
-      `STR_Delivery_Trips_${mode === "full" ? "FULL" : "FILTERED"}_${todayStr}.xlsx`
-    );
+  const handleExportTrips = async (mode: "filtered" | "full") => {
+    setIsExporting(true);
+    try {
+      const params = new URLSearchParams();
+      params.set("exportMode", mode);
+      if (mode === "filtered") {
+        if (statusFilter !== "ALL") params.set("status", statusFilter);
+        if (plantFilter) params.set("plant", plantFilter);
+        if (dateRangeFilter) params.set("dateRange", dateRangeFilter);
+        if (debouncedSearch) params.set("q", debouncedSearch);
+      }
+      const res = await fetch(`/api/trips?${params.toString()}`);
+      const json = await res.json();
+      const source: TripItem[] = json?.status === "success" ? json.data || [] : trips;
+      const todayStr = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Colombo" }).format(new Date());
+      downloadExcelSheet(
+        buildTripExportRows(source),
+        "DeliveryTrips",
+        `STR_Delivery_Trips_${mode === "full" ? "FULL" : "FILTERED"}_${todayStr}.xlsx`
+      );
+    } catch (err) {
+      console.error("Export trips failed:", err);
+    } finally {
+      setIsExporting(false);
+    }
   };
 
   // Real-time variance calculation in modal
@@ -537,7 +510,7 @@ export const TripsRegistry: React.FC<TripsRegistryProps> = ({
               Total Trips
             </span>
             <span className="text-sm font-bold text-gray-900 tabular-nums">
-              {trips.length}
+              {allFilteredCount}
             </span>
           </div>
 
@@ -548,7 +521,7 @@ export const TripsRegistry: React.FC<TripsRegistryProps> = ({
               <span className="xl:hidden">Allocated</span>
             </span>
             <span className="text-sm font-bold text-indigo-700 tabular-nums">
-              {countAllocated}
+              {allocatedCount}
             </span>
           </div>
 
@@ -560,19 +533,24 @@ export const TripsRegistry: React.FC<TripsRegistryProps> = ({
               </span>
             </div>
             <span className="text-sm font-bold text-emerald-600 tabular-nums">
-              {countCompleted}
+              {completedCount}
             </span>
           </div>
         </div>
 
         {/* Action Buttons: Export Excel and Combine Workbench on the same line */}
         <div className="flex items-center gap-2 shrink-0">
+          {isLoading && (
+            <span className="text-[11px] font-semibold text-indigo-600 animate-pulse whitespace-nowrap">
+              Loading...
+            </span>
+          )}
           <DualExcelExportButton
             onExportFiltered={() => handleExportTrips("filtered")}
             onExportFull={() => handleExportTrips("full")}
-            filteredCount={filteredTrips.length}
-            fullCount={trips.length}
-            label="Export Excel"
+            filteredCount={totalCount}
+            fullCount={allCount}
+            label={isExporting ? "Exporting..." : "Export Excel"}
           />
 
           <Link
@@ -671,7 +649,7 @@ export const TripsRegistry: React.FC<TripsRegistryProps> = ({
               </button>
             ))}
             <span className="h-8 hidden xl:inline-flex items-center text-[11px] font-semibold text-slate-600 bg-slate-100 px-2 rounded-lg border border-slate-200 whitespace-nowrap shrink-0">
-              {filteredTrips.length}/{trips.length}
+              {totalCount}/{allCount}
             </span>
           </div>
         </div>
@@ -891,12 +869,15 @@ export const TripsRegistry: React.FC<TripsRegistryProps> = ({
           </table>
         </div>
         <TablePagination
-          currentPage={pagination.currentPage}
-          totalPages={pagination.totalPages}
-          totalItems={pagination.totalItems}
-          pageSize={pagination.pageSize}
-          onPageChange={pagination.setCurrentPage}
-          onPageSizeChange={pagination.setPageSize}
+          currentPage={currentPage}
+          totalPages={totalPages}
+          totalItems={totalCount}
+          pageSize={pageSize}
+          onPageChange={setCurrentPage}
+          onPageSizeChange={(sz) => {
+            setPageSize(sz);
+            setCurrentPage(1);
+          }}
           itemLabel="trips"
         />
       </div>
